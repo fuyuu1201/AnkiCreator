@@ -1,0 +1,1704 @@
+(() => {
+    const { utils, i18n } = AnkiApp;
+    const t = (k, v) => (i18n ? i18n.t(k, v) : k);
+    const plural = (n) => (i18n ? i18n.plural(n) : (n > 1 ? 's' : ''));
+
+    const loadedFiles = []; // [{ id, filename, outputName, sourceFile, sourceBuffer, dbEntryName, schemaType, isCompressedDb, totalCards, decks }]
+    let feedbackTimer = null;
+
+    const DEFAULT_MODEL_CSS = '.card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n}\n';
+    const DEFAULT_LATEX_PRE = '\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n';
+    const DEFAULT_LATEX_POST = '\\end{document}';
+
+    const utf8Decoder = new TextDecoder('utf-8');
+
+    const sanitizeFilename = (name) => {
+        const clean = String(name || '').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
+        return clean || 'paquet_modifie';
+    };
+
+    const splitPath = (pathStr) => {
+        const parts = String(pathStr || '').split('::').map(s => s.trim()).filter(Boolean);
+        return parts.length > 0 ? parts : ['Default'];
+    };
+
+    const joinSegments = (segments) => {
+        const cleaned = (segments || []).map(s => s.trim()).filter(Boolean);
+        return cleaned.length > 0 ? cleaned.join('::') : 'Default';
+    };
+
+    const isDeckModified = (deck) => joinSegments(deck.segments) !== deck.originalPath;
+    const isFileModified = (fileItem) => fileItem.decks.some(isDeckModified);
+
+    const showModalFeedback = (msg, isError = false) => {
+        const box = document.getElementById('apkg-paths-feedback');
+        if (box) {
+            box.textContent = msg;
+            box.className = `p-2 rounded text-xs font-bold text-center ${
+                isError ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'
+            }`;
+            box.classList.remove('hidden');
+            clearTimeout(feedbackTimer);
+            feedbackTimer = setTimeout(() => box.classList.add('hidden'), 5500);
+        }
+        utils.showMessage(msg, isError);
+    };
+
+    const ensureEngine = async () => {
+        if (AnkiApp.exporter?.ensureApkgEngine) {
+            await AnkiApp.exporter.ensureApkgEngine();
+        } else if (typeof window.__ANKI_ENSURE_APKG_LIBS__ === 'function') {
+            await window.__ANKI_ENSURE_APKG_LIBS__();
+        }
+        if (typeof window.fzstd?.decompress !== 'function' && typeof window.__ANKI_ENSURE_FZSTD__ === 'function') {
+            await window.__ANKI_ENSURE_FZSTD__();
+        }
+    };
+
+    const decodeBase64ToUint8 = (b64) => {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+    };
+
+    const getSqlJs = async () => {
+        await ensureEngine();
+        if (AnkiApp.exporter?.getSqlJs) return AnkiApp.exporter.getSqlJs();
+        if (typeof window.initSqlJs !== 'function') {
+            throw new Error('Bibliothèque sql.js non chargée.');
+        }
+        if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
+            return window.initSqlJs({
+                wasmBinary: decodeBase64ToUint8(window.__SQL_WASM_B64__)
+            });
+        }
+        return window.initSqlJs({
+            locateFile: (file) => `lib/${file}`
+        });
+    };
+
+    const deterministicDeckId = (label) => {
+        if (AnkiApp.exporter?.deterministicAnkiId) {
+            return AnkiApp.exporter.deterministicAnkiId('deck', label);
+        }
+        let hash = 2166136261;
+        const str = String(label || '').trim().toLowerCase();
+        for (let i = 0; i < str.length; i++) {
+            hash ^= str.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        return 1400000000000 + ((hash >>> 0) * 1000);
+    };
+
+    // =========================================================================
+    // ZSTANDARD + PROTOBUF (Anki 2.1.50+ / 23.10+ / 24+ / AnkiMobile iPad)
+    // =========================================================================
+
+    const isZstdBytes = (bytes) => (
+        bytes instanceof Uint8Array &&
+        bytes.length >= 4 &&
+        bytes[0] === 0x28 &&
+        bytes[1] === 0xB5 &&
+        bytes[2] === 0x2F &&
+        bytes[3] === 0xFD
+    );
+
+    const ensureZstdDecompressor = async () => {
+        if (typeof window.fzstd?.decompress === 'function') return window.fzstd.decompress;
+        if (typeof window.__ANKI_ENSURE_FZSTD__ === 'function') {
+            await window.__ANKI_ENSURE_FZSTD__();
+        }
+        if (typeof window.fzstd?.decompress === 'function') return window.fzstd.decompress;
+        throw new Error(
+            'Décompresseur Zstd (lib/fzstd.min.js) manquant pour lire les .apkg Anki récents (.anki21b). Relance « installer-hors-ligne.command » une fois sur Mac avec Wi-Fi, puis recopie le dossier sur iPad.'
+        );
+    };
+
+    const maybeDecompressZstd = async (bytes) => {
+        if (!isZstdBytes(bytes)) return bytes;
+        const decompress = await ensureZstdDecompressor();
+        return decompress(bytes);
+    };
+
+    const readVarintBigInt = (bytes, state) => {
+        let result = 0n;
+        let shift = 0n;
+        while (state.offset < bytes.length) {
+            const b = bytes[state.offset++];
+            result |= BigInt(b & 0x7f) << shift;
+            if ((b & 0x80) === 0) break;
+            shift += 7n;
+            if (shift > 70n) break;
+        }
+        return result;
+    };
+
+    const readProtobufFields = (bytes) => {
+        const fields = [];
+        if (!(bytes instanceof Uint8Array) || bytes.length === 0) return fields;
+        const state = { offset: 0 };
+        while (state.offset < bytes.length) {
+            const tagBig = readVarintBigInt(bytes, state);
+            if (tagBig === 0n) break;
+            const tag = Number(tagBig);
+            const fieldNum = tag >>> 3;
+            const wireType = tag & 7;
+            if (wireType === 0) {
+                const val = readVarintBigInt(bytes, state);
+                fields.push({ fieldNum, wireType, val });
+            } else if (wireType === 1) {
+                if (state.offset + 8 > bytes.length) break;
+                fields.push({ fieldNum, wireType, bytes: bytes.subarray(state.offset, state.offset + 8) });
+                state.offset += 8;
+            } else if (wireType === 2) {
+                const len = Number(readVarintBigInt(bytes, state));
+                if (len < 0 || state.offset + len > bytes.length) break;
+                fields.push({ fieldNum, wireType, bytes: bytes.subarray(state.offset, state.offset + len) });
+                state.offset += len;
+            } else if (wireType === 5) {
+                if (state.offset + 4 > bytes.length) break;
+                fields.push({ fieldNum, wireType, bytes: bytes.subarray(state.offset, state.offset + 4) });
+                state.offset += 4;
+            } else {
+                break;
+            }
+        }
+        return fields;
+    };
+
+    const decodeMediaEntriesProtobuf = (bytes) => {
+        const map = {};
+        let idx = 0;
+        for (const f of readProtobufFields(bytes)) {
+            if (f.fieldNum === 1 && f.wireType === 2) {
+                let name = '';
+                for (const sub of readProtobufFields(f.bytes)) {
+                    if (sub.fieldNum === 1 && sub.wireType === 2) {
+                        name = utf8Decoder.decode(sub.bytes);
+                    }
+                }
+                if (name) {
+                    map[String(idx)] = name;
+                }
+                idx++;
+            }
+        }
+        return map;
+    };
+
+    const extractMediaMapFromZip = async (zip) => {
+        const mediaEntry = zip.file('media');
+        if (!mediaEntry) return {};
+        const rawBytes = await mediaEntry.async('uint8array');
+        if (!rawBytes || rawBytes.length === 0) return {};
+
+        const bytes = await maybeDecompressZstd(rawBytes);
+        if (!bytes || bytes.length === 0) return {};
+
+        // Vérifier si c'est du JSON classique ({...}) ou du Protobuf Anki v3 (MediaEntries)
+        let firstNonWs = 0;
+        while (
+            firstNonWs < bytes.length &&
+            (bytes[firstNonWs] === 0x20 || bytes[firstNonWs] === 0x09 || bytes[firstNonWs] === 0x0A || bytes[firstNonWs] === 0x0D)
+        ) {
+            firstNonWs++;
+        }
+
+        if (firstNonWs < bytes.length && bytes[firstNonWs] === 0x7B /* '{' */) {
+            try {
+                const parsed = JSON.parse(utf8Decoder.decode(bytes));
+                if (parsed && typeof parsed === 'object') return parsed;
+            } catch {
+                // Bascule vers Protobuf si JSON invalide
+            }
+        }
+
+        return decodeMediaEntriesProtobuf(bytes);
+    };
+
+    const decodeNotetypeConfig = (bytes) => {
+        const cfg = {
+            kind: 0,
+            sortf: 0,
+            css: DEFAULT_MODEL_CSS,
+            hasCss: false,
+            latexPre: DEFAULT_LATEX_PRE,
+            hasLatexPre: false,
+            latexPost: DEFAULT_LATEX_POST,
+            hasLatexPost: false,
+            latexsvg: false,
+            originalStockKind: 0
+        };
+        for (const f of readProtobufFields(bytes)) {
+            if (f.fieldNum === 1 && f.wireType === 0) cfg.kind = Number(f.val);
+            else if (f.fieldNum === 2 && f.wireType === 0) cfg.sortf = Number(f.val);
+            else if (f.fieldNum === 3 && f.wireType === 2) { cfg.css = utf8Decoder.decode(f.bytes); cfg.hasCss = true; }
+            else if (f.fieldNum === 5 && f.wireType === 2) { cfg.latexPre = utf8Decoder.decode(f.bytes); cfg.hasLatexPre = true; }
+            else if (f.fieldNum === 6 && f.wireType === 2) { cfg.latexPost = utf8Decoder.decode(f.bytes); cfg.hasLatexPost = true; }
+            else if (f.fieldNum === 7 && f.wireType === 0) cfg.latexsvg = f.val !== 0n;
+            else if (f.fieldNum === 9 && f.wireType === 0) cfg.originalStockKind = Number(f.val);
+        }
+        return cfg;
+    };
+
+    const decodeFieldConfig = (bytes) => {
+        const cfg = {
+            sticky: false,
+            rtl: false,
+            font: 'Arial',
+            size: 20,
+            description: '',
+            plainText: false,
+            collapsed: false,
+            excludeFromSearch: false
+        };
+        for (const f of readProtobufFields(bytes)) {
+            if (f.fieldNum === 1 && f.wireType === 0) cfg.sticky = f.val !== 0n;
+            else if (f.fieldNum === 2 && f.wireType === 0) cfg.rtl = f.val !== 0n;
+            else if (f.fieldNum === 3 && f.wireType === 2) cfg.font = utf8Decoder.decode(f.bytes) || 'Arial';
+            else if (f.fieldNum === 4 && f.wireType === 0) cfg.size = Number(f.val) || 20;
+            else if (f.fieldNum === 5 && f.wireType === 2) cfg.description = utf8Decoder.decode(f.bytes);
+            else if (f.fieldNum === 6 && f.wireType === 0) cfg.plainText = f.val !== 0n;
+            else if (f.fieldNum === 7 && f.wireType === 0) cfg.collapsed = f.val !== 0n;
+            else if (f.fieldNum === 8 && f.wireType === 0) cfg.excludeFromSearch = f.val !== 0n;
+        }
+        return cfg;
+    };
+
+    const decodeTemplateConfig = (bytes) => {
+        const cfg = {
+            qfmt: '',
+            afmt: '',
+            bqfmt: '',
+            bafmt: '',
+            did: null,
+            bfont: '',
+            bsize: 0
+        };
+        for (const f of readProtobufFields(bytes)) {
+            if (f.fieldNum === 1 && f.wireType === 2) cfg.qfmt = utf8Decoder.decode(f.bytes);
+            else if (f.fieldNum === 2 && f.wireType === 2) cfg.afmt = utf8Decoder.decode(f.bytes);
+            else if (f.fieldNum === 3 && f.wireType === 2) cfg.bqfmt = utf8Decoder.decode(f.bytes);
+            else if (f.fieldNum === 4 && f.wireType === 2) cfg.bafmt = utf8Decoder.decode(f.bytes);
+            else if (f.fieldNum === 5 && f.wireType === 0) cfg.did = f.val > 0n ? Number(f.val) : null;
+            else if (f.fieldNum === 6 && f.wireType === 2) cfg.bfont = utf8Decoder.decode(f.bytes);
+            else if (f.fieldNum === 7 && f.wireType === 0) cfg.bsize = Number(f.val) || 0;
+        }
+        return cfg;
+    };
+
+    const hasTable = (db, tableName) => {
+        const res = db.exec(`SELECT name FROM sqlite_master WHERE type='table' AND name='${tableName}'`);
+        return res.length > 0 && res[0].values.length > 0;
+    };
+
+    const pickDbEntryName = (zip) => {
+        // PRIORITÉ STRICTE : collection.anki21b (vrai contenu Anki 2.1.50+) AVANT collection.anki2 (base leurre 1 carte !)
+        if (zip.file('collection.anki21b')) return 'collection.anki21b';
+        if (zip.file('collection.anki21')) return 'collection.anki21';
+        if (zip.file('collection.anki2')) return 'collection.anki2';
+        return null;
+    };
+
+    const openApkgDatabase = async (zip, dbEntryName, SQL) => {
+        const entry = zip.file(dbEntryName);
+        if (!entry) throw new Error(`Base « ${dbEntryName} » introuvable dans l'archive.`);
+        const rawBytes = await entry.async('uint8array');
+        const dbBytes = await maybeDecompressZstd(rawBytes);
+        return new SQL.Database(dbBytes);
+    };
+
+    const extractModelsAsV11 = (db, nowSec) => {
+        // Schéma v18 (tables notetypes, fields, templates)
+        if (hasTable(db, 'notetypes') && hasTable(db, 'fields') && hasTable(db, 'templates')) {
+            const fieldsByNt = new Map();
+            const fRes = db.exec('SELECT ntid, ord, name, config FROM fields ORDER BY ntid, ord');
+            if (fRes.length > 0) {
+                for (const [ntid, ord, name, cfgBytes] of fRes[0].values) {
+                    const key = String(ntid);
+                    if (!fieldsByNt.has(key)) fieldsByNt.set(key, []);
+                    const fc = decodeFieldConfig(cfgBytes instanceof Uint8Array ? cfgBytes : null);
+                    fieldsByNt.get(key).push({
+                        name: String(name ?? ''),
+                        ord: Number(ord) || 0,
+                        sticky: fc.sticky,
+                        rtl: fc.rtl,
+                        font: fc.font,
+                        size: fc.size,
+                        description: fc.description,
+                        plainText: fc.plainText,
+                        collapsed: fc.collapsed,
+                        excludeFromSearch: fc.excludeFromSearch,
+                        media: []
+                    });
+                }
+            }
+
+            const tmplsByNt = new Map();
+            const tRes = db.exec('SELECT ntid, ord, name, config FROM templates ORDER BY ntid, ord');
+            if (tRes.length > 0) {
+                for (const [ntid, ord, name, cfgBytes] of tRes[0].values) {
+                    const key = String(ntid);
+                    if (!tmplsByNt.has(key)) tmplsByNt.set(key, []);
+                    const tc = decodeTemplateConfig(cfgBytes instanceof Uint8Array ? cfgBytes : null);
+                    tmplsByNt.get(key).push({
+                        name: String(name ?? ''),
+                        ord: Number(ord) || 0,
+                        qfmt: tc.qfmt,
+                        afmt: tc.afmt,
+                        bqfmt: tc.bqfmt,
+                        bafmt: tc.bafmt,
+                        did: tc.did,
+                        bfont: tc.bfont,
+                        bsize: tc.bsize
+                    });
+                }
+            }
+
+            const models = {};
+            const ntRes = db.exec('SELECT id, name, mtime_secs, usn, config FROM notetypes');
+            if (ntRes.length > 0) {
+                for (const [id, name, mtimeSecs, , cfgBytes] of ntRes[0].values) {
+                    const key = String(id);
+                    const nc = decodeNotetypeConfig(cfgBytes instanceof Uint8Array ? cfgBytes : null);
+                    const flds = fieldsByNt.get(key) || [];
+                    const tmpls = tmplsByNt.get(key) || [];
+                    models[key] = {
+                        id: Number(id),
+                        name: String(name ?? 'Basique'),
+                        type: nc.kind === 1 ? 1 : 0,
+                        mod: Number(mtimeSecs) || nowSec,
+                        usn: 0,
+                        sortf: nc.sortf || 0,
+                        did: 1,
+                        tmpls,
+                        flds,
+                        css: nc.css,
+                        latexPre: nc.latexPre,
+                        latexPost: nc.latexPost,
+                        latexsvg: nc.latexsvg,
+                        req: tmpls.map((_, idx) => [idx, 'any', [0]]),
+                        tags: [],
+                        vers: []
+                    };
+                }
+            }
+            if (Object.keys(models).length > 0) return models;
+        }
+
+        // Schéma v11 classique (JSON dans col.models)
+        const colRes = db.exec('SELECT models FROM col LIMIT 1');
+        if (colRes.length > 0 && colRes[0].values.length > 0 && colRes[0].values[0][0]) {
+            try {
+                const parsed = JSON.parse(colRes[0].values[0][0]);
+                if (parsed && typeof parsed === 'object') return parsed;
+            } catch {}
+        }
+        return {};
+    };
+
+    const extractDeckNamesById = (db) => {
+        const map = new Map();
+        if (hasTable(db, 'decks')) {
+            const res = db.exec('SELECT id, name FROM decks');
+            if (res.length > 0) {
+                for (const [id, rawName] of res[0].values) {
+                    const displayPath = String(rawName || 'Default').replace(/\x1f/g, '::');
+                    map.set(String(id), displayPath);
+                }
+            }
+            if (map.size > 0) return map;
+        }
+
+        const colRes = db.exec('SELECT decks FROM col LIMIT 1');
+        if (colRes.length > 0 && colRes[0].values.length > 0 && colRes[0].values[0][0]) {
+            try {
+                const decksObj = JSON.parse(colRes[0].values[0][0]);
+                for (const [did, deckData] of Object.entries(decksObj)) {
+                    map.set(String(did), String(deckData?.name || 'Default'));
+                }
+            } catch {}
+        }
+        return map;
+    };
+
+    const fnv1aHashBytes = (bytes) => {
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b9;
+        const step = bytes.length > 65536 ? Math.floor(bytes.length / 4096) : 1;
+        for (let i = 0; i < bytes.length; i += step) {
+            const b = bytes[i];
+            h1 ^= b;
+            h1 = Math.imul(h1, 16777619);
+            h2 ^= b ^ (i & 0xff);
+            h2 = Math.imul(h2, 2246822519);
+        }
+        return `${bytes.length}:${(h1 >>> 0).toString(16)}:${(h2 >>> 0).toString(16)}`;
+    };
+
+    const inspectApkgFile = async (file) => {
+        await ensureEngine();
+        if (typeof window.JSZip !== 'function') {
+            throw new Error('Bibliothèque JSZip non chargée.');
+        }
+
+        // Conserver le buffer en mémoire évite les erreurs iOS/iPadOS Safari sur iCloud Drive lors de l'export
+        const buffer = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(buffer);
+
+        const dbEntryName = pickDbEntryName(zip);
+        if (!dbEntryName) {
+            throw new Error(`« ${file.name} » ne contient pas de base Anki valide.`);
+        }
+
+        const SQL = await getSqlJs();
+        const db = await openApkgDatabase(zip, dbEntryName, SQL);
+
+        try {
+            const hasDecksTable = hasTable(db, 'decks');
+            const deckNamesById = extractDeckNamesById(db);
+
+            const cardCountByDid = new Map();
+            let totalCards = 0;
+            const countRes = db.exec('SELECT did, COUNT(*) FROM cards GROUP BY did');
+            if (countRes.length > 0) {
+                for (const [did, cnt] of countRes[0].values) {
+                    const countNum = Number(cnt) || 0;
+                    cardCountByDid.set(String(did), countNum);
+                    totalCards += countNum;
+                }
+            }
+
+            const allDecks = [];
+            for (const [did, path] of deckNamesById.entries()) {
+                allDecks.push({
+                    originalDid: String(did),
+                    originalPath: path,
+                    segments: splitPath(path),
+                    cardCount: cardCountByDid.get(String(did)) || 0
+                });
+            }
+
+            // S'il existe des cartes dont le did n'était pas listé dans decks, les inclure quand même
+            for (const [did, cnt] of cardCountByDid.entries()) {
+                if (!deckNamesById.has(did) && cnt > 0) {
+                    allDecks.push({
+                        originalDid: did,
+                        originalPath: 'Default',
+                        segments: ['Default'],
+                        cardCount: cnt
+                    });
+                }
+            }
+
+            let editableDecks = allDecks.filter(d => d.cardCount > 0);
+            if (editableDecks.length === 0) {
+                const nonDefault = allDecks.filter(d => d.originalDid !== '1');
+                editableDecks = nonDefault.length > 0 ? nonDefault : allDecks;
+            }
+            editableDecks.sort((a, b) => a.originalPath.localeCompare(b.originalPath, 'fr', { numeric: true }));
+
+            const baseOutputName = sanitizeFilename(file.name.replace(/\.apkg$/i, ''));
+
+            return {
+                id: `apkg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                filename: file.name,
+                outputName: baseOutputName,
+                sourceFile: file,
+                sourceBuffer: buffer,
+                dbEntryName,
+                schemaType: hasDecksTable ? 'v18' : 'v11',
+                isCompressedDb: dbEntryName === 'collection.anki21b',
+                totalCards,
+                decks: editableDecks
+            };
+        } finally {
+            db.close();
+        }
+    };
+
+    const replaceAllMediaRefs = (text, mediaRenameMap) => {
+        if (!text || mediaRenameMap.size === 0) return text;
+        let out = String(text);
+        for (const [oldName, newName] of mediaRenameMap.entries()) {
+            if (out.includes(oldName)) {
+                out = out.split(oldName).join(newName);
+            }
+            const encodedOld = encodeURI(oldName);
+            if (encodedOld !== oldName && out.includes(encodedOld)) {
+                out = out.split(encodedOld).join(encodeURI(newName));
+            }
+        }
+        return out;
+    };
+
+    const getSourceArrayBuffer = async (fileItem) => {
+        if (fileItem.sourceBuffer && fileItem.sourceBuffer.byteLength > 0) {
+            return fileItem.sourceBuffer;
+        }
+        const buf = await fileItem.sourceFile.arrayBuffer();
+        fileItem.sourceBuffer = buf;
+        return buf;
+    };
+
+    /**
+     * Construit un fichier .apkg universel, 100 % propre (schéma v11 standard : collection.anki2 + media JSON)
+     * à partir d'UN ou PLUSIEURS fichiers sources (v11 collection.anki2 / collection.anki21 OU v18 collection.anki21b Zstd).
+     *
+     * Avantages clés :
+     * - Supprime définitivement collection.anki21b et meta qui empêchaient Anki de voir les nouveaux chemins.
+     * - Évite le crash SQLite "no such collation sequence: unicase" dans sql.js sur les tables v18.
+     * - Décompresse automatiquement les médias Zstd et décode le fichier media Protobuf.
+     * - Ne recrée jamais les anciens dossiers parents vides après renommage.
+     * - Compatible Anki Desktop (Mac/Win/Linux), AnkiMobile (iPad/iPhone) et AnkiDroid, même hors-ligne.
+     */
+    const buildCleanV11ApkgBlob = async (fileItems) => {
+        if (!fileItems || fileItems.length === 0) {
+            throw new Error('Aucun fichier .apkg à exporter.');
+        }
+
+        await ensureEngine();
+        const SQL = await getSqlJs();
+        const outDb = new SQL.Database();
+        const outZip = new window.JSZip();
+        const nowMs = Date.now();
+        const nowSec = Math.floor(nowMs / 1000);
+        const isSingleFile = fileItems.length === 1;
+
+        let outSqliteBinary;
+        let outCrt = nowSec;
+        const mergedMediaMap = {};
+
+        try {
+            outDb.run(`
+                CREATE TABLE col (
+                    id integer primary key, crt integer not null, mod integer not null,
+                    scm integer not null, ver integer not null, dty integer not null,
+                    usn integer not null, ls integer not null, conf text not null,
+                    models text not null, decks text not null, dconf text not null,
+                    tags text not null
+                );
+                CREATE TABLE notes (
+                    id integer primary key, guid text not null, mid integer not null,
+                    mod integer not null, usn integer not null, tags text not null,
+                    flds text not null, sfld text not null, csum integer not null,
+                    flags integer not null, data text not null
+                );
+                CREATE TABLE cards (
+                    id integer primary key, nid integer not null, did integer not null,
+                    ord integer not null, mod integer not null, usn integer not null,
+                    type integer not null, queue integer not null, due integer not null,
+                    ivl integer not null, factor integer not null, reps integer not null,
+                    lapses integer not null, left integer not null, odue integer not null,
+                    odid integer not null, flags integer not null, data text not null
+                );
+                CREATE TABLE revlog (
+                    id integer primary key, cid integer not null, usn integer not null,
+                    ease integer not null, ivl integer not null, lastIvl integer not null,
+                    factor integer not null, time integer not null, type integer not null
+                );
+                CREATE TABLE graves (
+                    usn integer not null, oid integer not null, type integer not null
+                );
+                CREATE INDEX ix_notes_usn on notes (usn);
+                CREATE INDEX ix_cards_usn on cards (usn);
+                CREATE INDEX ix_revlog_usn on revlog (usn);
+                CREATE INDEX ix_cards_nid on cards (nid);
+                CREATE INDEX ix_cards_sched on cards (did, queue, due);
+                CREATE INDEX ix_revlog_cid on revlog (cid);
+                CREATE INDEX ix_notes_csum on notes (csum);
+            `);
+
+            const mergedDecks = {
+                '1': {
+                    id: 1, name: 'Default', mod: nowSec, usn: 0,
+                    lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0],
+                    collapsed: false, browserCollapsed: false, desc: '', dyn: 0, conf: 1,
+                    extendNew: 0, extendRev: 0
+                }
+            };
+            const mergedDeckPathToId = new Map([['Default', 1]]);
+
+            const ensureDeckId = (pathStr, preferredLeafDid = null) => {
+                const parts = splitPath(pathStr);
+                let lastDid = 1;
+                for (let i = 1; i <= parts.length; i++) {
+                    const prefix = parts.slice(0, i).join('::');
+                    if (prefix === 'Default') {
+                        lastDid = 1;
+                        continue;
+                    }
+                    if (!mergedDeckPathToId.has(prefix)) {
+                        const isLeaf = i === parts.length;
+                        let did = null;
+                        if (
+                            isLeaf &&
+                            preferredLeafDid &&
+                            preferredLeafDid !== 1 &&
+                            !Number.isNaN(preferredLeafDid) &&
+                            !mergedDecks[String(preferredLeafDid)]
+                        ) {
+                            did = preferredLeafDid;
+                        } else {
+                            did = deterministicDeckId(prefix);
+                            while (mergedDecks[String(did)] || did === 1) did++;
+                        }
+                        mergedDeckPathToId.set(prefix, did);
+                        mergedDecks[String(did)] = {
+                            id: did, name: prefix, mod: nowSec, usn: 0,
+                            lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0],
+                            collapsed: false, browserCollapsed: false, desc: '', dyn: 0, conf: 1,
+                            extendNew: 0, extendRev: 0
+                        };
+                    }
+                    lastDid = mergedDeckPathToId.get(prefix);
+                }
+                return lastDid;
+            };
+
+            const mergedModels = {};
+            const modelSigToId = new Map();
+            let mergedDconf = {
+                '1': {
+                    id: 1, name: 'Default', mod: 0, usn: 0, maxTaken: 60, autoplay: true, timer: 0,
+                    replayq: true,
+                    new: { bury: false, delays: [1, 10], initialFactor: 2500, ints: [1, 4, 0], order: 1, perDay: 20 },
+                    rev: { bury: false, ease4: 1.3, ivlFct: 1, maxIvl: 36500, perDay: 200, hardFactor: 1.2 },
+                    lapse: { delays: [10], leechAction: 1, leechFails: 8, minInt: 1, mult: 0 }
+                }
+            };
+
+            const usedMediaHashesByName = new Map();
+            let mergedMediaIdx = 0;
+            let nextIdCursor = nowMs + 5000;
+            const usedNoteIds = new Set();
+            const usedCardIds = new Set();
+            const usedRevlogIds = new Set();
+            const leafDids = new Set();
+
+            const allocUniqueId = (preferredId, usedSet) => {
+                const num = Number(preferredId);
+                if (Number.isSafeInteger(num) && num > 0 && !usedSet.has(num)) {
+                    usedSet.add(num);
+                    return num;
+                }
+                while (usedSet.has(nextIdCursor)) nextIdCursor++;
+                const chosen = nextIdCursor++;
+                usedSet.add(chosen);
+                return chosen;
+            };
+
+            const insertNote = outDb.prepare('INSERT INTO notes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            const insertCard = outDb.prepare('INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            const insertRevlog = outDb.prepare('INSERT INTO revlog VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+
+            try {
+                for (let fIdx = 0; fIdx < fileItems.length; fIdx++) {
+                    const fileItem = fileItems[fIdx];
+                    const freshBuf = await getSourceArrayBuffer(fileItem);
+                    const srcZip = await window.JSZip.loadAsync(freshBuf);
+                    const srcDb = await openApkgDatabase(srcZip, fileItem.dbEntryName, SQL);
+
+                    try {
+                        // 1. Lire crt (date de création collection) et dconf (si v11)
+                        let srcCrt = nowSec;
+                        try {
+                            const colMeta = srcDb.exec('SELECT crt, dconf FROM col LIMIT 1');
+                            if (colMeta.length > 0 && colMeta[0].values.length > 0) {
+                                const parsedCrt = Number(colMeta[0].values[0][0]);
+                                if (parsedCrt > 0) srcCrt = parsedCrt;
+                                if (fIdx === 0) {
+                                    outCrt = srcCrt;
+                                    const rawDconf = colMeta[0].values[0][1];
+                                    if (rawDconf && typeof rawDconf === 'string' && rawDconf.trim().startsWith('{')) {
+                                        const parsedDconf = JSON.parse(rawDconf);
+                                        if (parsedDconf && Object.keys(parsedDconf).length > 0) {
+                                            mergedDconf = parsedDconf;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch {}
+
+                        const dueDayOffset = isSingleFile ? 0 : Math.round((srcCrt - outCrt) / 86400);
+
+                        // 2. Extraire et décompresser les médias (JSON v2 OU Protobuf+Zstd v3)
+                        const mediaRenameMap = new Map();
+                        const srcMediaMap = await extractMediaMapFromZip(srcZip);
+                        for (const [zipKey, origFilename] of Object.entries(srcMediaMap)) {
+                            const fileInZip = srcZip.file(zipKey);
+                            if (!fileInZip || !origFilename) continue;
+                            const rawData = await fileInZip.async('uint8array');
+                            const data = await maybeDecompressZstd(rawData);
+                            const hashSig = fnv1aHashBytes(data);
+
+                            let finalFilename = String(origFilename);
+                            if (usedMediaHashesByName.has(finalFilename)) {
+                                if (usedMediaHashesByName.get(finalFilename) === hashSig) {
+                                    // Média strictement identique déjà inclus : on réutilise sans doublon ni renommage
+                                    continue;
+                                }
+                                let attempt = 1;
+                                let candidate = `m${fIdx + 1}_${finalFilename}`;
+                                while (usedMediaHashesByName.has(candidate)) {
+                                    attempt++;
+                                    candidate = `m${fIdx + 1}_${attempt}_${finalFilename}`;
+                                }
+                                mediaRenameMap.set(finalFilename, candidate);
+                                finalFilename = candidate;
+                            }
+
+                            usedMediaHashesByName.set(finalFilename, hashSig);
+                            const outKey = String(mergedMediaIdx++);
+                            mergedMediaMap[outKey] = finalFilename;
+                            outZip.file(outKey, data, { compression: 'STORE' });
+                        }
+
+                        // 3. Construire le mapping des paquets modifiés (sans recréer les anciens dossiers parents vides)
+                        const srcDeckNamesById = extractDeckNamesById(srcDb);
+                        const didMap = new Map();
+                        fileItem.decks.forEach((deck) => {
+                            const targetPath = joinSegments(deck.segments);
+                            const keepOrigId = isSingleFile && targetPath === deck.originalPath && deck.originalDid !== '1';
+                            const mergedDid = ensureDeckId(targetPath, keepOrigId ? Number(deck.originalDid) : null);
+                            didMap.set(String(deck.originalDid), mergedDid);
+                            leafDids.add(mergedDid);
+                        });
+
+                        const resolveDeckId = (origDid) => {
+                            const key = String(origDid);
+                            if (didMap.has(key)) return didMap.get(key);
+                            const fallbackName = srcDeckNamesById.get(key) || 'Default';
+                            const resolved = ensureDeckId(fallbackName);
+                            didMap.set(key, resolved);
+                            return resolved;
+                        };
+
+                        // 4. Extraire & normaliser les types de notes (v11 JSON ou v18 Protobuf)
+                        const srcModels = extractModelsAsV11(srcDb, nowSec);
+                        const midMap = new Map();
+                        const firstLeafDid = Array.from(leafDids)[0] || 1;
+
+                        for (const [origMidStr, modelObj] of Object.entries(srcModels)) {
+                            const fldsSig = (modelObj.flds || []).map(f => f.name).join('|');
+                            const tmplsSig = (modelObj.tmpls || []).map(t => `${t.name}:${t.qfmt}:${t.afmt}`).join('|');
+                            const sig = `${modelObj.name || ''}::${modelObj.type || 0}::${fldsSig}::${tmplsSig}::${modelObj.css || ''}`;
+
+                            if (!isSingleFile && modelSigToId.has(sig)) {
+                                midMap.set(origMidStr, modelSigToId.get(sig));
+                            } else {
+                                let chosenMid = Number(modelObj.id || origMidStr);
+                                if (!chosenMid || Number.isNaN(chosenMid) || mergedModels[String(chosenMid)]) {
+                                    chosenMid = nextIdCursor++;
+                                    while (mergedModels[String(chosenMid)]) chosenMid++;
+                                }
+                                const cloned = JSON.parse(JSON.stringify(modelObj));
+                                cloned.id = chosenMid;
+                                cloned.mod = nowSec;
+                                cloned.did = firstLeafDid;
+                                // Remapper un éventuel Deck Override (tmpl.did) vers le nouveau chemin
+                                if (Array.isArray(cloned.tmpls)) {
+                                    cloned.tmpls.forEach((t) => {
+                                        if (t && t.did != null && Number(t.did) > 0) {
+                                            const mapped = didMap.get(String(t.did));
+                                            t.did = mapped || null;
+                                        }
+                                    });
+                                }
+                                mergedModels[String(chosenMid)] = cloned;
+                                modelSigToId.set(sig, chosenMid);
+                                midMap.set(origMidStr, chosenMid);
+                            }
+                        }
+
+                        // 5. Copier les notes
+                        const nidMap = new Map();
+                        const notesRes = srcDb.exec('SELECT id, guid, mid, mod, usn, tags, flds, sfld, csum, flags, data FROM notes');
+                        if (notesRes.length > 0) {
+                            for (const row of notesRes[0].values) {
+                                const oldNid = String(row[0]);
+                                const newNid = allocUniqueId(row[0], usedNoteIds);
+                                nidMap.set(oldNid, newNid);
+                                const newMid = midMap.get(String(row[2])) || Number(row[2]);
+                                const flds = replaceAllMediaRefs(String(row[6] ?? ''), mediaRenameMap);
+                                const sfld = mediaRenameMap.size > 0 && typeof row[7] === 'string'
+                                    ? replaceAllMediaRefs(row[7], mediaRenameMap)
+                                    : (row[7] ?? '');
+                                insertNote.run([
+                                    newNid, row[1], newMid, nowSec, -1,
+                                    row[5] ?? '', flds, sfld, row[8] ?? 0, row[9] ?? 0, row[10] ?? ''
+                                ]);
+                            }
+                        }
+
+                        // 6. Copier les cartes vers leurs nouveaux chemins
+                        const cidMap = new Map();
+                        const cardsRes = srcDb.exec('SELECT id, nid, did, ord, mod, usn, type, queue, due, ivl, factor, reps, lapses, left, odue, odid, flags, data FROM cards');
+                        if (cardsRes.length > 0) {
+                            for (const row of cardsRes[0].values) {
+                                const newNid = nidMap.get(String(row[1]));
+                                if (!newNid) continue;
+                                const newCid = allocUniqueId(row[0], usedCardIds);
+                                cidMap.set(String(row[0]), newCid);
+
+                                const newDid = resolveDeckId(row[2]);
+                                const oldOdid = Number(row[15]) || 0;
+                                const newOdid = oldOdid > 0 ? resolveDeckId(oldOdid) : 0;
+
+                                const cardType = Number(row[6]) || 0;
+                                const cardQueue = Number(row[7]) || 0;
+                                let due = Number(row[8]) || 0;
+                                if (dueDayOffset !== 0 && cardType === 2 && due > 0 && due < 1000000 && (cardQueue === 2 || cardQueue < 0)) {
+                                    due = Math.max(0, due + dueDayOffset);
+                                }
+
+                                insertCard.run([
+                                    newCid, newNid, newDid, row[3] ?? 0, nowSec, -1,
+                                    cardType, cardQueue, due, row[9] ?? 0, row[10] ?? 0, row[11] ?? 0,
+                                    row[12] ?? 0, row[13] ?? 0, row[14] ?? 0, newOdid, row[16] ?? 0, row[17] ?? ''
+                                ]);
+                            }
+                        }
+
+                        // 7. Préserver l'historique de révision (revlog) s'il est présent
+                        try {
+                            const revRes = srcDb.exec('SELECT id, cid, usn, ease, ivl, lastIvl, factor, time, type FROM revlog');
+                            if (revRes.length > 0) {
+                                for (const row of revRes[0].values) {
+                                    const newCid = cidMap.get(String(row[1]));
+                                    if (!newCid) continue;
+                                    const newRevId = allocUniqueId(row[0], usedRevlogIds);
+                                    insertRevlog.run([
+                                        newRevId, newCid, -1, row[3], row[4], row[5], row[6], row[7], row[8]
+                                    ]);
+                                }
+                            }
+                        } catch {}
+                    } finally {
+                        srcDb.close();
+                    }
+                }
+            } finally {
+                insertNote.free();
+                insertCard.free();
+                insertRevlog.free();
+            }
+
+            const activeDeckIds = Array.from(leafDids);
+            const primaryDid = activeDeckIds[0] || 1;
+            const firstModelId = Object.keys(mergedModels)[0] || '1';
+
+            const confObj = {
+                activeDecks: activeDeckIds.length > 0 ? activeDeckIds : [1],
+                curDeck: primaryDid,
+                newSpread: 0,
+                collapseTime: 1200,
+                timeLim: 0,
+                estTimes: true,
+                dueCounts: true,
+                curModel: String(firstModelId),
+                nextPos: 1,
+                sortType: 'noteFld',
+                sortBackwards: false,
+                addToCur: true
+            };
+
+            const insertCol = outDb.prepare('INSERT INTO col VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            try {
+                insertCol.run([
+                    1, outCrt, nowMs, nowMs, 11, 0, 0, 0,
+                    JSON.stringify(confObj),
+                    JSON.stringify(mergedModels),
+                    JSON.stringify(mergedDecks),
+                    JSON.stringify(mergedDconf),
+                    '{}'
+                ]);
+            } finally {
+                insertCol.free();
+            }
+
+            outSqliteBinary = outDb.export();
+        } finally {
+            outDb.close();
+        }
+
+        outZip.file('collection.anki2', outSqliteBinary, { compression: 'DEFLATE' });
+        outZip.file('media', JSON.stringify(mergedMediaMap), { compression: 'DEFLATE' });
+
+        return outZip.generateAsync({
+            type: 'blob',
+            mimeType: 'application/octet-stream'
+        });
+    };
+
+    const rebuildApkgBlob = async (fileItem) => buildCleanV11ApkgBlob([fileItem]);
+
+    const mergeLoadedFilesIntoSuperApkg = async () => {
+        if (loadedFiles.length < 2) return null;
+        return buildCleanV11ApkgBlob(loadedFiles);
+    };
+
+    const triggerDownload = (blob, filename) => {
+        if (AnkiApp.exporter?.triggerBlobDownload) {
+            AnkiApp.exporter.triggerBlobDownload(blob, filename);
+            return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+            link.remove();
+            URL.revokeObjectURL(url);
+        }, 60000);
+    };
+
+    const togglePathsFavAdd = (show) => {
+        const row = document.getElementById('apkg-paths-fav-add-row');
+        const input = document.getElementById('apkg-paths-fav-add-input');
+        if (!row) return;
+        const willShow = typeof show === 'boolean' ? show : row.classList.contains('hidden');
+        row.classList.toggle('hidden', !willShow);
+        row.classList.toggle('flex', willShow);
+        if (willShow && input) {
+            input.value = '';
+            requestAnimationFrame(() => input.focus());
+        }
+    };
+
+    const confirmPathsFavAdd = () => {
+        const input = document.getElementById('apkg-paths-fav-add-input');
+        const clean = AnkiApp.favorites?.normalize(input?.value || '');
+        if (!clean) return showModalFeedback(t('pathsFavEmptyErr'), true);
+        AnkiApp.favorites.add(clean);
+        togglePathsFavAdd(false);
+        showModalFeedback(t('pathsFavAddedMsg', { path: clean }));
+    };
+
+    const renderBatchFavorites = () => {
+        const container = document.getElementById('apkg-paths-favorites');
+        if (!container || !AnkiApp.favorites) return;
+        const favs = AnkiApp.favorites.getAll();
+        container.innerHTML = '';
+
+        favs.forEach((favPath) => {
+            const shortLabel = favPath.split('::').pop();
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'prefix-btn text-[10px] px-2 py-0.5 inline-flex items-center gap-1';
+            btn.title = t('applyFavTitle', { path: favPath });
+            btn.innerHTML = `${AnkiApp.icons.starOutline}<span>${utils.escapeHtml(shortLabel)}</span>`;
+            btn.addEventListener('click', () => applyBatchFavoriteBase(favPath));
+            container.appendChild(btn);
+        });
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'prefix-btn text-[10px] px-1.5 py-0.5';
+        addBtn.title = t('pathsAddFavTitle');
+        addBtn.textContent = t('pathsAddFavBtn');
+        addBtn.addEventListener('click', () => togglePathsFavAdd());
+        container.appendChild(addBtn);
+    };
+
+    const applyTargetPathToAllDecks = (targetPath, keepLeaf) => {
+        const baseParts = splitPath(targetPath);
+        let count = 0;
+
+        loadedFiles.forEach((fileItem) => {
+            fileItem.decks.forEach((deck) => {
+                const currentParts = splitPath(joinSegments(deck.segments));
+                const leaf = currentParts[currentParts.length - 1];
+                if (keepLeaf && leaf && leaf !== 'Default' && leaf !== baseParts[baseParts.length - 1]) {
+                    deck.segments = [...baseParts, leaf];
+                } else {
+                    deck.segments = [...baseParts];
+                }
+                count++;
+            });
+        });
+
+        renderFileList();
+        return { count, normalizedPath: baseParts.join('::') };
+    };
+
+    const applyBatchFavoriteBase = (favPath) => {
+        if (loadedFiles.length === 0) return;
+        const keepLeaf = document.getElementById('apkg-batch-keep-leaf')?.checked ?? true;
+        const { count, normalizedPath } = applyTargetPathToAllDecks(favPath, keepLeaf);
+        showModalFeedback(
+            keepLeaf
+                ? t('pathsBaseAppliedKeep', { path: normalizedPath, count, s: plural(count) })
+                : t('pathsBaseAppliedAll', { path: normalizedPath, count, s: plural(count) })
+        );
+    };
+
+    const updateReplaceKeepLeafState = () => {
+        const findVal = (document.getElementById('apkg-batch-find')?.value || '').trim();
+        const row = document.getElementById('apkg-batch-replace-keep-leaf-row');
+        const checkbox = document.getElementById('apkg-batch-replace-keep-leaf');
+        const hasFind = findVal.length > 0;
+        if (row) {
+            row.classList.toggle('opacity-60', hasFind);
+            row.classList.toggle('pointer-events-none', hasFind);
+        }
+        if (checkbox) {
+            checkbox.disabled = hasFind;
+        }
+        const detectedWrap = document.getElementById('apkg-batch-detected-bases');
+        if (detectedWrap) {
+            detectedWrap.querySelectorAll('button[data-base-path]').forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.basePath === findVal);
+            });
+        }
+    };
+
+    const renderBatchFindSuggestions = () => {
+        const datalist = document.getElementById('apkg-batch-find-suggestions');
+        const detectedWrap = document.getElementById('apkg-batch-detected-bases');
+        const baseCandidates = new Set();
+        const allPrefixes = new Set();
+
+        loadedFiles.forEach((fileItem) => {
+            fileItem.decks.forEach((deck) => {
+                const parts = splitPath(joinSegments(deck.segments));
+                if (parts.length > 1) {
+                    baseCandidates.add(parts.slice(0, -1).join('::'));
+                } else if (parts[0] && parts[0] !== 'Default') {
+                    baseCandidates.add(parts[0]);
+                }
+                for (let i = 1; i <= parts.length; i++) {
+                    const prefix = parts.slice(0, i).join('::');
+                    if (prefix !== 'Default') allPrefixes.add(prefix);
+                }
+            });
+        });
+
+        if (datalist) {
+            datalist.innerHTML = '';
+            allPrefixes.forEach((prefix) => {
+                const opt = document.createElement('option');
+                opt.value = prefix;
+                datalist.appendChild(opt);
+            });
+        }
+
+        if (detectedWrap) {
+            detectedWrap.innerHTML = '';
+            const bases = Array.from(baseCandidates).slice(0, 6);
+            if (bases.length === 0) {
+                detectedWrap.classList.add('hidden');
+                detectedWrap.classList.remove('flex');
+            } else {
+                detectedWrap.classList.remove('hidden');
+                detectedWrap.classList.add('flex');
+                const label = document.createElement('span');
+                label.className = 'text-[10px] text-gray-500 shrink-0';
+                label.textContent = t('pathsTargetLabel');
+                detectedWrap.appendChild(label);
+
+                bases.forEach((basePath) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.basePath = basePath;
+                    btn.className = 'toggle-btn text-[10px] px-1.5 py-0.5 truncate max-w-[165px]';
+                    btn.title = t('pathsTargetTitle', { path: basePath });
+                    btn.textContent = basePath;
+                    btn.addEventListener('click', () => {
+                        const findInput = document.getElementById('apkg-batch-find');
+                        if (!findInput) return;
+                        findInput.value = findInput.value.trim() === basePath ? '' : basePath;
+                        updateReplaceKeepLeafState();
+                        document.getElementById('apkg-batch-replace')?.focus();
+                    });
+                    detectedWrap.appendChild(btn);
+                });
+            }
+        }
+
+        updateReplaceKeepLeafState();
+    };
+
+    const renderDeckSegmentBuilder = (containerEl, fileItem, deck, previewEl, badgeEl, focusIndex = null) => {
+        containerEl.innerHTML = '';
+
+        const refreshVisualState = () => {
+            const currentPath = joinSegments(deck.segments);
+            previewEl.textContent = currentPath;
+            badgeEl.classList.toggle('hidden', !isDeckModified(deck));
+            updateSummaryAndButtons();
+        };
+
+        deck.segments.forEach((seg, idx) => {
+            if (idx > 0) {
+                const sep = document.createElement('span');
+                sep.className = 'text-[11px] font-mono font-bold text-theme-accent select-none';
+                sep.textContent = '::';
+                containerEl.appendChild(sep);
+            }
+
+            const pill = document.createElement('div');
+            pill.className = 'flex items-center bg-theme-bg border border-theme-border rounded px-1.5 py-0.5 gap-1 focus-within:border-theme-accent';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = seg;
+            input.placeholder = idx === 0 ? t('folderPlaceholder') : t('subfolderNumPlaceholder', { num: idx });
+            input.className = 'inline-clean-input bg-transparent text-xs text-theme-text focus:outline-none min-w-[60px] max-w-[155px]';
+            input.style.width = `${Math.max(64, (seg.length + 2) * 7.5)}px`;
+
+            const syncSegmentValue = (val) => {
+                if (val.includes('::')) {
+                    const splitParts = val.split('::');
+                    deck.segments.splice(idx, 1, ...splitParts);
+                    renderDeckSegmentBuilder(containerEl, fileItem, deck, previewEl, badgeEl, idx + splitParts.length - 1);
+                    return;
+                }
+                deck.segments[idx] = val;
+                input.style.width = `${Math.max(64, (val.length + 2) * 7.5)}px`;
+                refreshVisualState();
+            };
+
+            input.addEventListener('input', (e) => syncSegmentValue(e.target.value));
+            input.addEventListener('change', (e) => {
+                if (deck.segments[idx] !== e.target.value) syncSegmentValue(e.target.value);
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    deck.segments.splice(idx + 1, 0, '');
+                    renderDeckSegmentBuilder(containerEl, fileItem, deck, previewEl, badgeEl, idx + 1);
+                } else if (e.key === 'Backspace' && input.value === '' && deck.segments.length > 1) {
+                    e.preventDefault();
+                    deck.segments.splice(idx, 1);
+                    renderDeckSegmentBuilder(containerEl, fileItem, deck, previewEl, badgeEl, Math.max(0, idx - 1));
+                }
+            });
+
+            pill.appendChild(input);
+
+            if (deck.segments.length > 1) {
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'text-gray-500 hover:text-red-400 text-xs leading-none px-0.5';
+                delBtn.title = t('deleteLevelTitle');
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', () => {
+                    deck.segments.splice(idx, 1);
+                    renderDeckSegmentBuilder(containerEl, fileItem, deck, previewEl, badgeEl);
+                });
+                pill.appendChild(delBtn);
+            }
+
+            containerEl.appendChild(pill);
+
+            if (focusIndex === idx) {
+                requestAnimationFrame(() => {
+                    input.focus();
+                    input.setSelectionRange(input.value.length, input.value.length);
+                });
+            }
+        });
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'prefix-btn text-[10px] px-1.5 py-0.5 font-semibold';
+        addBtn.textContent = t('addLevelBtn');
+        addBtn.addEventListener('click', () => {
+            deck.segments.push('');
+            renderDeckSegmentBuilder(containerEl, fileItem, deck, previewEl, badgeEl, deck.segments.length - 1);
+        });
+        containerEl.appendChild(addBtn);
+
+        refreshVisualState();
+    };
+
+    const updateSummaryAndButtons = () => {
+        const summaryEl = document.getElementById('apkg-paths-summary');
+        const batchBar = document.getElementById('apkg-paths-batch-bar');
+        const btnDownloadAll = document.getElementById('btn-apkg-paths-download-all');
+        const btnMerge = document.getElementById('btn-apkg-paths-merge');
+        const btnClearAll = document.getElementById('btn-apkg-paths-clear');
+
+        const totalFiles = loadedFiles.length;
+        const totalDecks = loadedFiles.reduce((acc, f) => acc + f.decks.length, 0);
+        const totalCards = loadedFiles.reduce((acc, f) => acc + f.totalCards, 0);
+        const modifiedCount = loadedFiles.filter(isFileModified).length;
+
+        if (summaryEl) {
+            if (totalFiles === 0) {
+                summaryEl.textContent = t('pathsSubtitleEmpty');
+            } else {
+                const modPart = modifiedCount > 0 ? t('pathsModifiedPart', { count: modifiedCount, s: plural(modifiedCount) }) : '';
+                summaryEl.textContent = t('pathsSummaryLoaded', {
+                    files: totalFiles,
+                    fs: plural(totalFiles),
+                    decks: totalDecks,
+                    ds: plural(totalDecks),
+                    cards: totalCards,
+                    cs: plural(totalCards),
+                    mod: modPart
+                });
+            }
+        }
+
+        if (batchBar) {
+            batchBar.classList.toggle('hidden', totalFiles === 0);
+            batchBar.classList.toggle('flex', totalFiles > 0);
+        }
+
+        const workspace = document.getElementById('apkg-paths-workspace');
+        if (workspace) {
+            workspace.classList.toggle('hidden', totalFiles === 0);
+            workspace.classList.toggle('grid', totalFiles > 0);
+        }
+
+        const dropzone = document.getElementById('apkg-paths-dropzone');
+        if (dropzone) {
+            dropzone.classList.toggle('py-2', totalFiles > 0);
+            dropzone.classList.toggle('py-8', totalFiles === 0);
+        }
+
+        if (btnMerge) {
+            btnMerge.classList.toggle('hidden', totalFiles < 2);
+            btnMerge.disabled = totalFiles < 2;
+            btnMerge.textContent = t('pathsMergeCountBtn', { count: totalDecks });
+        }
+
+        if (btnDownloadAll) {
+            btnDownloadAll.disabled = totalFiles === 0;
+            btnDownloadAll.textContent = totalFiles > 1
+                ? t('pathsDownloadSepZipBtn')
+                : t('pathsDownloadModifiedBtn');
+            btnDownloadAll.classList.toggle('bg-theme-accent', totalFiles <= 1);
+            btnDownloadAll.classList.toggle('text-black', totalFiles <= 1);
+            btnDownloadAll.classList.toggle('prefix-btn', totalFiles > 1);
+        }
+
+        if (btnClearAll) {
+            btnClearAll.classList.toggle('hidden', totalFiles === 0);
+        }
+    };
+
+    const renderFileList = () => {
+        const listEl = document.getElementById('apkg-paths-list');
+        if (!listEl) return;
+
+        renderBatchFavorites();
+        renderBatchFindSuggestions();
+        listEl.innerHTML = '';
+
+        if (loadedFiles.length === 0) {
+            listEl.innerHTML =
+                `<div class="text-xs text-gray-500 text-center py-6">${utils.escapeHtml(t('pathsNoFileLoaded'))}</div>`;
+            updateSummaryAndButtons();
+            return;
+        }
+
+        loadedFiles.forEach((fileItem) => {
+            const card = document.createElement('div');
+            card.className = 'bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-2.5';
+
+            const header = document.createElement('div');
+            header.className = 'flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-theme-border/50';
+
+            const infoCol = document.createElement('div');
+            infoCol.className = 'min-w-0 flex-1 flex flex-col gap-0.5';
+
+            const nameRow = document.createElement('div');
+            nameRow.className = 'flex items-center gap-1 min-w-0';
+            nameRow.innerHTML = `<span class="text-theme-accent shrink-0" aria-hidden="true">${AnkiApp.icons.deck}</span>`;
+
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = fileItem.outputName;
+            nameInput.title = t('pathsOutputNameTitle');
+            nameInput.className = 'inline-clean-input bg-transparent text-xs font-bold text-theme-text focus:outline-none min-w-[80px] flex-1 truncate';
+            nameInput.addEventListener('input', (e) => {
+                fileItem.outputName = e.target.value;
+            });
+
+            const extSpan = document.createElement('span');
+            extSpan.className = 'text-[11px] font-mono text-gray-500 shrink-0';
+            extSpan.textContent = '.apkg';
+
+            nameRow.appendChild(nameInput);
+            nameRow.appendChild(extSpan);
+
+            if (fileItem.decks.length > 1) {
+                const superBadge = document.createElement('span');
+                superBadge.className = 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-theme-accent/20 text-theme-accent border border-theme-accent shrink-0 ml-1';
+                superBadge.textContent = 'Super .apkg';
+                nameRow.appendChild(superBadge);
+            }
+
+            const metaLine = document.createElement('div');
+            metaLine.className = 'text-[10px] text-gray-400';
+            const formatTag = fileItem.isCompressedDb ? t('pathsRecentFormatTag') : '';
+            metaLine.textContent = `${fileItem.totalCards} ${i18n?.isEnglish?.() ? 'card' : 'carte'}${plural(fileItem.totalCards)} · ${fileItem.decks.length} ${i18n?.isEnglish?.() ? 'deck' : 'paquet'}${plural(fileItem.decks.length)}${formatTag}`;
+
+            infoCol.appendChild(nameRow);
+            infoCol.appendChild(metaLine);
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-1.5 shrink-0';
+
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'prefix-btn text-[11px] font-bold px-2.5 py-1';
+            dlBtn.textContent = t('pathsDownloadSingleBtn');
+            dlBtn.addEventListener('click', async () => {
+                const oldTxt = dlBtn.textContent;
+                dlBtn.disabled = true;
+                dlBtn.textContent = t('pathsExporting');
+                try {
+                    const blob = await rebuildApkgBlob(fileItem);
+                    const outName = `${sanitizeFilename(fileItem.outputName.replace(/\.apkg$/i, ''))}.apkg`;
+                    triggerDownload(blob, outName);
+                    showModalFeedback(t('pathsDownloadedMsg', { name: outName }));
+                } catch (err) {
+                    console.error(err);
+                    showModalFeedback(t('genericError', { msg: err.message }), true);
+                } finally {
+                    dlBtn.disabled = false;
+                    dlBtn.textContent = oldTxt;
+                }
+            });
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'text-gray-400 hover:text-red-400 px-1.5 py-0.5 text-sm font-bold';
+            removeBtn.title = t('pathsRemoveFileTitle');
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => {
+                const idx = loadedFiles.findIndex(f => f.id === fileItem.id);
+                if (idx !== -1) {
+                    loadedFiles.splice(idx, 1);
+                    renderFileList();
+                }
+            });
+
+            actions.appendChild(dlBtn);
+            actions.appendChild(removeBtn);
+            header.appendChild(infoCol);
+            header.appendChild(actions);
+            card.appendChild(header);
+
+            fileItem.decks.forEach((deck) => {
+                const deckBox = document.createElement('div');
+                deckBox.className = 'flex flex-col gap-1.5 bg-theme-bg/60 border border-theme-border/70 rounded p-2';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2 text-[10px]';
+                topRow.innerHTML = `
+                    <span class="text-gray-400 truncate" title="${utils.escapeHtml(t('pathsOrigPathTitle'))}">
+                        ${utils.escapeHtml(t('pathsBeforeLabel'))}<span class="font-mono text-gray-300">${utils.escapeHtml(deck.originalPath)}</span>
+                        <span class="text-gray-500">(${deck.cardCount} ${i18n?.isEnglish?.() ? 'card' : 'carte'}${plural(deck.cardCount)})</span>
+                    </span>
+                `;
+
+                const rightTags = document.createElement('div');
+                rightTags.className = 'flex items-center gap-1.5 shrink-0';
+
+                const modBadge = document.createElement('span');
+                modBadge.className = 'hidden text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-theme-accent text-black';
+                modBadge.textContent = t('pathsModifiedBadge');
+
+                const resetBtn = document.createElement('button');
+                resetBtn.type = 'button';
+                resetBtn.className = 'text-[10px] text-gray-400 hover:text-theme-accent underline';
+                resetBtn.title = t('pathsResetTitle');
+                resetBtn.textContent = t('pathsResetBtn');
+                resetBtn.addEventListener('click', () => {
+                    deck.segments = splitPath(deck.originalPath);
+                    renderDeckSegmentBuilder(builderEl, fileItem, deck, previewEl, modBadge);
+                });
+
+                rightTags.appendChild(modBadge);
+                rightTags.appendChild(resetBtn);
+                topRow.appendChild(rightTags);
+
+                const builderEl = document.createElement('div');
+                builderEl.className = 'flex flex-wrap items-center gap-1';
+
+                const previewLine = document.createElement('div');
+                previewLine.className = 'text-[11px] font-mono text-gray-400 truncate';
+                previewLine.innerHTML = utils.escapeHtml(t('pathsAfterLabel'));
+                const previewEl = document.createElement('span');
+                previewEl.className = 'text-theme-accent font-semibold';
+                previewLine.appendChild(previewEl);
+
+                deckBox.appendChild(topRow);
+                deckBox.appendChild(builderEl);
+                deckBox.appendChild(previewLine);
+                card.appendChild(deckBox);
+
+                renderDeckSegmentBuilder(builderEl, fileItem, deck, previewEl, modBadge);
+            });
+
+            listEl.appendChild(card);
+        });
+
+        updateSummaryAndButtons();
+    };
+
+    const handleFiles = async (fileList) => {
+        const files = Array.from(fileList || []).filter(f => /\.apkg$/i.test(f.name));
+        if (files.length === 0) {
+            return showModalFeedback(t('pathsSelectAtLeastOne'), true);
+        }
+
+        const dropLabel = document.getElementById('apkg-paths-drop-status');
+        if (dropLabel) dropLabel.textContent = t('pathsReadingStatus');
+
+        let added = 0;
+        const errors = [];
+
+        for (const file of files) {
+            try {
+                const parsed = await inspectApkgFile(file);
+                loadedFiles.push(parsed);
+                added++;
+            } catch (err) {
+                console.error(err);
+                errors.push(err.message);
+            }
+        }
+
+        if (dropLabel) {
+            dropLabel.textContent = t('pathsDropStatus');
+        }
+
+        renderFileList();
+
+        if (errors.length > 0) {
+            showModalFeedback(errors[0], true);
+        } else if (added > 0) {
+            showModalFeedback(t('pathsFilesLoadedMsg', { count: added, s: plural(added) }));
+        }
+    };
+
+    const applyBatchReplace = () => {
+        if (loadedFiles.length === 0) return;
+        const findInput = document.getElementById('apkg-batch-find');
+        const findVal = (findInput?.value || '').trim();
+        const replaceVal = (document.getElementById('apkg-batch-replace')?.value || '').trim();
+
+        if (!findVal && !replaceVal) {
+            return showModalFeedback(t('pathsReplaceMissingErr'), true);
+        }
+
+        if (!findVal) {
+            const cleanParts = replaceVal.split('::').map(s => s.trim()).filter(Boolean);
+            if (cleanParts.length === 0) {
+                return showModalFeedback(t('pathsReplaceInvalidErr'), true);
+            }
+            const keepLeaf = document.getElementById('apkg-batch-replace-keep-leaf')?.checked ?? true;
+            const { count, normalizedPath } = applyTargetPathToAllDecks(cleanParts.join('::'), keepLeaf);
+            return showModalFeedback(
+                keepLeaf
+                    ? t('pathsBaseAppliedKeep', { path: normalizedPath, count, s: plural(count) })
+                    : t('pathsBaseAppliedAll', { path: normalizedPath, count, s: plural(count) })
+            );
+        }
+
+        let touched = 0;
+        loadedFiles.forEach((fileItem) => {
+            fileItem.decks.forEach((deck) => {
+                const current = joinSegments(deck.segments);
+                if (current.includes(findVal)) {
+                    const updated = current.split(findVal).join(replaceVal);
+                    deck.segments = splitPath(updated);
+                    touched++;
+                }
+            });
+        });
+
+        if (touched > 0 && findInput) {
+            const stillExists = loadedFiles.some(f => f.decks.some(d => joinSegments(d.segments).includes(findVal)));
+            if (!stillExists) findInput.value = '';
+        }
+
+        renderFileList();
+        showModalFeedback(
+            touched > 0
+                ? t('pathsUpdatedCountMsg', { count: touched, s: plural(touched) })
+                : t('pathsNotFoundMsg', { val: findVal }),
+            touched === 0
+        );
+    };
+
+    const applyBatchPrefix = () => {
+        const prefixInput = document.getElementById('apkg-batch-prefix');
+        const rawPrefix = (prefixInput?.value || '').trim();
+        if (!rawPrefix) {
+            return showModalFeedback(t('pathsPrefixEmptyErr'), true);
+        }
+        const prefixParts = rawPrefix.split('::').map(s => s.trim()).filter(Boolean);
+        if (prefixParts.length === 0) return;
+
+        loadedFiles.forEach((fileItem) => {
+            fileItem.decks.forEach((deck) => {
+                const cleanedCurrent = deck.segments.map(s => s.trim()).filter(Boolean);
+                deck.segments = [...prefixParts, ...cleanedCurrent];
+            });
+        });
+
+        if (prefixInput) prefixInput.value = '';
+        renderFileList();
+        showModalFeedback(t('pathsPrefixAddedMsg', { prefix: prefixParts.join('::') }));
+    };
+
+    const downloadMergedSuperApkg = async () => {
+        if (loadedFiles.length < 2) return;
+        const btn = document.getElementById('btn-apkg-paths-merge');
+        const oldTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = t('pathsMerging');
+        try {
+            const blob = await mergeLoadedFilesIntoSuperApkg();
+            const outName = `${sanitizeFilename('Super_Paquet_Anki')}.apkg`;
+            triggerDownload(blob, outName);
+            showModalFeedback(t('pathsMergedDoneMsg', { name: outName }));
+        } catch (err) {
+            console.error(err);
+            showModalFeedback(t('pathsMergeErr', { msg: err.message }), true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = oldTxt;
+            updateSummaryAndButtons();
+        }
+    };
+
+    const downloadAll = async () => {
+        if (loadedFiles.length === 0) return;
+        const btn = document.getElementById('btn-apkg-paths-download-all');
+        const originalTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = t('pathsCompiling');
+
+        try {
+            if (loadedFiles.length === 1) {
+                const fileItem = loadedFiles[0];
+                const blob = await rebuildApkgBlob(fileItem);
+                const outName = `${sanitizeFilename(fileItem.outputName.replace(/\.apkg$/i, ''))}.apkg`;
+                triggerDownload(blob, outName);
+                showModalFeedback(t('pathsDownloadedMsg', { name: outName }));
+                return;
+            }
+
+            const bundleZip = new window.JSZip();
+            const usedNames = new Map();
+
+            for (const fileItem of loadedFiles) {
+                const apkgBlob = await rebuildApkgBlob(fileItem);
+                const baseName = sanitizeFilename(fileItem.outputName.replace(/\.apkg$/i, ''));
+                const count = usedNames.get(baseName) || 0;
+                usedNames.set(baseName, count + 1);
+                const uniqueName = count === 0 ? `${baseName}.apkg` : `${baseName}_${count + 1}.apkg`;
+                bundleZip.file(uniqueName, apkgBlob, { compression: 'STORE' });
+            }
+
+            const zipBlob = await bundleZip.generateAsync({ type: 'blob' });
+            triggerDownload(zipBlob, 'Paquets_Anki_Modifies.zip');
+            showModalFeedback(t('pathsZipExportedMsg', { count: loadedFiles.length, name: 'Paquets_Anki_Modifies.zip' }));
+        } catch (err) {
+            console.error(err);
+            showModalFeedback(t('pathsExportErr', { msg: err.message }), true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalTxt;
+            updateSummaryAndButtons();
+        }
+    };
+
+    const openModal = () => {
+        const box = document.getElementById('apkg-paths-feedback');
+        if (box) box.classList.add('hidden');
+        document.getElementById('apkg-paths-modal')?.classList.remove('hidden');
+        renderFileList();
+    };
+
+    const closeModal = () => {
+        document.getElementById('apkg-paths-modal')?.classList.add('hidden');
+    };
+
+    const init = () => {
+        const modal = document.getElementById('apkg-paths-modal');
+        const fileInput = document.getElementById('apkg-paths-file-input');
+        const dropzone = document.getElementById('apkg-paths-dropzone');
+
+        document.getElementById('btn-open-apkg-paths')?.addEventListener('click', openModal);
+        document.getElementById('btn-close-apkg-paths')?.addEventListener('click', closeModal);
+        document.getElementById('btn-apkg-batch-replace')?.addEventListener('click', applyBatchReplace);
+        document.getElementById('btn-apkg-batch-prefix')?.addEventListener('click', applyBatchPrefix);
+        document.getElementById('btn-apkg-paths-merge')?.addEventListener('click', downloadMergedSuperApkg);
+        document.getElementById('btn-apkg-paths-download-all')?.addEventListener('click', downloadAll);
+        document.getElementById('btn-apkg-paths-clear')?.addEventListener('click', () => {
+            loadedFiles.length = 0;
+            renderFileList();
+        });
+
+        document.getElementById('apkg-batch-find')?.addEventListener('input', updateReplaceKeepLeafState);
+        document.getElementById('apkg-batch-find')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); applyBatchReplace(); }
+        });
+        document.getElementById('apkg-batch-replace')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); applyBatchReplace(); }
+        });
+        document.getElementById('apkg-batch-prefix')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); applyBatchPrefix(); }
+        });
+
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        fileInput?.addEventListener('change', (e) => {
+            if (e.target.files?.length) handleFiles(e.target.files);
+            e.target.value = '';
+        });
+
+        if (dropzone) {
+            ['dragenter', 'dragover'].forEach((evt) => {
+                dropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add('drag-over');
+                });
+            });
+            ['dragleave', 'drop'].forEach((evt) => {
+                dropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove('drag-over');
+                });
+            });
+            dropzone.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length) {
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+        }
+
+        document.getElementById('btn-apkg-paths-fav-ok')?.addEventListener('click', confirmPathsFavAdd);
+        document.getElementById('apkg-paths-fav-add-input')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); confirmPathsFavAdd(); }
+            else if (e.key === 'Escape') { e.preventDefault(); togglePathsFavAdd(false); }
+        });
+
+        window.addEventListener('anki-favorites-changed', renderBatchFavorites);
+        window.addEventListener('anki-lang-changed', () => {
+            renderBatchFavorites();
+            if (loadedFiles.length > 0) renderFileList();
+            else updateSummaryAndButtons();
+        });
+    };
+
+    AnkiApp.apkgPaths = { init, openModal, closeModal };
+})();

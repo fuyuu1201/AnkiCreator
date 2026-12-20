@@ -1,0 +1,21 @@
+{
+  "name": "AnkiCreator",
+  "short_name": "AnkiCreator",
+  "description": "Création de cartes Anki (.apkg & AnkiConnect) depuis vos PDF, 100 % hors-ligne.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#171d18",
+  "theme_color": "#171d18",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+(() => {
+    const isFileProtocol = window.location.protocol === 'file:';
+    const isOnline = () => navigator.onLine !== false;
+
+    const status = {
+        jszip: 'lazy',
+        sql: 'lazy',
+        fzstd: 'lazy',
+        pdf: 'pending',
+        mathjax: 'pending',
+        wasmInline: false,
+        protocol: window.location.protocol,
+        isFullyOffline: false
+    };
+    window.__ANKI_OFFLINE_STATUS__ = status;
+
+    const loadScript = (src) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = () => resolve(src);
+        s.onerror = () => {
+            s.remove();
+            reject(new Error(`Échec chargement : ${src}`));
+        };
+        document.head.appendChild(s);
+    });
+
+    const loadLocalThenCdn = async (localSrc, cdnSrc, statusKey) => {
+        try {
+            await loadScript(localSrc);
+            status[statusKey] = 'local';
+            return 'local';
+        } catch {
+            if (!isOnline() || !cdnSrc) {
+                status[statusKey] = 'missing';
+                return 'missing';
+            }
+            try {
+                await loadScript(cdnSrc);
+                status[statusKey] = 'cdn';
+                return 'cdn';
+            } catch {
+                status[statusKey] = 'missing';
+                return 'missing';
+            }
+        }
+    };
+
+    const loadPdfJs = async () => {
+        if (isFileProtocol) {
+            try {
+                await loadScript('lib/pdf.worker.min.js');
+            } catch {
+                // Pas encore installé localement : repli CDN
+            }
+        }
+
+        const source = await loadLocalThenCdn(
+            'lib/pdf.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
+            'pdf'
+        );
+
+        if (source === 'local') {
+            window.__ANKI_PDF_WORKER_SRC__ = 'lib/pdf.worker.min.js';
+        } else if (source === 'cdn') {
+            window.__ANKI_PDF_WORKER_SRC__ = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        }
+
+        if (window.pdfjsLib && window.__ANKI_PDF_WORKER_SRC__) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.__ANKI_PDF_WORKER_SRC__;
+        }
+    };
+
+    let fzstdPromise = null;
+    const ensureFzstd = () => {
+        if (typeof window.fzstd?.decompress === 'function') {
+            return Promise.resolve();
+        }
+        if (fzstdPromise) return fzstdPromise;
+
+        fzstdPromise = (async () => {
+            const source = await loadLocalThenCdn(
+                'lib/fzstd.min.js',
+                'https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js',
+                'fzstd'
+            );
+            if (source === 'missing') {
+                fzstdPromise = null;
+            }
+            window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
+        })();
+
+        return fzstdPromise;
+    };
+    window.__ANKI_ENSURE_FZSTD__ = ensureFzstd;
+
+    // Chargement à la demande de JSZip + sql.js + fzstd (économise ~15-20 Mo de RAM au démarrage sur iPad)
+    let apkgLibsPromise = null;
+    const ensureApkgLibs = () => {
+        if (typeof window.JSZip === 'function' && typeof window.initSqlJs === 'function') {
+            if (typeof window.fzstd?.decompress !== 'function') {
+                return ensureFzstd();
+            }
+            return Promise.resolve();
+        }
+        if (apkgLibsPromise) return apkgLibsPromise;
+
+        apkgLibsPromise = (async () => {
+            const loadSql = async () => {
+                const source = await loadLocalThenCdn(
+                    'lib/sql-wasm.js',
+                    'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js',
+                    'sql'
+                );
+                if (source === 'local') {
+                    try {
+                        await loadScript('lib/sql-wasm-data.js');
+                        if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
+                            status.wasmInline = true;
+                        }
+                    } catch {
+                        // Optionnel si ouvert via serveur local http://localhost
+                    }
+                }
+            };
+
+            await Promise.all([
+                loadLocalThenCdn(
+                    'lib/jszip.min.js',
+                    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+                    'jszip'
+                ),
+                loadSql(),
+                ensureFzstd()
+            ]);
+
+            if (typeof window.JSZip !== 'function' || typeof window.initSqlJs !== 'function') {
+                apkgLibsPromise = null;
+                throw new Error(
+                    'Moteur .apkg indisponible hors-ligne : lance installer-hors-ligne.command une fois avec Wi-Fi.'
+                );
+            }
+
+            status.isFullyOffline = (
+                status.pdf === 'local' &&
+                status.jszip === 'local' &&
+                status.sql === 'local' &&
+                status.fzstd === 'local'
+            );
+            window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
+        })();
+
+        return apkgLibsPromise;
+    };
+
+    window.__ANKI_ENSURE_APKG_LIBS__ = ensureApkgLibs;
+
+    const loadMathJaxNonBlocking = () => {
+        loadLocalThenCdn(
+            'lib/tex-mml-svg.js',
+            'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js',
+            'mathjax'
+        ).then(() => {
+            status.isFullyOffline = status.pdf === 'local' && (status.jszip === 'local' || status.jszip === 'lazy');
+            window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
+        });
+    };
+
+    const loadOptionalFontsIfOnline = () => {
+        if (!isOnline()) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&display=swap';
+        document.head.appendChild(link);
+    };
+
+    const registerServiceWorker = () => {
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+    };
+
+    const APP_SCRIPTS = [
+        'js/i18n.js',
+        'js/state.js',
+        'js/themes.js',
+        'js/undo.js',
+        'js/editor.js',
+        'js/annotate.js',
+        'js/pdf-viewer.js',
+        'js/anki.js',
+        'js/export.js',
+        'js/apkg-paths.js',
+        'js/main.js',
+        'js/perf-monitor.js'
+    ];
+
+    const boot = async () => {
+        loadOptionalFontsIfOnline();
+        registerServiceWorker();
+
+        // Ne charge que PDF.js au démarrage (JSZip, sql.js & fzstd sont chargés à la demande)
+        await loadPdfJs();
+        status.isFullyOffline = status.pdf === 'local';
+        loadMathJaxNonBlocking();
+
+        for (const scriptPath of APP_SCRIPTS) {
+            await loadScript(scriptPath);
+        }
+
+        window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+        boot();
+    }
+})();

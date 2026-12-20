@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows / Linux
+Thumbs.db
+Desktop.ini
+*~
+
+# Editors & logs
+.vscode/
+.idea/
+*.swp
+*.swo
+*.log
+
+# Uncomment below if you prefer not to track vendored offline libraries
+# (installer-hors-ligne.command downloads them and offline-loader.js falls back to CDNs)
+# lib/

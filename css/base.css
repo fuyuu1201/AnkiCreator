@@ -1,0 +1,840 @@
+body {
+    font-family: 'Pixelify Sans', 'Inter', sans-serif;
+    margin: 0;
+    overflow: hidden;
+    letter-spacing: 0.015em;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overscroll-behavior: none;
+}
+
+input[type="text"],
+textarea,
+select,
+.math-preview-box {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+    letter-spacing: normal !important;
+}
+
+.MathJax,
+.MathJax * {
+    font-family: initial;
+    letter-spacing: normal;
+}
+
+.pixel-caption {
+    font-family: 'Silkscreen', monospace;
+}
+
+.rounded-lg,
+.rounded-xl,
+.rounded {
+    border-radius: 3px !important;
+}
+
+/* Séparateur redimensionnable (zone tactile élargie à 24px) */
+#resizer {
+    width: 6px;
+    cursor: col-resize;
+    z-index: 20;
+    transition: background-color 0.2s, box-shadow 0.2s;
+    position: relative;
+    touch-action: none;
+}
+
+#resizer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -9px;
+    right: -9px;
+    z-index: 1;
+}
+
+/* Boutons tactiles sans délai de 300ms */
+button,
+label,
+.math-btn,
+.toggle-btn,
+.prefix-btn,
+.field-kbd-btn {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.math-btn, .toggle-btn, .prefix-btn {
+    padding: 3px 6px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.field-kbd-btn {
+    font-family: 'Silkscreen', monospace;
+    font-size: 0.58rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+/* Conteneurs PDF & Zoom au point focal (verrouillage vertical au doigt) */
+#pdf-container {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+#pdf-zoom-sizer {
+    position: relative;
+    margin: 0 auto;
+    flex-shrink: 0;
+}
+
+#pdf-zoom-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+    will-change: transform;
+}
+
+.pdf-page-wrapper {
+    position: relative;
+    background: white;
+    border-radius: 2px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.pdf-canvas, .overlay-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.overlay-canvas {
+    z-index: 10;
+    cursor: crosshair;
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+#pdf-container.capture-mode-draw .overlay-canvas {
+    touch-action: none;
+}
+
+/* Conteneurs d'images Recto / Verso */
+.img-container {
+    resize: vertical;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 75px;
+    max-height: 240px;
+}
+
+/* Symétrie visuelle : affiche la zone de dépôt Recto dès qu'elle est ciblée et surligne la cible active */
+#left-panel:has(#btn-target-recto.active) #recto-container.hidden {
+    display: flex !important;
+}
+
+#recto-container:empty {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+}
+
+#recto-container:empty::before {
+    content: "Les captures PDF s'ajouteront ici (Recto).";
+    font-size: 0.75rem;
+    color: var(--c-dim, #6b7280);
+    text-align: center;
+    padding: 0.75rem;
+    pointer-events: none;
+}
+
+html[lang="en"] #recto-container:empty::before {
+    content: "PDF captures will appear here (Front).";
+}
+
+#left-panel:has(#btn-target-recto.active) #recto-container,
+#left-panel:has(#btn-target-verso.active) #verso-container {
+    border-color: color-mix(in srgb, var(--c-secondary, var(--accent, #93be76)) 65%, transparent) !important;
+}
+
+/* Bouton de suppression toujours accessible sur écran tactile */
+@media (hover: none) {
+    .capture-del-btn {
+        opacity: 0.92 !important;
+        width: 1.65rem !important;
+        height: 1.65rem !important;
+        font-size: 0.9rem !important;
+    }
+}
+
+.math-preview-box {
+    font-size: 0.85rem;
+    min-height: 26px;
+}
+
+#tutorial-modal {
+    backdrop-filter: blur(4px);
+}
+
+/* Barre d'onglets PDF façon navigateur */
+#pdf-tabs-bar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+#pdf-tabs-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.pdf-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 7px 4px 9px;
+    border-radius: 3px;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    max-width: 175px;
+    min-width: 72px;
+    flex-shrink: 0;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    position: relative;
+}
+
+.pdf-tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pdf-tab-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    font-size: 0.85rem;
+    line-height: 1;
+    opacity: 0.65;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.pdf-tab:hover .pdf-tab-close,
+.pdf-tab.active .pdf-tab-close {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .pdf-tab-close {
+        width: 20px;
+        height: 20px;
+        opacity: 0.9;
+    }
+}
+
+/* Pages PDF virtualisées (rendu paresseux haute performance) */
+.pdf-page-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    contain: layout paint style;
+}
+
+.pdf-page-placeholder-num {
+    font-family: 'JetBrains Mono', 'Inter', monospace;
+    font-size: 0.75rem;
+    color: #9ca3af;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* Champ de saisie du compteur de pages PDF */
+#pdf-page-input {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    width: 2.3rem;
+    padding: 2px 2px !important;
+    border-radius: 3px !important;
+    outline: none !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Hauteur dynamique réelle (iPad Safari, Split View, clavier virtuel) */
+html,
+body.app-shell {
+    height: 100vh;
+    height: 100dvh;
+    height: var(--app-height, 100dvh);
+    max-height: var(--app-height, 100dvh);
+    overflow: hidden;
+}
+
+/* Colonne de gauche scrollable isolée + container query pour en-tête adaptatif 1 ligne */
+#left-panel {
+    min-height: 0;
+    overflow: hidden;
+    isolation: isolate;
+    contain: layout style;
+    container-type: inline-size;
+    container-name: leftpanel;
+}
+
+#app-header {
+    contain: layout style;
+    transform: translateZ(0);
+    flex-wrap: nowrap;
+    min-height: 40px;
+}
+
+/* Point de connexion compact (texte masqué visuellement mais conservé pour anki.js) */
+#status-pill {
+    cursor: pointer;
+    padding: 0 !important;
+}
+
+#status-pill #status-text {
+    display: none;
+}
+
+#status-dot.bg-green-500,
+#status-dot.bg-emerald-500 {
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
+}
+
+#status-popover {
+    width: 16rem;
+    max-width: calc(100vw - 16px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+}
+
+.status-popover-head {
+    margin-bottom: 0.4rem;
+}
+
+.status-popover-desc {
+    margin-bottom: 0.65rem;
+}
+
+.status-popover-close {
+    line-height: 1;
+    font-size: 1rem;
+}
+
+/* Masque la pastille AnkiConnect et la synchro en mode .apkg */
+html.is-apkg-mode #status-pill,
+html.is-apkg-mode #btn-sync-decks,
+#left-panel:has(#apkg-path-config-wrapper:not(.hidden)) #status-pill,
+#left-panel:has(#apkg-path-config-wrapper:not(.hidden)) #btn-sync-decks {
+    display: none !important;
+}
+
+/* Adaptation progressive sur 1 seule ligne selon la largeur réelle de la colonne gauche */
+@container leftpanel (max-width: 375px) {
+    #app-title {
+        display: none !important;
+    }
+}
+
+/* En mode .apkg (sans pastille ni synchro), le titre peut rester visible plus longtemps */
+@container leftpanel (min-width: 315px) and (max-width: 375px) {
+    html.is-apkg-mode #app-title {
+        display: block !important;
+    }
+}
+
+@container leftpanel (max-width: 305px) {
+    .math-latex-tag {
+        display: none !important;
+    }
+}
+
+@container leftpanel (max-width: 295px) {
+    #btn-open-apkg-paths {
+        width: 1.5rem;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #btn-open-apkg-paths .chemins-label {
+        display: none !important;
+    }
+
+    #btn-undo > span {
+        display: none !important;
+    }
+
+    #btn-undo {
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+    }
+
+    #left-panel-scroll {
+        padding: 0.65rem !important;
+        gap: 0.65rem !important;
+    }
+
+    #left-panel-footer {
+        padding: 0.6rem 0.65rem !important;
+    }
+}
+
+@container leftpanel (min-width: 240px) and (max-width: 295px) {
+    html.is-apkg-mode #btn-open-apkg-paths {
+        width: auto;
+        padding-left: 0.45rem;
+        padding-right: 0.45rem;
+    }
+
+    html.is-apkg-mode #btn-open-apkg-paths .chemins-label {
+        display: inline !important;
+    }
+}
+
+/* Menu déroulant des paquets Anki : plus grand verticalement + arborescence repliable */
+#deck-dropdown {
+    max-height: min(68vh, max(220px, calc(var(--app-height, 100dvh) - 210px)));
+}
+
+#deck-list .deck-tree-row {
+    display: flex !important;
+    align-items: center;
+    gap: 0.3rem;
+    padding-left: calc(0.4rem + var(--deck-depth, 0) * 0.95rem) !important;
+    padding-right: 0.5rem !important;
+    min-height: 30px;
+}
+
+#deck-list .deck-tree-row.deck-tree-hidden {
+    display: none !important;
+}
+
+.deck-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-left: -2px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    color: var(--c-muted, #9ba897);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, transform 0.15s ease;
+}
+
+.deck-tree-toggle:hover {
+    background-color: color-mix(in srgb, var(--c-secondary, #f6d878) 16%, transparent);
+    color: var(--c-secondary, #f6d878);
+}
+
+.deck-tree-toggle svg {
+    width: 12px;
+    height: 12px;
+    transition: transform 0.15s ease;
+}
+
+.deck-tree-toggle.is-expanded svg {
+    transform: rotate(90deg);
+}
+
+.deck-tree-spacer {
+    width: 16px;
+    flex-shrink: 0;
+}
+
+.deck-tree-count {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 9px;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 9999px;
+    color: var(--c-muted, #9ba897);
+    background-color: color-mix(in srgb, var(--c-border, #324034) 55%, transparent);
+}
+
+@media (hover: none), (pointer: coarse) {
+    .deck-tree-toggle {
+        width: 28px;
+        height: 28px;
+    }
+
+    #deck-list .deck-tree-row {
+        min-height: 36px;
+    }
+}
+
+#left-panel-scroll {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    contain: layout paint;
+    isolation: isolate;
+    transform: translateZ(0);
+    will-change: scroll-position;
+}
+
+#right-panel {
+    isolation: isolate;
+    contain: layout paint style;
+}
+
+#pdf-toolbar {
+    transform: translateZ(0);
+}
+
+#left-panel-scroll textarea,
+#left-panel-scroll .img-container {
+    touch-action: pan-y;
+}
+
+#left-panel-footer {
+    flex-shrink: 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    transition: box-shadow 0.2s ease;
+}
+
+#left-panel-footer.has-scroll-above {
+    box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.24);
+}
+
+/* Annotation de capture (plein écran, zoomable & tactile) */
+@media (hover: none) {
+    .capture-edit-btn {
+        opacity: 0.92 !important;
+        right: 2.15rem !important;
+        width: 1.65rem !important;
+        height: 1.65rem !important;
+        font-size: 0.85rem !important;
+    }
+
+    /* Évite d'accrocher involontairement les poignées resize en faisant défiler au doigt */
+    #left-panel-scroll textarea,
+    #left-panel-scroll .img-container {
+        resize: none !important;
+    }
+}
+
+#annotate-modal {
+    backdrop-filter: blur(4px);
+}
+
+#ann-viewport {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+}
+
+#ann-canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    background-color: #ffffff;
+}
+
+.ann-color-btn {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ann-color-btn.active {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 2px var(--c-panel), 0 0 0 4px var(--c-secondary);
+}
+
+/* Masque les raccourcis clavier sur iPad, appareils tactiles et mobile */
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+    .field-kbd-btn,
+    .prefix-btn span[class*="hint-"],
+    #btn-undo span[class*="hint-"],
+    .footer-kbd-hint,
+    #deck-count span:last-child,
+    .desktop-kbd-only {
+        display: none !important;
+    }
+
+    .touch-only-hint {
+        display: inline !important;
+    }
+}
+
+html.is-touch .field-kbd-btn,
+html.is-touch .prefix-btn span[class*="hint-"],
+html.is-touch #btn-undo span[class*="hint-"],
+html.is-touch .footer-kbd-hint,
+html.is-touch #deck-count span:last-child,
+html.is-touch .desktop-kbd-only {
+    display: none !important;
+}
+
+html.is-touch .touch-only-hint {
+    display: inline !important;
+}
+
+/* Économie de batterie & libération couches GPU quand l'onglet est masqué ou qu'un PDF recouvre le décor */
+html.page-hidden .forest-leaf,
+html.page-hidden .forest-firefly,
+html.page-hidden .forest-sparkle,
+html.page-hidden .forest-sunbeam,
+html.page-hidden .forest-mist-layer,
+html.page-hidden .space-star,
+html.page-hidden .space-shooting-star,
+html.page-hidden .forest-empty-float,
+html.page-hidden .space-planet-float,
+html.pdf-open .forest-leaf,
+html.pdf-open .forest-firefly,
+html.pdf-open .forest-sparkle,
+html.pdf-open .forest-sunbeam,
+html.pdf-open .forest-mist-layer,
+html.pdf-open .space-star,
+html.pdf-open .space-shooting-star,
+html.pdf-open .forest-empty-float,
+html.pdf-open .space-planet-float {
+    animation-play-state: paused !important;
+    will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .forest-leaf,
+    .forest-firefly,
+    .forest-sparkle,
+    .forest-sunbeam,
+    .space-star,
+    .space-shooting-star {
+        animation: none !important;
+    }
+}
+
+/* Mode Mobile (< 768px) : Carte et PDF en plein écran alterné */
+@media (max-width: 767px) {
+    body.app-shell {
+        flex-direction: column;
+    }
+
+    #resizer {
+        display: none !important;
+    }
+
+    #left-panel,
+    #right-panel {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        flex: 1 1 0%;
+        min-height: 0;
+        border-right: none !important;
+        box-shadow: none !important;
+    }
+
+    body.mobile-view-card #right-panel {
+        display: none !important;
+    }
+
+    body.mobile-view-pdf #left-panel {
+        display: none !important;
+    }
+
+    #app-header {
+        padding: 0.45rem 0.65rem !important;
+    }
+
+    #left-panel-scroll {
+        padding: 0.75rem !important;
+        gap: 0.75rem !important;
+    }
+
+    #left-panel-footer {
+        padding: 0.6rem 0.75rem !important;
+    }
+
+    .prefix-btn {
+        padding: 4px 8px;
+        font-size: 0.72rem;
+    }
+
+    .math-btn {
+        padding: 4px 7px;
+    }
+
+    #mobile-nav-bar {
+        padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+    }
+
+    .mobile-tab-btn {
+        color: var(--c-muted);
+    }
+
+    .mobile-tab-btn.active {
+        color: var(--c-secondary);
+        background-color: color-mix(in srgb, var(--c-secondary) 12%, transparent);
+        box-shadow: inset 0 2px 0 var(--c-secondary);
+    }
+
+    #pdf-toolbar {
+        flex-wrap: wrap;
+        gap: 0.3rem 0.4rem;
+        padding: 0.35rem 0.5rem !important;
+    }
+
+    #pdf-toolbar > div:first-child {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    #pdf-toolbar > div:last-child {
+        flex: 1 1 100%;
+        justify-content: space-between;
+    }
+
+    #pdf-container {
+        padding: 0.75rem !important;
+    }
+}
+
+@media (max-width: 395px) {
+    html:not(.is-apkg-mode) #app-title {
+        display: none !important;
+    }
+}
+
+/* Modale éditeur de chemins .apkg */
+#apkg-paths-modal {
+    backdrop-filter: blur(4px);
+}
+
+.apkg-dropzone.drag-over {
+    border-color: var(--c-primary) !important;
+    background-color: color-mix(in srgb, var(--c-primary) 12%, var(--c-well)) !important;
+}
+
+/* Accordéons natifs propres (Options avancées & Paquets export) */
+details > summary {
+    list-style: none;
+}
+details > summary::-webkit-details-marker {
+    display: none;
+}
+details[open] > summary .details-chevron {
+    transform: rotate(180deg);
+}
+
+/* Bouton de personnalisation des raccourcis Recto */
+.prefix-customize-btn {
+    padding: 3px 6px;
+    border-radius: 3px;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    opacity: 0.78;
+}
+
+.prefix-customize-btn:hover {
+    opacity: 1;
+}
+
+/* Modale native de personnalisation des raccourcis Recto */
+dialog#recto-shortcuts-dialog {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    width: min(92vw, 36rem);
+    max-width: 36rem;
+    max-height: 86vh;
+    overflow: visible;
+    margin: auto;
+}
+
+dialog#recto-shortcuts-dialog[open] {
+    display: flex;
+}
+
+dialog#recto-shortcuts-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog#recto-shortcuts-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.shortcut-editor-card {
+    width: 100%;
+    max-height: 86vh;
+}
+
+.shortcut-editor-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.shortcut-move-group {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.shortcut-move-btn {
+    width: 1.25rem;
+    height: 0.95rem;
+    font-size: 9px;
+    line-height: 1;
+    padding: 0;
+}
+
+.shortcut-label-input {
+    width: 5.5rem;
+    flex-shrink: 0;
+}
+
+.shortcut-text-input {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+@media (max-width: 520px) {
+    .shortcut-label-input {
+        width: 4.5rem;
+    }
+}

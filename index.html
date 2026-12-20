@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="forest">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#171d18">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>AnkiCreator</title>
+    <!-- Applique la couleur Safari du thème sauvegardé avant le premier affichage -->
+    <script>
+        (function () {
+            try {
+                var savedLang = localStorage.getItem('anki_creator_lang') === 'en' ? 'en' : 'fr';
+                document.documentElement.lang = savedLang;
+                var saved = localStorage.getItem('anki_creator_theme') || 'forest';
+                var minimalMode = localStorage.getItem('anki_creator_minimal_mode') === 'light' ? 'light' : 'dark';
+                var colors = {
+                    forest: ['#171d18', 'dark'],
+                    space: ['#171a20', 'dark'],
+                    minimal: minimalMode === 'light' ? ['#fbfbfc', 'light'] : ['#111216', 'dark'],
+                    scrapbook: ['#efe9dc', 'light'],
+                    pastel: ['#ffe8f1', 'light']
+                };
+                var active = colors[saved] ? saved : 'forest';
+                var entry = colors[active];
+                document.documentElement.setAttribute('data-theme', active);
+                document.documentElement.setAttribute('data-minimal-mode', minimalMode);
+                document.documentElement.style.backgroundColor = entry[0];
+                document.documentElement.style.colorScheme = entry[1];
+                var m = document.querySelector('meta[name="theme-color"]');
+                if (m) m.setAttribute('content', entry[0]);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+
+
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Configuration MathJax (chargé localement si lib/ installé, sinon CDN) -->
+    <script>
+        window.MathJax = {
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            }
+        };
+    </script>
+
+    <!-- Styles 100 % locaux (aucun CDN requis) -->
+    <link rel="stylesheet" href="css/tailwind-offline.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/themes.css">
+
+    <!-- Chargeur hors-ligne (lib/ local prioritaire, repli CDN automatique) -->
+    <script src="js/offline-loader.js"></script>
+</head>
+<body class="app-shell flex w-screen overflow-hidden">
+
+    <!-- LEFT SIDEBAR -->
+    <div id="left-panel" class="flex flex-col bg-theme-panel h-full min-h-0 overflow-hidden z-10 w-[370px] min-w-[240px] max-w-[min(650px,70vw)] shrink-0">
+        
+        <!-- Header -->
+        <div id="app-header" class="shrink-0 flex items-center justify-between px-2 py-2 border-b border-theme-border bg-theme-bg/50 relative gap-1.5">
+            <div id="header-brand" class="flex items-center gap-1.5 min-w-0">
+                <!-- Logo Forêt -->
+                <div id="logo-forest" class="header-logo p-0.5 rounded border border-[#93be76]/55 bg-[#131814] shadow-[0_0_10px_rgba(246,216,120,0.2)] shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                        <rect x="2" y="3" width="1" height="1" fill="#f6d878"/>
+                        <rect x="13" y="2" width="1" height="1" fill="#f6d878"/>
+                        <rect x="14" y="10" width="1" height="1" fill="#87d6c0"/>
+                        <g class="forest-sprout-sway">
+                            <rect x="7" y="2" width="1" height="2" fill="#7da85f"/>
+                            <rect x="5" y="1" width="2" height="1" fill="#a8d48a"/>
+                            <rect x="8" y="1" width="3" height="1" fill="#93be76"/>
+                            <rect x="9" y="2" width="2" height="1" fill="#7da85f"/>
+                        </g>
+                        <rect x="6" y="4" width="4" height="1" fill="#f5eedc"/>
+                        <rect x="5" y="5" width="6" height="2" fill="#f5eedc"/>
+                        <rect x="4" y="7" width="8" height="2" fill="#ede4ce"/>
+                        <rect x="3" y="9" width="10" height="3" fill="#e2d7be"/>
+                        <rect x="4" y="12" width="8" height="1" fill="#cbbda0"/>
+                        <rect x="5" y="8" width="1" height="1" fill="#2c352d"/>
+                        <rect x="10" y="8" width="1" height="1" fill="#2c352d"/>
+                        <rect x="4" y="9" width="1" height="1" fill="#e5826f"/>
+                        <rect x="11" y="9" width="1" height="1" fill="#e5826f"/>
+                        <rect x="6" y="10" width="4" height="3" fill="#243326"/>
+                        <rect x="7" y="10" width="2" height="1" fill="#324735"/>
+                        <rect x="2" y="13" width="12" height="1" fill="#59725c"/>
+                    </svg>
+                </div>
+
+                <!-- Logo Espace -->
+                <div id="logo-space" class="header-logo hidden p-0.5 rounded border border-[#7de2e6]/50 bg-[#171a20] shadow-[0_0_10px_rgba(125,226,230,0.22)] shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                        <defs>
+                            <clipPath id="space-planet-clip">
+                                <rect x="5" y="2" width="6" height="1"/>
+                                <rect x="3" y="3" width="10" height="1"/>
+                                <rect x="2" y="4" width="12" height="8"/>
+                                <rect x="3" y="12" width="10" height="1"/>
+                                <rect x="5" y="13" width="6" height="1"/>
+                            </clipPath>
+                        </defs>
+                        <rect x="13" y="2" width="1" height="1" fill="#ecc06d"/>
+                        <rect x="2" y="2" width="1" height="1" fill="#7de2e6"/>
+                        <rect x="1" y="12" width="1" height="1" fill="#f28b9c"/>
+                        <rect x="14" y="13" width="1" height="1" fill="#d4e66c"/>
+                        <g clip-path="url(#space-planet-clip)">
+                            <rect x="2" y="2" width="12" height="12" fill="#63c8d4"/>
+                            <rect x="2" y="2" width="12" height="2" fill="#9aeef2"/>
+                            <g class="space-planet-spin-surface">
+                                <rect x="5" y="4" width="4" height="2" fill="#d4e66c"/>
+                                <rect x="9" y="7" width="4" height="2" fill="#d4e66c"/>
+                                <rect x="3" y="9" width="3" height="2" fill="#b9d455"/>
+                                <rect x="3" y="6" width="3" height="1" fill="#f4f7e8"/>
+                                <rect x="8" y="10" width="3" height="1" fill="#f4f7e8"/>
+                                <rect x="17" y="4" width="4" height="2" fill="#d4e66c"/>
+                                <rect x="21" y="7" width="4" height="2" fill="#d4e66c"/>
+                                <rect x="15" y="9" width="3" height="2" fill="#b9d455"/>
+                                <rect x="15" y="6" width="3" height="1" fill="#f4f7e8"/>
+                                <rect x="20" y="10" width="3" height="1" fill="#f4f7e8"/>
+                            </g>
+                            <rect x="2" y="7" width="2" height="6" fill="#283442" opacity="0.72"/>
+                            <rect x="3" y="10" width="4" height="3" fill="#283442" opacity="0.72"/>
+                            <rect x="5" y="12" width="6" height="2" fill="#1e2733" opacity="0.82"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Logo Minimal -->
+                <div id="logo-minimal" class="header-logo hidden p-1 rounded border border-[#26282e] bg-[#191b1f] shrink-0">
+                    <svg class="w-4 h-4 text-[#eceef2]" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="2.5" y="2.5" width="11" height="11" rx="2"/>
+                        <line x1="5.5" y1="6" x2="10.5" y2="6"/>
+                        <line x1="5.5" y1="10" x2="8.5" y2="10"/>
+                    </svg>
+                </div>
+
+                <!-- Logo Scrapbook -->
+                <div id="logo-scrapbook" class="header-logo hidden p-0.5 bg-[#fffdf9] border border-[#28559a]/40 shadow-[1.5px_2px_0_rgba(40,85,154,0.2)] -rotate-2 shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="2" width="20" height="20" fill="#eef4fb" stroke="#28559a" stroke-width="1.4" stroke-dasharray="2 1.5"/>
+                        <path d="M5 16C8 13 11 17 14 14C16 12 18 13 19 14" stroke="#28559a" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="9" cy="9" r="2.2" fill="#d63a2f"/>
+                        <path d="M12 6.5C14 5.5 16 7.5 18 6.5M12 9C14 8 16 10 18 9" stroke="#1e242b" stroke-width="1" stroke-linecap="round" opacity="0.65"/>
+                    </svg>
+                </div>
+
+                <h1 id="app-title" class="text-xs font-bold tracking-wider truncate">Anki Creator</h1>
+            </div>
+
+            <div id="header-actions" class="flex items-center gap-1 shrink-0">
+                <div id="mode-switcher" class="flex items-center bg-theme-dark rounded-full border border-theme-border p-0.5 text-[10px] whitespace-nowrap" title="Choisir le mode d'envoi" data-i18n-title="modeSwitcherTitle">
+                    <button type="button" id="btn-mode-direct" class="px-1.5 py-0.5 rounded-full font-bold transition-colors bg-theme-accent text-black">Anki</button>
+                    <button type="button" id="btn-mode-apkg" class="px-1.5 py-0.5 rounded-full font-bold transition-colors text-gray-400 hover:text-white">.apkg</button>
+                </div>
+                <button type="button" id="status-pill" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center hover:border-theme-accent transition-colors shrink-0" title="Statut AnkiConnect (cliquer pour plus d'infos)" data-i18n-title="statusPillTitle" aria-label="Statut de connexion AnkiConnect" data-i18n-aria="statusPillAria" aria-expanded="false" aria-controls="status-popover">
+                    <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    <span id="status-text" data-i18n="statusDisconnected">Déconnecté</span>
+                </button>
+                <button type="button" id="btn-sync-decks" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-xs text-gray-400 hover:text-theme-accent transition-colors shrink-0" title="Rafraîchir les paquets" data-i18n-title="syncDecksTitle">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                </button>
+                <button type="button" id="btn-theme-toggle-mobile" class="md:hidden w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-gray-300 hover:text-theme-accent shrink-0" title="Changer de thème" data-i18n-title="themeToggleTitle">
+                    <span id="theme-toggle-icon-mobile" class="flex items-center justify-center"></span>
+                </button>
+                <button type="button" id="btn-open-apkg-paths" class="h-6 px-1.5 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center gap-1 text-[10px] font-semibold text-gray-300 hover:text-theme-accent transition-colors shrink-0" title="Importer des fichiers .apkg pour modifier leurs chemins ou les fusionner" data-i18n-title="pathsBtnTitle">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+                    <span class="chemins-label" data-i18n="pathsBtnLabel">Chemins</span>
+                </button>
+                <button type="button" id="btn-help" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-xs font-bold hover:text-theme-accent transition-colors shrink-0" title="Guide d'utilisation, hors-ligne et raccourcis" data-i18n-title="helpBtnTitle">?</button>
+            </div>
+        </div>
+
+        <div id="left-panel-scroll" class="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3.5">
+            
+            <!-- Configuration Anki -->
+            <div class="bg-theme-dark rounded-lg border border-theme-border">
+                <button type="button" id="btn-toggle-config" class="w-full flex items-center justify-between gap-2 p-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white">
+                    <span class="shrink-0" data-i18n="configHeading">Configuration</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="config-active-deck-badge" class="text-[10px] font-mono font-semibold text-theme-accent truncate max-w-[165px]">Maths</span>
+                        <svg id="config-chevron" class="w-4 h-4 shrink-0 transform transition-transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </button>
+                <div id="config-content" class="flex p-2.5 pt-2 border-t border-theme-border gap-2 flex-col">
+                    <!-- Mode Direct (AnkiConnect) -->
+                    <div class="relative" id="deck-picker-wrapper">
+                        <label class="block text-[9px] uppercase text-gray-500 mb-1" data-i18n="targetDeckLabel">Paquet cible</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="deck-search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Filtrer les paquets..." data-i18n-placeholder="deckSearchPlaceholder" class="w-full rounded p-1.5 pr-6 text-xs truncate">
+                            <button type="button" id="btn-deck-dropdown" class="absolute right-1.5 text-gray-400 hover:text-theme-accent p-0.5" title="Afficher tous les paquets" data-i18n-title="showAllDecksTitle">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </div>
+                        <input type="hidden" id="deck-name" value="Default">
+                        <div id="deck-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-theme-dark border border-theme-accent/70 rounded-lg shadow-2xl z-50 flex flex-col overflow-hidden">
+                            <div id="deck-list" class="overflow-y-auto flex-1 divide-y divide-theme-border/40"></div>
+                            <div id="deck-count" class="text-[10px] text-gray-500 px-2.5 py-1.5 bg-theme-bg border-t border-theme-border flex items-center justify-between gap-2">
+                                <span data-i18n="deckCountZero">0 paquet</span>
+                                <button type="button" id="btn-deck-toggle-all" class="hidden text-[10px] font-semibold text-theme-accent hover:underline shrink-0" data-i18n="expandAll">Tout déplier</button>
+                                <span data-i18n="deckKbdHint">↑↓ Entrée</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode .apkg : arborescence pleine largeur, icônes SVG sobres -->
+                    <div id="apkg-path-config-wrapper" class="hidden flex-col gap-2">
+                        <div class="flex items-start justify-between gap-1.5">
+                            <div id="apkg-path-builder-config" class="flex flex-wrap items-center gap-1 flex-1 min-w-0"></div>
+                            <button type="button" id="btn-save-fav-config" class="text-gray-400 hover:text-theme-accent shrink-0 p-1 rounded" title="Enregistrer ce chemin en favori" data-i18n-title="saveFavTitle">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-gray-500 shrink-0 flex items-center" title="Favoris rapides" data-i18n-title="quickFavsTitle">
+                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg>
+                                </span>
+                                <div id="apkg-favorites-config" class="flex flex-wrap items-center gap-1 flex-1 min-w-0"></div>
+                            </div>
+                            <div id="apkg-fav-inline-add" class="hidden items-center gap-1 bg-theme-bg border border-theme-accent rounded p-1">
+                                <input type="text" id="apkg-fav-inline-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ex : Cours::Maths" data-i18n-placeholder="favInlinePlaceholder" class="inline-clean-input bg-transparent text-xs font-mono text-theme-text flex-1 min-w-0 px-1 focus:outline-none">
+                                <button type="button" id="btn-fav-inline-ok" class="bg-theme-accent text-black text-[10px] font-bold px-2 py-0.5 rounded shrink-0">OK</button>
+                                <button type="button" id="btn-fav-inline-cancel" class="text-gray-400 hover:text-white text-xs px-1 shrink-0" title="Fermer" data-i18n-title="closeLabel">×</button>
+                            </div>
+                        </div>
+
+                        <div id="apkg-decks-memory-wrapper" class="hidden items-center gap-1.5 pt-1.5 border-t border-theme-border/50">
+                            <span class="text-gray-500 shrink-0 flex items-center" title="Paquets en mémoire" data-i18n-title="decksInMemoryTitle">
+                                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 8.5 12 14l10-5.5L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 13.5L12 19l10-5.5"/></svg>
+                            </span>
+                            <div id="apkg-decks-memory-list" class="flex flex-wrap items-center gap-1 flex-1 min-w-0"></div>
+                        </div>
+                    </div>
+
+                    <!-- Modèle masqué par défaut -->
+                    <details class="pt-1 border-t border-theme-border/50">
+                        <summary class="cursor-pointer flex items-center justify-between text-[10px] text-gray-500 hover:text-gray-300 select-none">
+                            <span><span data-i18n="modelPrefix">Modèle : </span><span id="model-summary-label" class="font-mono text-gray-400">Basique</span></span>
+                            <svg class="details-chevron w-3 h-3 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                        <div class="pt-1.5">
+                            <input type="text" id="model-name" value="Basique" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="w-full rounded p-1.5 text-xs">
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Clavier Math (repliable pour garder Recto & Verso bien visibles) -->
+            <div class="tex2jax_ignore bg-theme-dark rounded-lg border border-theme-border">
+                <button type="button" id="btn-toggle-math" class="w-full flex items-center justify-between gap-2 p-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="truncate" data-i18n="mathKbHeading">Clavier Math</span>
+                        <span class="math-latex-tag text-[10px] font-mono text-gray-500 font-normal shrink-0">LaTeX</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span id="math-target-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap">Cible : Recto</span>
+                        <svg id="math-chevron" class="w-4 h-4 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </button>
+
+                <div id="math-content" class="hidden flex-col gap-1.5 p-2.5 pt-2 border-t border-theme-border">
+                <!-- Ligne 1 : Structures & opérateurs essentiels -->
+                <div class="flex flex-wrap gap-1">
+                    <button type="button" class="math-btn math-delim-btn font-mono font-semibold" onmousedown="event.preventDefault()" onclick="insertMath('\\( ', ' \\)')" title="Math en ligne" data-i18n-title="mathInlineTitle">\( … \)</button>
+                    <button type="button" class="math-btn math-delim-btn font-mono font-semibold" onmousedown="event.preventDefault()" onclick="insertMath('\\[ ', ' \\]')" title="Math en bloc" data-i18n-title="mathBlockTitle">\[ … \]</button>
+                    <button type="button" class="math-btn math-op-btn" onmousedown="event.preventDefault()" onclick="insertMath('\\frac{', '}{}')" title="Fraction" data-i18n-title="mathFracTitle">Frac</button>
+                    <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('^{', '}')" title="Exposant" data-i18n-title="mathExpTitle">x²</button>
+                    <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('_{', '}')" title="Indice" data-i18n-title="mathSubTitle">x₂</button>
+                    <button type="button" class="math-btn math-op-btn" onmousedown="event.preventDefault()" onclick="insertMath('\\underline{', '}')" title="Complexe souligné" data-i18n-title="mathComplexTitle"><span class="underline">U</span></button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\vec{', '}')" title="Vecteur" data-i18n-title="mathVecTitle">u⃗</button>
+                    <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('|', '|')" title="Module / Valeur absolue" data-i18n-title="mathAbsTitle">| |</button>
+                    <button type="button" class="math-btn math-op-btn" onmousedown="event.preventDefault()" onclick="insertMath('\\sqrt{', '}')" title="Racine carrée" data-i18n-title="mathSqrtTitle">√</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\int_{', '}^{} ')" title="Intégrale" data-i18n-title="mathIntTitle">∫</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\sum_{', '}^{} ')" title="Somme" data-i18n-title="mathSumTitle">∑</button>
+                </div>
+
+                <!-- Ligne 2 : Logique, ensembles, grec fréquent + bouton (+) -->
+                <div class="flex flex-wrap gap-1 items-center">
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\forall ', '')" title="Pour tout" data-i18n-title="mathForallTitle">∀</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\exists ', '')" title="Il existe" data-i18n-title="mathExistsTitle">∃</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\in ', '')" title="Appartient à" data-i18n-title="mathInTitle">∈</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\subset ', '')" title="Inclus dans" data-i18n-title="mathSubsetTitle">⊂</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\implies ', '')" title="Implique" data-i18n-title="mathImpliesTitle">⇒</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\iff ', '')" title="Équivaut à" data-i18n-title="mathIffTitle">⇔</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\to ', '')" title="Tend vers" data-i18n-title="mathToTitle">→</button>
+                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\infty', '')" title="Infini" data-i18n-title="mathInftyTitle">∞</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\Delta ', '')" title="Delta majuscule (variation, discriminant)" data-i18n-title="mathDeltaCapTitle">Δ</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\varphi ', '')" title="phi" data-i18n-title="mathPhiTitle">φ</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\omega ', '')" title="oméga" data-i18n-title="mathOmegaTitle">ω</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\alpha ', '')" title="alpha" data-i18n-title="mathAlphaTitle">α</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\beta ', '')" title="bêta" data-i18n-title="mathBetaTitle">β</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\theta ', '')" title="thêta" data-i18n-title="mathThetaTitle">θ</button>
+                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\pi ', '')" title="pi" data-i18n-title="mathPiTitle">π</button>
+                    <button type="button" id="btn-toggle-extra-math" class="math-btn math-delim-btn font-mono font-bold px-2" onmousedown="event.preventDefault()" onclick="const p=document.getElementById('math-extra-panel'); p.classList.toggle('hidden'); p.classList.toggle('flex'); this.textContent=p.classList.contains('hidden')?'+':'−';" title="Plus de symboles" data-i18n-title="mathMoreTitle">+</button>
+                </div>
+
+                <!-- Tiroir repliable : Symboles secondaires -->
+                <div id="math-extra-panel" class="hidden flex-col gap-1 pt-1 border-t border-theme-border/50">
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\nexists ', '')" title="Il n'existe pas" data-i18n-title="mathNexistsTitle">∄</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mathbb{R}', '')" title="Ensemble des réels" data-i18n-title="mathRealsTitle">ℝ</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mathbb{C}', '')" title="Ensemble des complexes" data-i18n-title="mathComplexSetTitle">ℂ</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mathbb{K}', '')" title="Corps K (R ou C)" data-i18n-title="mathFieldKTitle">𝕂</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\approx ', '')" title="Environ égal" data-i18n-title="mathApproxTitle">≈</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\neq ', '')" title="Différent" data-i18n-title="mathNeqTitle">≠</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\le ', '')" title="Inférieur ou égal" data-i18n-title="mathLeTitle">≤</button>
+                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\ge ', '')" title="Supérieur ou égal" data-i18n-title="mathGeTitle">≥</button>
+                        <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('\\frac{\\mathrm{d}', '}{\\mathrm{d}t}')" title="Dérivée temporelle" data-i18n-title="mathDerivTitle">d/dt</button>
+                        <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('\\lim_{', ' \\to } ')" title="Limite" data-i18n-title="mathLimTitle">lim</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\gamma ', '')" title="gamma" data-i18n-title="mathGammaTitle">γ</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\delta ', '')" title="delta" data-i18n-title="mathDeltaTitle">δ</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\epsilon ', '')" title="epsilon" data-i18n-title="mathEpsilonTitle">ε</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\lambda ', '')" title="lambda" data-i18n-title="mathLambdaTitle">λ</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mu ', '')" title="mu" data-i18n-title="mathMuTitle">μ</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\rho ', '')" title="rhô" data-i18n-title="mathRhoTitle">ρ</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\sigma ', '')" title="sigma" data-i18n-title="mathSigmaTitle">σ</button>
+                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\Omega ', '')" title="Oméga majuscule (ohm, rotation)" data-i18n-title="mathOmegaCapTitle">Ω</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- Recto -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-400" data-i18n="frontLabel">Recto</label>
+                    </div>
+                    <button type="button" id="btn-target-recto" class="toggle-btn text-[10px] px-2 py-0.5 shrink-0" title="Si activé, les captures vont au Recto" data-i18n-title="captureFrontTitle">
+                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span data-i18n="captureHere">Capturer ici</span>
+                    </button>
+                </div>
+
+                <!-- Barre de raccourcis Recto personnalisables -->
+                <div id="recto-prefixes-bar" class="flex flex-wrap items-center gap-1" aria-label="Raccourcis Recto" data-i18n-aria="rectoShortcutsAria"></div>
+
+                <textarea id="card-front" autocapitalize="sentences" spellcheck="true" class="w-full rounded-lg p-2.5 text-sm resize-y min-h-[56px]" placeholder="Ex : Définition de..." data-i18n-placeholder="frontPlaceholder"></textarea>
+                
+                <div id="math-preview-recto-wrapper" class="hidden bg-theme-dark border border-theme-border rounded-lg p-2 flex-col gap-1">
+                    <span class="text-[9px] uppercase text-gray-500 font-bold" data-i18n="latexPreviewFront">Aperçu LaTeX (Recto)</span>
+                    <div id="math-preview-recto" class="math-preview-box"></div>
+                </div>
+
+                <div id="recto-container" class="img-container bg-theme-dark border border-theme-border rounded-lg p-2 hidden"></div>
+            </div>
+
+            <!-- Verso -->
+            <div class="flex flex-col gap-1.5 shrink-0">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-400" data-i18n="backLabel">Verso</label>
+                    </div>
+                    <button type="button" id="btn-target-verso" class="toggle-btn active text-[10px] px-2 py-0.5" title="Si activé, les captures vont au Verso" data-i18n-title="captureBackTitle">
+                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span data-i18n="captureHere">Capturer ici</span>
+                    </button>
+                </div>
+
+                <textarea id="card-back" autocapitalize="sentences" spellcheck="true" class="w-full rounded-lg p-2 text-sm resize-y min-h-[46px]" placeholder="Texte ou remarque au verso (optionnel)..." data-i18n-placeholder="backPlaceholder"></textarea>
+
+                <div id="math-preview-verso-wrapper" class="hidden bg-theme-dark border border-theme-border rounded-lg p-2 flex-col gap-1">
+                    <span class="text-[9px] uppercase text-gray-500 font-bold" data-i18n="latexPreviewBack">Aperçu LaTeX (Verso)</span>
+                    <div id="math-preview-verso" class="math-preview-box"></div>
+                </div>
+
+                <div id="verso-container" class="img-container bg-theme-dark border border-theme-border rounded-lg p-2 relative">
+                    <div id="verso-placeholder" class="absolute inset-0 flex items-center justify-center text-xs text-gray-500 text-center p-4 pointer-events-none" data-i18n="backPlaceholderBox">
+                        Sélectionnez une zone sur le PDF pour l'ajouter ici.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Submit & Undo (épinglé en bas, jamais masqué) -->
+        <div id="left-panel-footer" class="shrink-0 px-4 py-3 border-t border-theme-border bg-theme-panel z-10">
+            <div id="msg-box" class="hidden text-xs text-center p-2 mb-2 rounded font-bold transition-all"></div>
+            <div id="editing-card-banner" class="hidden items-center justify-between gap-2 bg-theme-accent/20 border border-theme-accent rounded-lg px-2.5 py-1.5 mb-2 text-[11px]">
+                <span id="editing-card-label" class="font-bold text-theme-accent truncate" data-i18n="editingCardBanner">Modification d'une carte du lot</span>
+                <button type="button" id="btn-cancel-edit-card" class="prefix-btn text-[10px] px-2 py-0.5 shrink-0" title="Quitter la modification sans enregistrer" data-i18n-title="quitEditTitle" data-i18n="quitBtn">Quitter</button>
+            </div>
+            <div id="apkg-export-bar" class="hidden items-center justify-between gap-2 bg-theme-dark border border-theme-border rounded-lg px-2.5 py-1.5 mb-2">
+                <span id="apkg-queue-count" class="text-xs font-semibold text-gray-300 truncate">0 carte prête</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-new-deck-bar" class="prefix-btn text-[11px] font-semibold px-2 py-1" title="Garder ce paquet en mémoire et passer à un nouveau paquet" data-i18n-title="newDeckTitle" data-i18n="newDeckBtn">
+                        + Paquet
+                    </button>
+                    <button type="button" id="btn-open-export-modal" disabled class="prefix-btn text-[11px] font-bold px-2.5 py-1 disabled:opacity-40 disabled:pointer-events-none" data-i18n="exportBtn">
+                        Exporter
+                    </button>
+                </div>
+            </div>
+            <div class="flex items-stretch gap-2">
+                <button type="button" id="btn-undo" disabled class="prefix-btn px-3 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-40 disabled:pointer-events-none" title="Annuler la dernière action (Cmd/Ctrl + Z)" data-i18n-title="undoTitle">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                    <span data-i18n="undoBtn">Annuler</span>
+                </button>
+                <button type="button" id="btn-submit" class="flex-1 font-bold py-2.5 rounded-lg shadow transition-colors flex items-center justify-center gap-2">
+                    Créer la carte
+                </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[10px] text-gray-500 mt-1.5">
+                <div class="footer-kbd-hint truncate" data-i18n-html="footerKbdHtml">
+                    <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd> Valider ·
+                    <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd> Annuler
+                </div>
+                <button type="button" id="daily-card-counter" class="ml-auto inline-flex items-center gap-1 text-[10px] font-mono text-gray-400 hover:text-theme-accent px-1.5 py-0.5 rounded bg-theme-dark border border-theme-border shrink-0 transition-colors" title="Cartes créées aujourd'hui">
+                    <span>0 ajd</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEPARATOR -->
+    <div id="resizer"></div>
+
+    <!-- RIGHT PANE (PDF) -->
+    <div id="right-panel" class="flex-1 flex flex-col bg-theme-bg relative z-0 min-w-[240px] overflow-hidden">
+        
+        <!-- Décor Forêt -->
+        <div id="forest-backdrop" aria-hidden="true">
+            <div class="forest-sunbeam" style="left: 16%;"></div>
+            <div class="forest-sunbeam" style="left: 56%; animation-delay: -3.5s;"></div>
+
+            <svg class="absolute top-10 left-0 w-44 h-36 opacity-80" viewBox="0 0 44 36" shape-rendering="crispEdges">
+                <rect x="2" y="0" width="1" height="16" fill="#3d5440"/>
+                <rect x="1" y="4" width="2" height="2" fill="#597a5a"/>
+                <rect x="3" y="8" width="2" height="2" fill="#7da85f"/>
+                <rect x="1" y="13" width="2" height="2" fill="#93be76"/>
+                <rect x="2" y="16" width="1" height="2" fill="#f6d878"/>
+                <rect x="8" y="0" width="1" height="24" fill="#324635"/>
+                <rect x="7" y="5" width="2" height="2" fill="#4c6b4d"/>
+                <rect x="9" y="10" width="2" height="2" fill="#7da85f"/>
+                <rect x="6" y="16" width="2" height="2" fill="#597a5a"/>
+                <rect x="9" y="21" width="2" height="2" fill="#93be76"/>
+                <rect x="8" y="24" width="1" height="1" fill="#e5826f"/>
+                <rect x="15" y="0" width="1" height="11" fill="#3d5440"/>
+                <rect x="14" y="4" width="2" height="2" fill="#7da85f"/>
+                <rect x="16" y="8" width="2" height="2" fill="#93be76"/>
+            </svg>
+
+            <svg class="absolute top-10 right-0 w-44 h-36 opacity-80" viewBox="0 0 44 36" shape-rendering="crispEdges">
+                <rect x="41" y="0" width="1" height="19" fill="#3d5440"/>
+                <rect x="40" y="6" width="2" height="2" fill="#7da85f"/>
+                <rect x="42" y="12" width="2" height="2" fill="#93be76"/>
+                <rect x="41" y="19" width="1" height="1" fill="#87d6c0"/>
+                <rect x="35" y="0" width="1" height="14" fill="#324635"/>
+                <rect x="34" y="5" width="2" height="2" fill="#597a5a"/>
+                <rect x="36" y="10" width="2" height="2" fill="#93be76"/>
+                <rect x="28" y="0" width="1" height="9" fill="#3d5440"/>
+                <rect x="27" y="4" width="2" height="2" fill="#7da85f"/>
+            </svg>
+
+            <div class="forest-mist-layer"></div>
+
+            <svg class="absolute bottom-0 left-0 w-full h-44" viewBox="0 0 320 72" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
+                <g fill="#1c271e">
+                    <rect x="26" y="28" width="2" height="34"/><rect x="25" y="30" width="4" height="3"/><rect x="23" y="34" width="8" height="4"/><rect x="21" y="39" width="12" height="5"/><rect x="19" y="45" width="16" height="6"/>
+                    <rect x="88" y="24" width="2" height="38"/><rect x="87" y="26" width="4" height="3"/><rect x="85" y="30" width="8" height="4"/><rect x="83" y="35" width="12" height="5"/><rect x="81" y="41" width="16" height="6"/><rect x="79" y="48" width="20" height="6"/>
+                    <rect x="228" y="26" width="2" height="36"/><rect x="227" y="28" width="4" height="3"/><rect x="225" y="32" width="8" height="4"/><rect x="223" y="37" width="12" height="5"/><rect x="221" y="43" width="16" height="6"/>
+                    <rect x="288" y="22" width="2" height="40"/><rect x="287" y="24" width="4" height="3"/><rect x="285" y="28" width="8" height="4"/><rect x="283" y="33" width="12" height="5"/><rect x="281" y="39" width="16" height="6"/><rect x="279" y="46" width="20" height="7"/>
+                </g>
+                <g fill="#151d17">
+                    <rect x="6" y="10" width="8" height="56"/><rect x="4" y="58" width="12" height="8"/><rect x="14" y="28" width="6" height="2"/>
+                    <rect x="0" y="6" width="24" height="14" fill="#233125"/><rect x="4" y="16" width="22" height="8" fill="#2b3d2d"/>
+                    <rect x="304" y="8" width="9" height="58"/><rect x="301" y="58" width="15" height="8"/><rect x="298" y="24" width="6" height="2"/>
+                    <rect x="292" y="4" width="28" height="15" fill="#233125"/><rect x="290" y="15" width="24" height="8" fill="#2b3d2d"/>
+                </g>
+                <rect x="0" y="64" width="320" height="8" fill="#121813"/>
+                <rect x="0" y="62" width="95" height="3" fill="#253527"/><rect x="14" y="60" width="46" height="3" fill="#314634"/>
+                <rect x="115" y="63" width="90" height="2" fill="#223024"/>
+                <rect x="225" y="61" width="95" height="4" fill="#253527"/><rect x="255" y="59" width="52" height="3" fill="#314634"/>
+                <g fill="#597a5a">
+                    <rect x="22" y="57" width="1" height="3"/><rect x="20" y="58" width="2" height="1"/><rect x="23" y="58" width="2" height="1"/><rect x="21" y="56" width="3" height="1" fill="#7da85f"/>
+                    <rect x="266" y="56" width="1" height="3"/><rect x="264" y="57" width="2" height="1"/><rect x="267" y="57" width="2" height="1"/><rect x="265" y="55" width="3" height="1" fill="#7da85f"/>
+                </g>
+                <g>
+                    <rect x="35" y="57" width="2" height="3" fill="#ede4ce"/><rect x="33" y="54" width="6" height="3" fill="#e5826f"/><rect x="34" y="53" width="4" height="1" fill="#e5826f"/>
+                    <rect x="34" y="55" width="1" height="1" fill="#f5eedc"/><rect x="37" y="54" width="1" height="1" fill="#f5eedc"/>
+                    <rect x="41" y="58" width="1" height="2" fill="#ede4ce"/><rect x="40" y="56" width="3" height="2" fill="#d96b59"/><rect x="41" y="56" width="1" height="1" fill="#f5eedc"/>
+                </g>
+                <g>
+                    <rect x="278" y="56" width="1" height="3" fill="#a8d48a"/><rect x="276" y="54" width="5" height="2" fill="#87d6c0"/><rect x="277" y="53" width="3" height="1" fill="#b4f0de"/>
+                    <rect x="283" y="57" width="1" height="2" fill="#a8d48a"/><rect x="282" y="55" width="3" height="2" fill="#f6d878"/>
+                </g>
+                <g>
+                    <rect x="64" y="58" width="5" height="4" fill="#3b483d"/><rect x="65" y="57" width="3" height="1" fill="#7da85f"/><rect x="66" y="59" width="1" height="1" fill="#f6d878"/>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Décor Étoilé Espace -->
+        <div id="space-starfield" aria-hidden="true">
+            <div class="space-shooting-star" style="top: 18%; right: 22%;"></div>
+        </div>
+
+        <!-- Décor Scrapbook & Planche d'étude -->
+        <div id="scrapbook-backdrop" aria-hidden="true">
+            <svg class="absolute top-12 left-4 w-44 h-44 opacity-90" viewBox="0 0 180 180" fill="none">
+                <g transform="rotate(-4 80 80)">
+                    <rect x="16" y="20" width="112" height="136" rx="2" fill="#1e242b" opacity="0.08"/>
+                    <rect x="13" y="17" width="112" height="136" rx="2" fill="#fffdf9" stroke="#28559a" stroke-width="1" stroke-opacity="0.35"/>
+                    <rect x="20" y="24" width="98" height="122" fill="#eef4fb" stroke="#28559a" stroke-width="1.2"/>
+                    <path d="M20 44H118M20 64H118M20 84H118M20 104H118M20 124H118M40 24V146M60 24V146M80 24V146M100 24V146" stroke="#28559a" stroke-width="0.6" stroke-opacity="0.18"/>
+                    <text x="69" y="42" text-anchor="middle" fill="#28559a" font-family="Georgia, serif" font-weight="bold" font-size="13" letter-spacing="2">BLUEBELL</text>
+                    <path d="M68 136C66 112 72 86 78 58" stroke="#28559a" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M74 74C66 74 62 80 62 85C66 84 71 84 74 86C74 81 74 77 74 74Z" fill="#5b88c9"/>
+                    <path d="M71 94C62 94 58 101 58 106C63 105 68 105 71 107C71 102 71 98 71 94Z" fill="#3a6ab3"/>
+                    <path d="M76 64C83 65 86 70 86 74C82 73 78 73 75 75Z" fill="#7da3db"/>
+                    <rect x="44" y="8" width="52" height="14" transform="rotate(3 70 15)" fill="#7bb38e" fill-opacity="0.72"/>
+                    <path d="M48 10L54 20M58 10L64 20M68 10L74 20M78 10L84 20M88 10L94 20" stroke="#fffdf9" stroke-width="1" stroke-opacity="0.45"/>
+                </g>
+            </svg>
+
+            <svg class="absolute bottom-4 right-5 w-56 h-44 opacity-95" viewBox="0 0 220 175" fill="none">
+                <g transform="rotate(3 145 105)">
+                    <rect x="92" y="54" width="110" height="84" fill="#fffdf9" stroke="#28559a" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+                    <rect x="99" y="61" width="96" height="70" fill="#dce8f2"/>
+                    <path d="M99 112Q135 98 195 108V131H99Z" fill="#6f9c7b"/>
+                    <circle cx="114" cy="112" r="8" fill="#8fa8d6"/>
+                    <circle cx="124" cy="116" r="7" fill="#7793c7"/>
+                    <rect x="132" y="92" width="56" height="22" rx="3" fill="#3c6e57"/>
+                    <rect x="132" y="102" width="56" height="5" fill="#f7f3ea"/>
+                    <rect x="137" y="95" width="9" height="6" rx="1" fill="#fef08a"/>
+                    <rect x="150" y="95" width="11" height="6" rx="1" fill="#fef08a"/>
+                    <rect x="165" y="95" width="11" height="6" rx="1" fill="#fef08a"/>
+                    <rect x="179" y="95" width="6" height="6" rx="1" fill="#fef08a"/>
+                    <circle cx="112" cy="74" r="14" stroke="#1e242b" stroke-width="1.1" stroke-opacity="0.55"/>
+                    <text x="112" y="77" text-anchor="middle" fill="#1e242b" fill-opacity="0.65" font-family="monospace" font-size="7" font-weight="bold">2026</text>
+                </g>
+
+                <g transform="rotate(-11 72 115)">
+                    <rect x="26" y="88" width="88" height="46" rx="6" fill="#fffdf9" stroke="#ffffff" stroke-width="4"/>
+                    <rect x="28" y="90" width="84" height="42" rx="5" fill="#fffdf9" stroke="#d63a2f" stroke-width="2.2"/>
+                    <text x="70" y="110" text-anchor="middle" fill="#d63a2f" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="16">A+ 102.7%</text>
+                    <text x="70" y="124" text-anchor="middle" fill="#d63a2f" font-family="monospace" font-weight="bold" font-size="8" letter-spacing="1.5">EXCELLENT!</text>
+                </g>
+
+                <g transform="rotate(14 185 45)">
+                    <circle cx="182" cy="34" r="7" stroke="#64748b" stroke-width="2.2" fill="none"/>
+                    <rect x="178" y="40" width="8" height="24" rx="2" fill="#28559a"/>
+                    <path d="M178 44L182 48L186 44M178 50L182 54L186 50M178 56L182 60L186 56" stroke="#f4c44e" stroke-width="1.5"/>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Barre supérieure PDF & Onglets -->
+        <div id="pdf-toolbar" class="sticky top-0 bg-theme-panel/90 backdrop-blur border-b border-theme-border px-2 py-1.5 flex items-center justify-between z-20 gap-2">
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <label id="btn-open-pdf" class="cursor-pointer bg-theme-dark hover:bg-theme-border border border-theme-border text-theme-text text-xs font-bold py-1.5 px-2.5 rounded shadow transition-colors shrink-0 flex items-center gap-1.5" title="Ouvrir un ou plusieurs fichiers PDF" data-i18n-title="openPdfTitle">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    <span id="btn-open-pdf-label" data-i18n="openPdfBtn">Ouvrir PDF</span>
+                    <input type="file" id="file-input" accept="application/pdf" multiple class="hidden">
+                </label>
+                <span id="file-name" class="text-xs text-gray-400 truncate px-1" data-i18n="noFile">Aucun fichier</span>
+                <div id="pdf-tabs-bar" class="hidden items-center gap-1 min-w-0 flex-1 overflow-x-auto py-0.5" role="tablist" aria-label="PDF ouverts" data-i18n-aria="openPdfsAria"></div>
+            </div>
+            
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div id="pdf-page-nav" class="hidden items-center bg-theme-dark border border-theme-border rounded p-0.5 shrink-0" title="Navigation par page (clavier ou flèches)" data-i18n-title="pageNavTitle">
+                    <button type="button" id="btn-prev-page" class="w-6 h-6 flex items-center justify-center hover:bg-theme-border rounded text-sm disabled:opacity-35 disabled:pointer-events-none" title="Page précédente (← ou PageUp)" data-i18n-title="prevPageTitle" aria-label="Page précédente" data-i18n-aria="prevPageAria">‹</button>
+                    <div class="flex items-center px-1 text-[11px] font-mono">
+                        <input type="text" id="pdf-page-input" inputmode="numeric" pattern="[0-9]*" value="1" aria-label="Numéro de page" data-i18n-aria="pageNumAria" title="Tapez un numéro de page puis Entrée" data-i18n-title="pageNumTitle">
+                        <span class="text-gray-500 mx-0.5 select-none">/</span>
+                        <span id="pdf-page-total" class="text-gray-400 select-none">1</span>
+                    </div>
+                    <button type="button" id="btn-next-page" class="w-6 h-6 flex items-center justify-center hover:bg-theme-border rounded text-sm disabled:opacity-35 disabled:pointer-events-none" title="Page suivante (→ ou PageDown)" data-i18n-title="nextPageTitle" aria-label="Page suivante" data-i18n-aria="nextPageAria">›</button>
+                </div>
+                <button type="button" id="btn-touch-mode" class="toggle-btn text-[11px] px-2 py-1 gap-1 shrink-0" title="Mode tactile : Défiler (appui long ou Apple Pencil pour capturer) / Capturer directement au doigt" data-i18n-title="touchModeTitle">
+                    <span id="touch-mode-icon" class="flex items-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></span>
+                    <span id="touch-mode-label" data-i18n="touchModeScroll">Défiler</span>
+                </button>
+                <button type="button" id="btn-theme-toggle" class="hidden md:flex w-7 h-7 items-center justify-center rounded text-sm shrink-0" title="Changer de thème">
+                    <span id="theme-toggle-icon" class="flex items-center justify-center"></span>
+                </button>
+                <div class="flex items-center gap-1 bg-theme-dark rounded border border-theme-border p-1 shrink-0">
+                    <button type="button" id="btn-zoom-out" class="w-6 h-6 flex items-center justify-center hover:bg-theme-border rounded text-sm">-</button>
+                    <button type="button" id="btn-zoom-reset" class="px-1.5 h-6 flex items-center justify-center hover:bg-theme-border rounded text-xs font-mono w-11">120%</button>
+                    <button type="button" id="btn-zoom-in" class="w-6 h-6 flex items-center justify-center hover:bg-theme-border rounded text-sm">+</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conteneur PDF -->
+        <div id="pdf-container" class="flex-1 overflow-auto p-6 flex flex-col relative z-10 bg-transparent">
+            <div id="pdf-empty-state" class="m-auto text-gray-500 flex flex-col items-center relative z-10 select-none">
+                
+                <!-- État vide Forêt -->
+                <div id="empty-icon-forest" class="flex flex-col items-center text-center">
+                    <div class="forest-empty-float mb-4 relative">
+                        <svg class="w-36 h-36 drop-shadow-[0_0_24px_rgba(246,216,120,0.22)]" viewBox="0 0 36 36" shape-rendering="crispEdges">
+                            <rect x="6" y="9" width="1" height="1" fill="#f6d878"/>
+                            <rect x="29" y="7" width="1" height="1" fill="#f6d878"/>
+                            <rect x="28" y="8" width="3" height="1" fill="#f6d878" opacity="0.45"/>
+                            <rect x="29" y="6" width="1" height="3" fill="#f6d878" opacity="0.45"/>
+                            <rect x="8" y="16" width="1" height="1" fill="#87d6c0"/>
+                            <rect x="28" y="18" width="1" height="1" fill="#a8d48a"/>
+                            <rect x="17" y="7" width="2" height="3" fill="#6f9c54"/>
+                            <rect x="14" y="6" width="3" height="2" fill="#a8d48a"/>
+                            <rect x="19" y="5" width="4" height="2" fill="#93be76"/>
+                            <rect x="20" y="7" width="2" height="1" fill="#6f9c54"/>
+                            <rect x="15" y="10" width="6" height="1" fill="#f7f1e1"/>
+                            <rect x="14" y="11" width="8" height="2" fill="#f7f1e1"/>
+                            <rect x="13" y="13" width="10" height="2" fill="#f2ead6"/>
+                            <rect x="12" y="15" width="12" height="3" fill="#ebe0c7"/>
+                            <rect x="11" y="18" width="14" height="4" fill="#e2d5b8"/>
+                            <rect x="12" y="22" width="12" height="2" fill="#d1c2a3"/>
+                            <rect x="14" y="16" width="1" height="2" fill="#283329"/>
+                            <rect x="21" y="16" width="1" height="2" fill="#283329"/>
+                            <rect x="12" y="18" width="2" height="1" fill="#e5826f"/>
+                            <rect x="22" y="18" width="2" height="1" fill="#e5826f"/>
+                            <rect x="15" y="19" width="6" height="5" fill="#223024"/>
+                            <rect x="16" y="19" width="4" height="1" fill="#324735"/>
+                            <rect x="7" y="22" width="2" height="3" fill="#f2ead6"/>
+                            <rect x="5" y="19" width="6" height="3" fill="#e5826f"/>
+                            <rect x="6" y="18" width="4" height="1" fill="#e5826f"/>
+                            <rect x="6" y="20" width="1" height="1" fill="#f7f1e1"/>
+                            <rect x="9" y="19" width="1" height="1" fill="#f7f1e1"/>
+                            <rect x="27" y="22" width="1" height="3" fill="#a8d48a"/>
+                            <rect x="25" y="20" width="5" height="2" fill="#87d6c0"/>
+                            <rect x="26" y="19" width="3" height="1" fill="#b8f5e3"/>
+                            <rect x="30" y="23" width="1" height="2" fill="#a8d48a"/>
+                            <rect x="29" y="21" width="3" height="2" fill="#f6d878"/>
+                            <rect x="6" y="25" width="24" height="2" fill="#7da85f"/>
+                            <rect x="8" y="27" width="20" height="2" fill="#4c6b4d"/>
+                            <rect x="11" y="29" width="14" height="1" fill="#2f4431"/>
+                        </svg>
+                    </div>
+                    <p class="pixel-caption text-xs tracking-widest uppercase text-[#f6d878] mb-1" data-i18n="emptyForestTitle">Forêt enchantée</p>
+                    <p class="text-sm text-[#9ba897]" data-i18n="emptyForestSub">Chargez un PDF pour explorer vos cours</p>
+                </div>
+
+                <!-- État vide Espace -->
+                <div id="empty-icon-space" class="hidden flex-col items-center text-center">
+                    <div class="space-planet-float mb-4 relative">
+                        <svg class="w-32 h-32 drop-shadow-[0_0_24px_rgba(125,226,230,0.28)]" viewBox="0 0 32 32" shape-rendering="crispEdges">
+                            <rect x="3" y="15" width="2" height="1" fill="#7de2e6" opacity="0.45"/>
+                            <rect x="27" y="16" width="2" height="1" fill="#7de2e6" opacity="0.45"/>
+                            <rect x="5" y="13" width="1" height="1" fill="#d4e66c" opacity="0.7"/>
+                            <rect x="26" y="18" width="1" height="1" fill="#f28b9c" opacity="0.8"/>
+                            <rect x="25" y="5" width="1" height="3" fill="#7de2e6" opacity="0.7"/>
+                            <rect x="24" y="6" width="3" height="1" fill="#7de2e6" opacity="0.7"/>
+                            <rect x="6" y="24" width="1" height="1" fill="#ecc06d"/>
+                            <rect x="12" y="6" width="8" height="1" fill="#9bf2f5"/>
+                            <rect x="10" y="7" width="12" height="1" fill="#9bf2f5"/>
+                            <rect x="8" y="8" width="16" height="2" fill="#7de2e6"/>
+                            <rect x="7" y="10" width="18" height="3" fill="#63cfe0"/>
+                            <rect x="6" y="13" width="20" height="6" fill="#52b8cc"/>
+                            <rect x="7" y="19" width="18" height="3" fill="#469eb3"/>
+                            <rect x="8" y="22" width="16" height="2" fill="#3a8396"/>
+                            <rect x="10" y="24" width="12" height="1" fill="#326c7d"/>
+                            <rect x="12" y="25" width="8" height="1" fill="#285463"/>
+                            <rect x="14" y="8" width="5" height="2" fill="#d4e66c"/>
+                            <rect x="16" y="10" width="4" height="2" fill="#b9d455"/>
+                            <rect x="19" y="12" width="5" height="3" fill="#d4e66c"/>
+                            <rect x="20" y="15" width="4" height="2" fill="#a8c449"/>
+                            <rect x="11" y="14" width="3" height="2" fill="#d4e66c"/>
+                            <rect x="17" y="20" width="4" height="2" fill="#b9d455"/>
+                            <rect x="7" y="11" width="2" height="8" fill="#2d3b4a"/>
+                            <rect x="6" y="14" width="2" height="5" fill="#232e3b"/>
+                            <rect x="7" y="19" width="4" height="3" fill="#232e3b"/>
+                            <rect x="8" y="22" width="6" height="2" fill="#1d2631"/>
+                            <rect x="10" y="24" width="7" height="1" fill="#1d2631"/>
+                            <rect x="12" y="25" width="6" height="1" fill="#181f29"/>
+                            <rect x="8" y="11" width="4" height="2" fill="#f5f7ea"/>
+                            <rect x="9" y="10" width="2" height="1" fill="#f5f7ea"/>
+                            <rect x="15" y="15" width="4" height="2" fill="#f5f7ea"/>
+                            <rect x="22" y="16" width="4" height="2" fill="#f5f7ea"/>
+                            <rect x="11" y="20" width="4" height="2" fill="#dce3d5"/>
+                        </svg>
+                    </div>
+                    <p class="pixel-caption text-xs tracking-widest uppercase text-[#7de2e6] mb-1" data-i18n="emptySpaceTitle">Système en attente</p>
+                    <p class="text-sm text-[#8f9bb0]" data-i18n="emptySpaceSub">Chargez un PDF pour explorer vos cours</p>
+                </div>
+
+                <!-- État vide Minimal -->
+                <div id="empty-icon-minimal" class="hidden flex-col items-center text-center">
+                    <div class="w-12 h-12 rounded-xl border border-[#26282e] bg-[#141518] flex items-center justify-center mb-3.5 text-[#8b909c]">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-medium text-[#eceef2] mb-1" data-i18n="emptyMinimalTitle">Aucun PDF ouvert</p>
+                    <p class="text-xs text-[#5f6470]" data-i18n="emptyMinimalSub">Importez un support de cours pour commencer</p>
+                </div>
+
+                <!-- État vide Scrapbook -->
+                <div id="empty-icon-scrapbook" class="hidden flex-col items-center text-center">
+                    <div class="mb-3 relative">
+                        <svg class="w-44 h-40 drop-shadow-[0_6px_14px_rgba(30,36,43,0.12)]" viewBox="0 0 180 155" fill="none">
+                            <g transform="rotate(-2 90 80)">
+                                <rect x="26" y="18" width="124" height="114" rx="4" fill="#fffdf9" stroke="#28559a" stroke-width="1.5"/>
+                                <line x1="44" y1="18" x2="44" y2="132" stroke="#d63a2f" stroke-width="1.2" stroke-opacity="0.65"/>
+                                <line x1="26" y1="38" x2="150" y2="38" stroke="#28559a" stroke-width="0.8" stroke-opacity="0.22"/>
+                                <line x1="26" y1="54" x2="150" y2="54" stroke="#28559a" stroke-width="0.8" stroke-opacity="0.22"/>
+                                <line x1="26" y1="70" x2="150" y2="70" stroke="#28559a" stroke-width="0.8" stroke-opacity="0.22"/>
+                                <line x1="26" y1="86" x2="150" y2="86" stroke="#28559a" stroke-width="0.8" stroke-opacity="0.22"/>
+                                <line x1="26" y1="102" x2="150" y2="102" stroke="#28559a" stroke-width="0.8" stroke-opacity="0.22"/>
+                                <line x1="26" y1="118" x2="150" y2="118" stroke="#28559a" stroke-width="0.8" stroke-opacity="0.22"/>
+                                <path d="M54 96C68 96 76 54 92 54C108 54 114 82 132 76" stroke="#28559a" stroke-width="1.8" stroke-linecap="round"/>
+                                <path d="M52 98H136M54 46V102" stroke="#28559a" stroke-width="1.1" stroke-linecap="round"/>
+                                <ellipse cx="122" cy="40" rx="16" ry="10" stroke="#d63a2f" stroke-width="1.6" transform="rotate(-8 122 40)"/>
+                                <text x="122" y="44" text-anchor="middle" fill="#d63a2f" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="11">A+</text>
+                            </g>
+                            <g transform="rotate(6 46 112)">
+                                <rect x="24" y="92" width="44" height="40" fill="#fef08a" stroke="#eab308" stroke-width="1"/>
+                                <text x="46" y="116" text-anchor="middle" fill="#854d0e" font-family="monospace" font-weight="bold" font-size="11">PDF</text>
+                            </g>
+                            <g transform="translate(122, 86)">
+                                <path d="M8 18L10 6L17 14H27L34 6L36 18C38 22 38 34 34 42H10C6 34 6 22 8 18Z" fill="#1e242b"/>
+                                <circle cx="17" cy="23" r="2.2" fill="#f4c44e"/>
+                                <circle cx="27" cy="23" r="2.2" fill="#f4c44e"/>
+                                <path d="M35 38C42 36 44 28 40 24" stroke="#1e242b" stroke-width="3" stroke-linecap="round"/>
+                            </g>
+                            <g transform="rotate(-34 95 95)">
+                                <rect x="52" y="108" width="84" height="6" rx="2" fill="#28559a"/>
+                                <polygon points="136,108 145,111 136,114" fill="#cbd5e1"/>
+                                <circle cx="145" cy="111" r="1" fill="#1e242b"/>
+                                <rect x="56" y="106" width="22" height="2" rx="1" fill="#94a3b8"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <p class="scrapbook-caption text-sm font-bold text-[#28559a] mb-0.5" data-i18n="emptyScrapbookTitle">Carnet prêt à annoter</p>
+                    <p class="text-xs text-[#57606f]" data-i18n="emptyScrapbookSub">Ouvrez un PDF pour découper vos fiches de cours</p>
+                </div>
+            </div>
+
+            <div id="pdf-zoom-sizer">
+                <div id="pdf-zoom-layer" class="gap-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION FLOTTANTE MOBILE -->
+    <div id="mobile-toast" class="hidden md:hidden fixed top-3 left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-lg border border-theme-border bg-theme-panel/95 backdrop-blur shadow-xl text-xs font-bold pointer-events-none whitespace-normal break-words text-center leading-snug"></div>
+
+    <!-- BARRE DE NAVIGATION MOBILE (< 768px) -->
+    <nav id="mobile-nav-bar" class="md:hidden shrink-0 flex items-stretch border-t border-theme-border bg-theme-panel z-30" aria-label="Navigation mobile" data-i18n-aria="mobileNavAria">
+        <button type="button" id="btn-mobile-tab-card" class="mobile-tab-btn active flex-1 py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-bold transition-colors">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 14h5"/></svg>
+            <span data-i18n="mobileTabCard">Carte</span>
+            <span id="mobile-card-badge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-theme-accent text-black font-extrabold">0</span>
+        </button>
+        <div class="w-px bg-theme-border my-1.5"></div>
+        <button type="button" id="btn-mobile-tab-pdf" class="mobile-tab-btn flex-1 py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-bold transition-colors">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M14 3v5h5"/></svg>
+            <span>PDF</span>
+            <span id="mobile-pdf-badge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-theme-dark border border-theme-border text-gray-300">1/1</span>
+        </button>
+    </nav>
+
+    <!-- MODALE D'AIDE DÉTAILLÉE -->
+    <div id="tutorial-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-2xl max-h-[86vh] shadow-2xl relative flex flex-col gap-3.5 overflow-hidden">
+            <button type="button" id="btn-close-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="shrink-0 pr-6 flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-bold text-theme-accent" data-i18n="helpTitle">Guide complet — AnkiCreator</h2>
+                    <p class="text-xs text-gray-400 mt-0.5" data-i18n="helpSubtitle">Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold" data-i18n="helpLangLabel">Langue</span>
+                    <div id="lang-switcher" class="inline-flex items-center bg-theme-dark rounded-full border border-theme-border p-0.5 text-[11px] whitespace-nowrap" role="group" aria-label="Langue / Language">
+                        <button type="button" id="btn-lang-fr" data-lang="fr" class="px-2 py-0.5 rounded-full font-bold transition-colors bg-theme-accent text-black" aria-pressed="true">FR</button>
+                        <button type="button" id="btn-lang-en" data-lang="en" class="px-2 py-0.5 rounded-full font-bold transition-colors text-gray-400 hover:text-white" aria-pressed="false">EN</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="offline-status-banner" class="flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-theme-dark text-gray-300 px-3 py-2 shrink-0"></div>
+
+            <div class="overflow-y-auto flex-1 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-300">
+                <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec1Title">1. PDF, Captures & Annotations</h3>
+                    <ul id="help-sec1-list" class="space-y-1.5 leading-snug"></ul>
+                </div>
+
+                <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec2Title">2. Multi-paquets & Super .apkg</h3>
+                    <ul id="help-sec2-list" class="space-y-1.5 leading-snug"></ul>
+                </div>
+
+                <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec3Title">3. Corriger & Fusionner (Chemins)</h3>
+                    <ul id="help-sec3-list" class="space-y-1.5 leading-snug"></ul>
+                </div>
+
+                <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec4Title">4. Hors-ligne & Raccourcis</h3>
+                    <ul id="help-sec4-list" class="space-y-1.5 leading-snug"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE EXPORT .APKG / SUPER .APKG (GRANDE FENÊTRE 2 COLONNES) -->
+    <div id="export-apkg-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-4xl max-h-[86vh] shadow-2xl relative flex flex-col gap-4 overflow-hidden">
+            <button type="button" id="btn-close-export-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="shrink-0">
+                <h2 class="text-lg font-bold text-theme-accent" data-i18n="exportTitle">Exporter les paquets Anki (.apkg)</h2>
+                <p id="apkg-modal-summary" class="text-xs text-gray-400 mt-0.5">0 carte · 0 paquet · 0 image</p>
+            </div>
+
+            <!-- Corps 2 colonnes spacieux -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1 min-h-0 overflow-hidden">
+                <!-- Colonne gauche (7/12) : Paquets en accordéon + recherche (fluide jusqu'à 300 cartes) -->
+                <div class="md:col-span-7 flex flex-col gap-2 min-h-0 overflow-hidden">
+                    <div class="flex items-center justify-between shrink-0">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="exportMemoryHeading">Paquets & cartes en mémoire</span>
+                        <button type="button" id="btn-clear-apkg-queue" class="text-[11px] text-red-400 hover:underline" data-i18n="clearAllBtn">Tout vider</button>
+                    </div>
+                    <div id="apkg-modal-search-wrap" class="hidden shrink-0">
+                        <input type="text" id="apkg-modal-search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher une carte ou un paquet..." data-i18n-placeholder="exportSearchPlaceholder" class="w-full rounded px-2.5 py-1.5 text-xs">
+                    </div>
+                    <div id="apkg-modal-card-list" class="overflow-y-auto flex-1 min-h-[160px] flex flex-col gap-2 pr-1"></div>
+                </div>
+
+                <!-- Colonne droite (5/12) : Options d'export claires -->
+                <div class="md:col-span-5 flex flex-col gap-3 bg-theme-dark border border-theme-border rounded-lg p-4 overflow-y-auto">
+                    <!-- Choix du format (visible uniquement s'il y a ≥ 2 paquets) -->
+                    <div id="apkg-export-style-block" class="hidden flex-col gap-1.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="exportFormatHeading">Format d'export</span>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="btn-export-style-super" class="toggle-btn active py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
+                                <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 8.5 12 14l10-5.5L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 13.5L12 19l10-5.5"/></svg><span data-i18n="exportSuperTitle">1 Super .apkg</span></span>
+                                <span class="text-[10px] opacity-75 font-normal" data-i18n="exportSuperSub">Recommandé (1 import)</span>
+                            </button>
+                            <button type="button" id="btn-export-style-zip" class="toggle-btn py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
+                                <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM9 6V4h6v2"/></svg><span data-i18n="exportZipTitle">Séparés (.zip)</span></span>
+                                <span class="text-[10px] opacity-75 font-normal" data-i18n="exportZipSub">1 fichier par paquet</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Nom du fichier -->
+                    <div id="apkg-filename-block" class="flex flex-col gap-1.5">
+                        <label for="apkg-filename-input" class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="exportFilenameLabel">Nom du fichier téléchargé</label>
+                        <div class="inline-input-shell flex items-center bg-theme-bg border border-theme-border focus-within:border-theme-accent rounded px-2.5 py-2">
+                            <input type="text" id="apkg-filename-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="inline-clean-input bg-transparent text-xs text-theme-text flex-1 focus:outline-none" value="Cours">
+                            <span class="text-xs font-mono text-gray-500">.apkg</span>
+                        </div>
+                    </div>
+
+                    <!-- Option avancée repliée (n'encombre plus l'interface !) -->
+                    <details id="apkg-override-details" class="bg-theme-bg/60 border border-theme-border rounded p-2.5 text-xs">
+                        <summary class="cursor-pointer text-[11px] font-semibold text-gray-400 hover:text-theme-accent select-none" data-i18n="exportAdvancedSummary">
+                            Option avancée : forcer un chemin unique
+                        </summary>
+                        <div class="flex flex-col gap-2 pt-2.5">
+                            <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer select-none">
+                                <input type="checkbox" id="apkg-override-all-paths" class="accent-current">
+                                <span data-i18n="exportOverrideLabel">Regrouper toutes les cartes dans ce chemin</span>
+                            </label>
+                            <div id="apkg-path-builder-modal" class="flex flex-wrap items-center gap-1"></div>
+                            <div class="flex items-center justify-between gap-2 text-[11px] font-mono bg-theme-dark border border-theme-border rounded px-2 py-1 text-gray-300">
+                                <span id="apkg-path-preview-modal" class="text-theme-accent truncate">Cours::Maths</span>
+                                <button type="button" id="btn-save-fav-modal" class="text-gray-400 hover:text-theme-accent shrink-0 p-0.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg></button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="mt-auto pt-2">
+                        <button type="button" id="btn-download-apkg" class="w-full bg-theme-accent text-black font-bold py-3 px-4 rounded-lg shadow transition-opacity hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none text-sm" data-i18n="downloadApkgBtn">
+                            Télécharger le fichier .apkg
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE ÉDITEUR / FUSIONNEUR DE CHEMINS .APKG (GRANDE FENÊTRE 2 COLONNES) -->
+    <div id="apkg-paths-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-5xl max-h-[88vh] shadow-2xl relative flex flex-col gap-3.5 overflow-hidden">
+            <button type="button" id="btn-close-apkg-paths" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="shrink-0">
+                <h2 class="text-lg font-bold text-theme-accent" data-i18n="pathsTitle">Éditer & fusionner des paquets (.apkg)</h2>
+                <p id="apkg-paths-summary" class="text-xs text-gray-400 mt-0.5" data-i18n="pathsSubtitleEmpty">Importe un ou plusieurs fichiers .apkg (simples ou Super .apkg) pour corriger leurs chemins</p>
+            </div>
+
+            <div id="apkg-paths-feedback" class="hidden p-2 rounded text-xs font-bold text-center shrink-0"></div>
+
+            <!-- Zone d'importation multiple / glisser-déposer (s'amincit dès qu'un fichier est chargé) -->
+            <label id="apkg-paths-dropzone" class="apkg-dropzone cursor-pointer bg-theme-dark border border-dashed border-theme-border hover:border-theme-accent rounded-lg px-4 py-8 flex flex-col items-center justify-center gap-1 text-center transition-all shrink-0">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-theme-accent"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg><span data-i18n="pathsImportTitle">Importer des fichiers .apkg</span></span>
+                <span id="apkg-paths-drop-status" class="text-[11px] text-gray-400" data-i18n="pathsDropStatus">Glisser-déposer des fichiers .apkg ici ou cliquer pour importer</span>
+                <input type="file" id="apkg-paths-file-input" accept=".apkg,application/octet-stream,application/zip" multiple class="hidden">
+            </label>
+
+            <!-- Espace de travail 2 colonnes (visible dès qu'au moins 1 fichier est chargé) -->
+            <div id="apkg-paths-workspace" class="hidden grid-cols-1 md:grid-cols-12 gap-4 flex-1 min-h-0 overflow-hidden">
+                <!-- Colonne gauche (8/12) : Liste large des fichiers et chemins -->
+                <div id="apkg-paths-list" class="md:col-span-8 overflow-y-auto min-h-[160px] flex flex-col gap-2.5 pr-1"></div>
+
+                <!-- Colonne droite (4/12) : Actions en lot + Export -->
+                <div id="apkg-paths-batch-bar" class="hidden md:col-span-4 flex-col gap-3 bg-theme-dark border border-theme-border rounded-lg p-3.5 overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="pathsBatchHeading">Actions en lot</span>
+                        <button type="button" id="btn-apkg-paths-clear" class="hidden text-[11px] text-red-400 hover:underline" data-i18n="clearAllBtn">Tout vider</button>
+                    </div>
+
+                    <!-- Favoris rapides -->
+                    <div class="flex flex-col gap-1.5 pb-2.5 border-b border-theme-border/50">
+                        <span class="text-[10px] font-semibold text-gray-300" data-i18n="pathsApplyFavHeading">Appliquer un favori</span>
+                        <div id="apkg-paths-favorites" class="flex flex-wrap items-center gap-1"></div>
+                        <div id="apkg-paths-fav-add-row" class="hidden items-center gap-1">
+                            <input type="text" id="apkg-paths-fav-add-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ex : Cours::Maths" data-i18n-placeholder="favInlinePlaceholder" class="w-full rounded px-2 py-1 text-xs min-w-0">
+                            <button type="button" id="btn-apkg-paths-fav-ok" class="prefix-btn text-[10px] font-bold px-2 py-1 shrink-0">OK</button>
+                        </div>
+                        <label class="flex items-center gap-1.5 text-[10px] text-gray-400 cursor-pointer select-none pt-0.5">
+                            <input type="checkbox" id="apkg-batch-keep-leaf" checked class="accent-current">
+                            <span data-i18n="pathsKeepLeafLabel">Garder le dernier niveau (chapitre)</span>
+                        </label>
+                    </div>
+
+                    <!-- Remplacer les chemins (directement ou via recherche) -->
+                    <div class="flex flex-col gap-1.5 pb-2.5 border-b border-theme-border/50">
+                        <span class="text-[10px] font-semibold text-gray-300" data-i18n="pathsReplaceHeading">Remplacer les chemins</span>
+                        <input type="text" id="apkg-batch-find" list="apkg-batch-find-suggestions" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ancien chemin à cibler (optionnel)" data-i18n-placeholder="pathsFindPlaceholder" class="w-full rounded px-2 py-1.5 text-xs">
+                        <datalist id="apkg-batch-find-suggestions"></datalist>
+                        <div id="apkg-batch-detected-bases" class="hidden flex-wrap items-center gap-1"></div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="apkg-batch-replace" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Nouveau chemin (ex: Cours::Physique)" data-i18n-placeholder="pathsReplacePlaceholder" class="w-full rounded px-2 py-1.5 text-xs min-w-0">
+                            <button type="button" id="btn-apkg-batch-replace" class="prefix-btn text-[11px] font-bold px-2.5 py-1.5 shrink-0">OK</button>
+                        </div>
+                        <label id="apkg-batch-replace-keep-leaf-row" class="flex items-center gap-1.5 text-[10px] text-gray-400 cursor-pointer select-none pt-0.5">
+                            <input type="checkbox" id="apkg-batch-replace-keep-leaf" checked class="accent-current">
+                            <span data-i18n="pathsKeepLeafLabel">Garder le dernier niveau (chapitre)</span>
+                        </label>
+                    </div>
+
+                    <!-- Ajouter un dossier parent -->
+                    <div class="flex flex-col gap-1.5 pb-2.5 border-b border-theme-border/50">
+                        <span class="text-[10px] font-semibold text-gray-300" data-i18n="pathsAddParentHeading">Ajouter un dossier parent</span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="apkg-batch-prefix" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ex : Cours" data-i18n-placeholder="pathsPrefixPlaceholder" class="w-full rounded px-2 py-1.5 text-xs min-w-0">
+                            <button type="button" id="btn-apkg-batch-prefix" class="prefix-btn text-[11px] font-bold px-2.5 py-1.5 shrink-0" data-i18n="pathsPrefixBtn">+ Préfixe</button>
+                        </div>
+                    </div>
+
+                    <!-- Boutons d'export -->
+                    <div class="flex flex-col gap-2 mt-auto pt-1">
+                        <button type="button" id="btn-apkg-paths-merge" disabled class="hidden w-full bg-theme-accent text-black font-bold py-2.5 px-3 rounded-lg shadow transition-opacity hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none text-xs" data-i18n="pathsMergeBtn">
+                            Fusionner en 1 Super .apkg
+                        </button>
+                        <button type="button" id="btn-apkg-paths-download-all" disabled class="w-full bg-theme-accent text-black font-bold py-2.5 px-3 rounded-lg shadow transition-opacity hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none text-xs" data-i18n="pathsDownloadModifiedBtn">
+                            Télécharger le .apkg modifié
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE ANNOTATION DE CAPTURE -->
+    <div id="annotate-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2 sm:p-3">
+        <div class="bg-theme-panel border border-theme-border rounded-xl p-3 sm:p-4 w-[96vw] h-[94dvh] max-w-6xl shadow-2xl relative flex flex-col gap-2.5 overflow-hidden">
+            <!-- En-tête -->
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <h2 class="text-sm sm:text-base font-bold text-theme-accent truncate" data-i18n="annTitle">Annoter la capture</h2>
+                    <span id="ann-target-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-theme-dark border border-theme-border text-gray-300 shrink-0">Verso</span>
+                    <span class="desktop-kbd-only hidden md:inline text-[11px] text-gray-400 truncate" data-i18n="annDesktopHint">Ctrl/Cmd + molette pour zoomer · Espace + glisser pour déplacer</span>
+                    <span class="touch-only-hint hidden text-[11px] text-gray-400 truncate" data-i18n="annTouchHint">Pincer à 2 doigts pour zoomer et déplacer</span>
+                </div>
+                <button type="button" id="btn-ann-close" class="text-gray-400 hover:text-white p-1 shrink-0" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Barre d'outils -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-theme-dark border border-theme-border rounded-lg p-2 shrink-0">
+                <!-- Outils de dessin & déplacement -->
+                <div class="flex flex-wrap items-center gap-1">
+                    <button type="button" data-ann-tool="pen" class="ann-tool-btn toggle-btn active text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Stylo / Apple Pencil" data-i18n-title="annToolPenTitle">
+                        <span>✎</span><span data-i18n="annToolPen">Stylo</span>
+                    </button>
+                    <button type="button" data-ann-tool="arrow" class="ann-tool-btn toggle-btn text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Flèche" data-i18n-title="annToolArrow">
+                        <span>↗</span><span data-i18n="annToolArrow">Flèche</span>
+                    </button>
+                    <button type="button" data-ann-tool="rect" class="ann-tool-btn toggle-btn text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Encadrer une zone" data-i18n-title="annToolRectTitle">
+                        <span>▢</span><span data-i18n="annToolRect">Cadre</span>
+                    </button>
+                    <button type="button" data-ann-tool="mask" class="ann-tool-btn toggle-btn text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Cadre occultant : masquer une zone (formule, légende, réponse...)" data-i18n-title="annToolMaskTitle">
+                        <span>■</span><span data-i18n="annToolMask">Occulter</span>
+                    </button>
+                    <button type="button" data-ann-tool="text" class="ann-tool-btn toggle-btn text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Ajouter du texte au clavier" data-i18n-title="annToolTextTitle">
+                        <span class="font-serif">T</span><span data-i18n="annToolText">Texte</span>
+                    </button>
+                    <button type="button" data-ann-tool="eraser" class="ann-tool-btn toggle-btn text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Gomme : toucher ou cliquer un élément pour le supprimer" data-i18n-title="annToolEraserTitle">
+                        <span>⌫</span><span data-i18n="annToolEraser">Gomme</span>
+                    </button>
+                    <button type="button" data-ann-tool="pan" class="ann-tool-btn toggle-btn text-xs font-bold px-2.5 py-1.5 flex items-center gap-1" title="Déplacer l'image zoomée (ou maintenir Espace)" data-i18n-title="annToolPanTitle">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span data-i18n="annToolPan">Déplacer</span>
+                    </button>
+                </div>
+
+                <!-- Couleurs & Épaisseur -->
+                <div class="flex items-center gap-2.5">
+                    <div class="flex items-center gap-1.5" aria-label="Couleurs" data-i18n-aria="annColorsAria">
+                        <button type="button" data-ann-color="#dc2626" class="ann-color-btn active w-5 h-5 rounded-full border border-white/60" style="background-color:#dc2626;" title="Rouge" data-i18n-title="annColorRed"></button>
+                        <button type="button" data-ann-color="#2563eb" class="ann-color-btn w-5 h-5 rounded-full border border-white/60" style="background-color:#2563eb;" title="Bleu" data-i18n-title="annColorBlue"></button>
+                        <button type="button" data-ann-color="#111827" class="ann-color-btn w-5 h-5 rounded-full border border-white/60" style="background-color:#111827;" title="Noir" data-i18n-title="annColorBlack"></button>
+                        <button type="button" data-ann-color="#16a34a" class="ann-color-btn w-5 h-5 rounded-full border border-white/60" style="background-color:#16a34a;" title="Vert" data-i18n-title="annColorGreen"></button>
+                    </div>
+
+                    <div class="h-4 w-px bg-theme-border"></div>
+
+                    <div class="flex items-center gap-1" aria-label="Épaisseur du trait" data-i18n-aria="annWidthAria">
+                        <button type="button" data-ann-width="2" class="ann-width-btn toggle-btn w-6 h-6 flex items-center justify-center" title="Trait fin" data-i18n-title="annWidthThin">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                        </button>
+                        <button type="button" data-ann-width="3.5" class="ann-width-btn toggle-btn active w-6 h-6 flex items-center justify-center" title="Trait moyen" data-i18n-title="annWidthMedium">
+                            <span class="w-2.5 h-2.5 rounded-full bg-current"></span>
+                        </button>
+                        <button type="button" data-ann-width="6" class="ann-width-btn toggle-btn w-6 h-6 flex items-center justify-center" title="Trait épais" data-i18n-title="annWidthThick">
+                            <span class="w-3.5 h-3.5 rounded-full bg-current"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zoom & Historique -->
+                <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-0.5 bg-theme-bg rounded border border-theme-border p-0.5" aria-label="Zoom">
+                        <button type="button" id="btn-ann-zoom-out" class="w-6 h-6 flex items-center justify-center hover:bg-theme-border rounded text-sm font-bold" title="Zoom arrière (⌘-)" data-i18n-title="annZoomOutTitle">−</button>
+                        <button type="button" id="btn-ann-zoom-reset" class="px-1.5 h-6 flex items-center justify-center hover:bg-theme-border rounded text-[11px] font-mono min-w-[46px]" title="Ajuster à l'écran (⌘0)" data-i18n-title="annZoomResetTitle">100%</button>
+                        <button type="button" id="btn-ann-zoom-in" class="w-6 h-6 flex items-center justify-center hover:bg-theme-border rounded text-sm font-bold" title="Zoom avant (⌘+)" data-i18n-title="annZoomInTitle">+</button>
+                    </div>
+
+                    <button type="button" id="btn-ann-undo" disabled class="prefix-btn text-xs font-bold px-2.5 py-1.5 disabled:opacity-40 disabled:pointer-events-none" title="Annuler la dernière action (⌘Z / Ctrl+Z)" data-i18n-title="annUndoTitle" data-i18n="annUndoBtn">
+                        ↩ Annuler
+                    </button>
+                    <button type="button" id="btn-ann-clear" disabled class="prefix-btn text-xs font-bold px-2.5 py-1.5 text-red-400 disabled:opacity-40 disabled:pointer-events-none" title="Effacer toutes les annotations" data-i18n-title="annClearTitle" data-i18n="annClearBtn">
+                        Effacer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Zone de dessin scrollable & zoomable (plein espace disponible) -->
+            <div id="ann-viewport" class="relative flex-1 min-h-0 overflow-auto bg-theme-bg/85 border border-theme-border rounded-lg p-3 flex">
+                <div id="ann-zoom-sizer" class="m-auto relative shrink-0 flex items-center justify-center">
+                    <canvas id="ann-canvas" class="block rounded shadow-2xl"></canvas>
+                </div>
+            </div>
+
+            <!-- Saisie texte flottante au clic/toucher -->
+            <div id="ann-text-popover" class="hidden absolute z-30 items-center gap-1 bg-theme-panel border border-theme-accent rounded-lg p-1.5 shadow-2xl">
+                <input type="text" id="ann-text-input" placeholder="Taper votre texte..." data-i18n-placeholder="annTextPlaceholder" class="bg-theme-dark text-xs px-2 py-1.5 rounded flex-1 min-w-0 focus:outline-none">
+                <button type="button" id="btn-ann-text-ok" class="bg-theme-accent text-black text-xs font-bold px-2.5 py-1.5 rounded shrink-0">✓</button>
+            </div>
+
+            <!-- Pied de page -->
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] text-gray-400 hidden sm:inline" data-i18n="annFooterHint">L'image originale est conservée : tu peux rouvrir et modifier tes annotations à tout moment.</span>
+                <div class="flex flex-wrap items-center gap-2 ml-auto">
+                    <button type="button" id="btn-ann-cancel" class="prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" data-i18n="annCancelBtn">
+                        Annuler
+                    </button>
+                    <button type="button" id="btn-ann-save-split" class="hidden prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" title="Place l'image avec cadre occultant au Recto et l'image révélée au Verso" data-i18n-title="annSplitTitle" data-i18n="annSplitBtn">
+                        Recto masqué + Verso révélé
+                    </button>
+                    <button type="button" id="btn-ann-save" class="bg-theme-accent text-black px-4 py-2 rounded-lg text-xs font-bold shadow hover:opacity-90 transition-opacity" data-i18n="annSaveBtn">
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE PERSONNALISATION DES RACCOURCIS RECTO -->
+    <dialog id="recto-shortcuts-dialog" closedby="any" aria-labelledby="recto-shortcuts-title">
+        <div class="shortcut-editor-card bg-theme-panel border border-theme-border rounded-xl p-5 shadow-2xl relative flex flex-col gap-3.5 overflow-hidden text-theme-text">
+            <button type="button" id="btn-close-shortcuts-dialog" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="shrink-0 pr-6">
+                <h1 id="recto-shortcuts-title" class="text-lg font-bold text-theme-accent" data-i18n="shortcutsTitle">Raccourcis Recto</h1>
+                <p class="text-xs text-gray-400 mt-0.5" data-i18n="shortcutsSubtitle">Personnalisez les boutons rapides insérés dans le champ Recto.</p>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 px-1 shrink-0">
+                <span class="w-5 shrink-0"></span>
+                <span class="shortcut-label-input" data-i18n="shortcutsColBtn">Bouton</span>
+                <span class="shortcut-text-input" data-i18n="shortcutsColText">Texte inséré</span>
+                <span class="w-6 shrink-0"></span>
+            </div>
+
+            <div id="recto-shortcuts-list" class="overflow-y-auto flex-1 min-h-[160px] flex flex-col gap-2 pr-1"></div>
+
+            <div id="recto-shortcuts-feedback" class="hidden text-xs font-bold text-center p-1.5 rounded bg-red-500/20 text-red-400 shrink-0" role="alert"></div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-theme-border/50 shrink-0">
+                <button type="button" id="btn-shortcuts-add" class="prefix-btn text-xs font-bold px-2.5 py-1.5" data-i18n="shortcutsAddBtn">+ Ajouter</button>
+                <button type="button" id="btn-shortcuts-reset" class="text-xs text-gray-400 hover:text-theme-accent underline" data-i18n="shortcutsResetBtn">Réinitialiser</button>
+            </div>
+
+            <p class="text-[11px] text-gray-400 leading-snug shrink-0" data-i18n="shortcutsTip">Astuce : laissez un espace à la fin du texte inséré pour enchaîner directement votre saisie.</p>
+
+            <div class="flex items-center justify-end gap-2 pt-1 shrink-0">
+                <button type="button" id="btn-shortcuts-cancel" class="prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" data-i18n="annCancelBtn">Annuler</button>
+                <button type="button" id="btn-shortcuts-save" class="bg-theme-accent text-black px-4 py-2 rounded-lg text-xs font-bold shadow transition-opacity hover:opacity-90" data-i18n="annSaveBtn">Enregistrer</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- BULLE D'INFO STATUT ANKICONNECT -->
+    <div id="status-popover" class="hidden fixed z-50 rounded-lg border border-theme-border bg-theme-panel p-3 shadow-2xl text-xs" role="dialog" aria-label="Statut AnkiConnect" data-i18n-aria="ankiPopoverAria">
+        <div class="status-popover-head flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="status-popover-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span>
+                <span id="status-popover-title" class="font-bold text-theme-text truncate">AnkiConnect : Déconnecté</span>
+            </div>
+            <button type="button" id="btn-close-status-popover" class="status-popover-close text-gray-400 hover:text-white px-1" aria-label="Fermer" data-i18n-aria="closeLabel">×</button>
+        </div>
+        <p id="status-popover-desc" class="status-popover-desc text-[11px] text-gray-400 leading-snug"></p>
+        <div class="flex items-center justify-end gap-1.5">
+            <button type="button" id="btn-recheck-anki" class="prefix-btn text-[10px] font-semibold px-2 py-1" data-i18n="ankiRecheckBtn">Retester la connexion</button>
+        </div>
+    </div>
+</body>
+</html>
