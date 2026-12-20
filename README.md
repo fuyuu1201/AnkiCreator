@@ -198,4 +198,4 @@ Third-party libraries bundled in `lib/` (`PDF.js`, `JSZip`, `sql.js`, `fzstd`, `
 
 ## ✨ Credits
 
-This website is here mostly thanks to **Google Gemini**!
+This website wouldn't really exist without Gemini
