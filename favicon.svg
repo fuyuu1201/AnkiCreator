@@ -1,113 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-    <defs>
-        <!-- Cosmic Space-theme background -->
-        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#1f2547"/>
-            <stop offset="55%" stop-color="#171b33"/>
-            <stop offset="100%" stop-color="#111426"/>
-        </linearGradient>
-        <radialGradient id="nebula-cyan" cx="24%" cy="20%" r="60%">
-            <stop offset="0%" stop-color="#7de2e6" stop-opacity="0.30"/>
-            <stop offset="100%" stop-color="#7de2e6" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="nebula-pink" cx="86%" cy="84%" r="55%">
-            <stop offset="0%" stop-color="#f28b9c" stop-opacity="0.26"/>
-            <stop offset="100%" stop-color="#f28b9c" stop-opacity="0"/>
-        </radialGradient>
+    <rect width="128" height="128" rx="28" fill="#161922"/>
+    <rect x="2" y="2" width="124" height="124" rx="26" fill="none" stroke="#282d3d" stroke-width="2"/>
 
-        <!-- Back flashcard gradient (Space accent cyan pop) -->
-        <linearGradient id="card-back" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#8ef0e8"/>
-            <stop offset="100%" stop-color="#4cc2d9"/>
-        </linearGradient>
+    <!-- Single crisp 4-point sparkle -->
+    <path d="M23 20 L24.5 24.5 L29 26 L24.5 27.5 L23 32 L21.5 27.5 L17 26 L21.5 24.5 Z" fill="#7de2e6"/>
 
-        <!-- Front flashcard gradient -->
-        <linearGradient id="card-front" x1="0" y1="0" x2="0.85" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#e8f1ff"/>
-        </linearGradient>
+    <!-- Back orbital arc -->
+    <path d="M15.23 86.91 A51 15 -17 0 1 112.77 57.09" fill="none" stroke="#365566" stroke-width="4.5" stroke-linecap="round"/>
 
-        <!-- Playful glowing star gradient -->
-        <linearGradient id="star-fill" x1="0.15" y1="0" x2="0.85" y2="1">
-            <stop offset="0%" stop-color="#ffe57f"/>
-            <stop offset="55%" stop-color="#ffc247"/>
-            <stop offset="100%" stop-color="#ff9838"/>
-        </linearGradient>
-
-        <!-- Soft card drop shadow -->
-        <filter id="card-shadow" x="-18%" y="-18%" width="140%" height="145%">
-            <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#070914" flood-opacity="0.45"/>
-        </filter>
-        <filter id="star-shadow" x="-20%" y="-20%" width="140%" height="145%">
-            <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#c96b14" flood-opacity="0.3"/>
-        </filter>
-    </defs>
-
-    <!-- Rounded app icon base -->
-    <rect width="128" height="128" rx="28" fill="url(#sky)"/>
-    <rect width="128" height="128" rx="28" fill="url(#nebula-cyan)"/>
-    <rect width="128" height="128" rx="28" fill="url(#nebula-pink)"/>
-    <rect x="2" y="2" width="124" height="124" rx="26" fill="none" stroke="#7de2e6" stroke-opacity="0.22" stroke-width="2"/>
-
-    <!-- Twinkling Space-theme stars (well-spaced around the cards) -->
-    <circle cx="17" cy="25" r="2.2" fill="#d4e66c"/>
-    <circle cx="110" cy="21" r="2.6" fill="#f28b9c"/>
-    <circle cx="15" cy="87" r="2.1" fill="#7de2e6" opacity="0.9"/>
-    <circle cx="111" cy="96" r="2.4" fill="#ecc06d"/>
-    <circle cx="96" cy="112" r="1.7" fill="#dce4f0" opacity="0.75"/>
-    <!-- 4-point cyan sparkle top-left -->
-    <path d="M27 11 L28.6 15.4 L33 17 L28.6 18.6 L27 23 L25.4 18.6 L21 17 L25.4 15.4 Z" fill="#7de2e6"/>
-
-    <!-- Back tilted flashcard (cyan) -->
-    <g transform="translate(74 64) rotate(13) translate(-34 -42)" filter="url(#card-shadow)">
-        <rect x="0" y="0" width="68" height="84" rx="13" fill="url(#card-back)"/>
-        <rect x="1.5" y="1.5" width="65" height="81" rx="11.5" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
-        <!-- Mini study lines peeking on the right edge -->
-        <rect x="44" y="21" width="14" height="4.5" rx="2.25" fill="#172033" opacity="0.22"/>
-        <rect x="46" y="32" width="12" height="4.5" rx="2.25" fill="#172033" opacity="0.18"/>
-        <rect x="42" y="43" width="16" height="4.5" rx="2.25" fill="#172033" opacity="0.18"/>
+    <!-- Back solid card -->
+    <g transform="translate(73 62) rotate(10) translate(-26 -34)">
+        <rect width="52" height="68" rx="11" fill="#2c4959"/>
     </g>
 
-    <!-- Front tilted flashcard (warm white) -->
-    <g transform="translate(55 67) rotate(-7) translate(-35 -43)" filter="url(#card-shadow)">
-        <rect x="0" y="0" width="70" height="86" rx="14" fill="url(#card-front)"/>
-        <!-- Subtle top colored header strip (like a real study card!) -->
-        <path d="M14 0 H56 A14 14 0 0 1 70 14 V16 H0 V14 A14 14 0 0 1 14 0 Z" fill="#7de2e6" opacity="0.34"/>
-        <rect x="1.5" y="1.5" width="67" height="83" rx="12.5" fill="none" stroke="#ffffff" stroke-width="2"/>
-
-        <!-- Cute playful crop corner marks inside the card -->
-        <path d="M11 25 V19 H17" fill="none" stroke="#4cc2d9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
-        <path d="M59 69 V75 H53" fill="none" stroke="#f28b9c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
-
-        <!-- Plump cheerful Anki Star mascot -->
-        <g transform="translate(35 48)" filter="url(#star-shadow)">
-            <path d="M0 -24.5
-                     C2.4 -24.5, 5.2 -13.2, 7.6 -11.5
-                     C10 -9.8, 21.8 -10.3, 22.8 -7.8
-                     C23.8 -5.3, 14.2 1.2, 13.4 4.1
-                     C12.6 7, 16.5 18.2, 14.3 19.9
-                     C12.1 21.6, 2.8 14.6, 0 14.6
-                     C-2.8 14.6, -12.1 21.6, -14.3 19.9
-                     C-16.5 18.2, -12.6 7, -13.4 4.1
-                     C-14.2 1.2, -23.8 -5.3, -22.8 -7.8
-                     C-21.8 -10.3, -10 -9.8, -7.6 -11.5
-                     C-5.2 -13.2, -2.4 -24.5, 0 -24.5 Z"
-                  fill="url(#star-fill)" stroke="#e07a1f" stroke-width="1.6" stroke-linejoin="round"/>
-            <!-- Soft glossy highlight -->
-            <ellipse cx="-5.5" cy="-10.5" rx="3.2" ry="1.8" transform="rotate(-25 -5.5 -10.5)" fill="#fff8d6" opacity="0.78"/>
-            <!-- Cute happy eyes -->
-            <circle cx="-6" cy="-1" r="2.4" fill="#2c1d12"/>
-            <circle cx="6" cy="-1" r="2.4" fill="#2c1d12"/>
-            <circle cx="-6.8" cy="-1.9" r="0.85" fill="#ffffff"/>
-            <circle cx="5.2" cy="-1.9" r="0.85" fill="#ffffff"/>
-            <!-- Rosy cheeks -->
-            <ellipse cx="-10.2" cy="2.6" rx="2.4" ry="1.35" fill="#ff768a" opacity="0.68"/>
-            <ellipse cx="10.2" cy="2.6" rx="2.4" ry="1.35" fill="#ff768a" opacity="0.68"/>
-            <!-- Little smile -->
-            <path d="M-2.8 2.4 Q0 5.4 2.8 2.4" fill="none" stroke="#2c1d12" stroke-width="2" stroke-linecap="round"/>
+    <!-- Front card with crisp solid outline & optically centered star -->
+    <g transform="translate(60 63) rotate(-6) translate(-28 -36)">
+        <rect x="-2.5" y="-2.5" width="61" height="77" rx="13.5" fill="#161922"/>
+        <rect width="56" height="72" rx="12" fill="#1f2533" stroke="#f0f4f8" stroke-width="3"/>
+        <g transform="translate(28 33)">
+            <path d="M0 -15.9 L4.4 -4.3 L16.6 -3.7 L7.1 4.0 L10.3 15.9 L0 9.3 L-10.3 15.9 L-7.1 4.0 L-16.6 -3.7 L-4.4 -4.3 Z" fill="#7de2e6"/>
         </g>
     </g>
 
-    <!-- Floating magic lime sparkle popping off top-right card corner -->
-    <path d="M107 38 L109.7 44.8 L116.5 47.5 L109.7 50.2 L107 57 L104.3 50.2 L97.5 47.5 L104.3 44.8 Z" fill="#d4e66c" filter="url(#star-shadow)"/>
+    <!-- Seamless front orbital arc with clean cutout over cards -->
+    <path d="M112.77 57.09 A51 15 -17 0 1 15.23 86.91" fill="none" stroke="#161922" stroke-width="9.5" stroke-linecap="butt"/>
+    <path d="M112.77 57.09 A51 15 -17 0 1 15.23 86.91" fill="none" stroke="#7de2e6" stroke-width="4.8" stroke-linecap="round"/>
+    <circle cx="98.71" cy="73.4" r="5.4" fill="#d4e66c" stroke="#161922" stroke-width="2.8"/>
 </svg>
