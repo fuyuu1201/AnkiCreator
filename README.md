@@ -83,9 +83,6 @@ AnkiCreator is built with vanilla HTML, CSS, and JavaScript — **no build step,
 ### Option 2: Use Directly in the Browser (PWA)
 Open the hosted web app at **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator/)** and install it to your Home Screen (iOS/iPadOS/Android) or open it from any desktop browser. Once loaded, its Service Worker caches the app for offline use.
 
-> [!NOTE]
-> If the hosted link isn't active yet, the repository owner can enable it in **Settings → Pages → Deploy from branch (`main` / `/ (root)`)**.
-
 ---
 
 ## 📱 Platform Setup Guides
