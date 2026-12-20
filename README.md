@@ -160,7 +160,7 @@ Cycle through all **5 built-in themes** right from the toolbar icon (plus a Dark
 ├── index.html                    # Main app shell & modals
 ├── manifest.json                 # PWA manifest
 ├── sw.js                         # Offline Service Worker
-├── favicon.svg / apple-touch-icon.png
+├── favicon.svg / apple-touch-icon.png / icon-512.png
 ├── installer-hors-ligne.command  # Optional macOS script to refresh offline libs
 ├── css/
 │   ├── tailwind-offline.css      # Self-contained utility CSS bundle

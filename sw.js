@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ankicreator-v41-offline-1';
+const CACHE_NAME = 'ankicreator-v42-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
     './manifest.json',
     './favicon.svg',
     './apple-touch-icon.png',
+    './icon-512.png',
     './css/tailwind-offline.css',
     './css/base.css',
     './css/themes.css',
