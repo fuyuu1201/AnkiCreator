@@ -193,3 +193,9 @@ Cycle through all **5 built-in themes** right from the toolbar icon (plus a Dark
 This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for details.
 
 Third-party libraries bundled in `lib/` (`PDF.js`, `JSZip`, `sql.js`, `fzstd`, `MathJax`) retain their respective original licenses.
+
+---
+
+## ✨ Credits
+
+This website is here mostly thanks to **Google Gemini**!
