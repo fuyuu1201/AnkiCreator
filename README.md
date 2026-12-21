@@ -4,7 +4,7 @@
 
 # AnkiCreator
 
-**Crop any PDF into Anki cards in seconds — manual control, no AI generation, no account, works offline.**  
+**Crop any PDF into Anki cards in seconds — manual control, no AI-generated cards, no account, works offline.**  
 *Textbooks · lecture slides · scanned sheets · handwritten notes · Desktop, iOS/iPadOS & Android · EN / FR*
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
