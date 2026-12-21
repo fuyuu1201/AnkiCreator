@@ -78,14 +78,134 @@
         if (state.captures.recto.length === 0) {
             dom.rectoContainer.innerHTML = `<div class="text-xs text-gray-500 text-center m-auto">${utils.escapeHtml(t('readyForCapture'))}</div>`;
         }
+        if (state.captures.verso.length === 0) {
+            dom.versoContainer.classList.add('hidden');
+        }
     });
 
     dom.btnTargetVerso.addEventListener('click', () => {
         state.targetCapture = 'verso';
         dom.btnTargetVerso.classList.add('active');
         dom.btnTargetRecto.classList.remove('active');
-        if (state.captures.recto.length === 0) dom.rectoContainer.classList.add('hidden');
+        dom.versoContainer.classList.remove('hidden');
+        if (state.captures.recto.length === 0) {
+            dom.rectoContainer.classList.add('hidden');
+        }
     });
+
+    // Mode Édition auto : ouvre immédiatement l'éditeur d'annotation après chaque capture
+    const QUICK_EDIT_STORAGE_KEY = 'anki_creator_quick_edit';
+    const syncQuickEditBtn = () => {
+        if (!dom.btnQuickEdit) return;
+        const on = Boolean(state.quickEditMode);
+        dom.btnQuickEdit.classList.toggle('active', on);
+        dom.btnQuickEdit.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    dom.btnQuickEdit?.addEventListener('click', () => {
+        state.quickEditMode = !state.quickEditMode;
+        try { localStorage.setItem(QUICK_EDIT_STORAGE_KEY, state.quickEditMode ? '1' : '0'); } catch {}
+        syncQuickEditBtn();
+    });
+    syncQuickEditBtn();
+
+    // Détection de la position du curseur dans un bloc LaTeX (\( … \), \[ … \], $$ … $$)
+    const mathEnvStatusEl = document.getElementById('math-env-status');
+    const mathEnvStatusLabelEl = document.getElementById('math-env-status-label');
+    const mathEnvTipEl = document.getElementById('math-env-tip');
+    const mathSymbolsSectionEl = document.getElementById('math-symbols-section');
+    const mathDelimButtons = Array.from(document.querySelectorAll('#math-env-bar [data-math-delim]'));
+
+    const closeMathEnvTip = () => {
+        if (!mathEnvTipEl || mathEnvTipEl.classList.contains('hidden')) return;
+        mathEnvTipEl.classList.add('hidden');
+        mathEnvStatusEl?.setAttribute('aria-expanded', 'false');
+    };
+
+    mathEnvStatusEl?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!mathEnvTipEl) return;
+        const willOpen = mathEnvTipEl.classList.contains('hidden');
+        mathEnvTipEl.classList.toggle('hidden', !willOpen);
+        mathEnvStatusEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!mathEnvTipEl || mathEnvTipEl.classList.contains('hidden')) return;
+        if (!mathEnvTipEl.contains(e.target) && !mathEnvStatusEl?.contains(e.target)) {
+            closeMathEnvTip();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMathEnvTip();
+    });
+
+    const isCursorInsideLatex = (text = '', cursorPos = 0) => {
+        const limit = Math.max(0, Math.min(cursorPos, text.length));
+        let inInline = false;
+        let inBlock = false;
+        let inDollarBlock = false;
+        let i = 0;
+
+        while (i < limit) {
+            const ch = text[i];
+            if (ch === '\\' && i + 1 < limit) {
+                const next = text[i + 1];
+                if (next === '\\') {
+                    i += 2;
+                    continue;
+                }
+                if (next === '(' && !inBlock && !inDollarBlock) {
+                    inInline = true;
+                    i += 2;
+                    continue;
+                }
+                if (next === ')' && inInline) {
+                    inInline = false;
+                    i += 2;
+                    continue;
+                }
+                if (next === '[' && !inInline && !inDollarBlock) {
+                    inBlock = true;
+                    i += 2;
+                    continue;
+                }
+                if (next === ']' && inBlock) {
+                    inBlock = false;
+                    i += 2;
+                    continue;
+                }
+            }
+            if (ch === '$' && text[i + 1] === '$' && !inInline && !inBlock) {
+                inDollarBlock = !inDollarBlock;
+                i += 2;
+                continue;
+            }
+            i += 1;
+        }
+        return inInline || inBlock || inDollarBlock;
+    };
+
+    const updateMathEnvState = () => {
+        if (!mathEnvStatusEl) return;
+        const target = state.activeMathTarget || dom.frontInput;
+        const text = target?.value || '';
+        const pos = typeof target?.selectionStart === 'number' ? target.selectionStart : text.length;
+        const inside = isCursorInsideLatex(text, pos);
+
+        if (mathEnvStatusLabelEl) {
+            mathEnvStatusLabelEl.textContent = inside ? t('mathEnvActive') : t('mathEnvStepHint');
+        } else {
+            mathEnvStatusEl.textContent = inside ? t('mathEnvActive') : t('mathEnvStepHint');
+        }
+        mathEnvStatusEl.title = inside ? t('mathEnvActiveTitle') : t('mathEnvStepHintTitle');
+        mathEnvStatusEl.classList.toggle('is-inside', inside);
+        mathEnvStatusEl.classList.toggle('is-outside', !inside);
+
+        mathDelimButtons.forEach((btn) => btn.classList.toggle('is-needed', !inside));
+        mathSymbolsSectionEl?.classList.toggle('is-outside-math', !inside);
+        if (inside) closeMathEnvTip();
+    };
 
     // Focus et suivi de frappe
     const focusCardField = (side) => {
@@ -97,12 +217,29 @@
         targetEl.focus();
         const len = targetEl.value.length;
         targetEl.setSelectionRange(len, len);
+        updateMathEnvState();
     };
 
     dom.frontInput.addEventListener('focus', () => utils.setMathTarget(dom.frontInput, 'Recto'));
     dom.backInput.addEventListener('focus', () => utils.setMathTarget(dom.backInput, 'Verso'));
-    dom.frontInput.addEventListener('input', () => utils.updateMathPreview('recto'));
-    dom.backInput.addEventListener('input', () => utils.updateMathPreview('verso'));
+    dom.frontInput.addEventListener('input', () => {
+        utils.updateMathPreview('recto');
+        updateMathEnvState();
+    });
+    dom.backInput.addEventListener('input', () => {
+        utils.updateMathPreview('verso');
+        updateMathEnvState();
+    });
+
+    ['keyup', 'click', 'select'].forEach((evt) => {
+        dom.frontInput.addEventListener(evt, updateMathEnvState);
+        dom.backInput.addEventListener(evt, updateMathEnvState);
+    });
+    document.addEventListener('selectionchange', () => {
+        if (document.activeElement === dom.frontInput || document.activeElement === dom.backInput) {
+            updateMathEnvState();
+        }
+    });
 
     const attachTypingUndo = (textareaEl, side) => {
         textareaEl.addEventListener('keydown', (e) => {
@@ -130,12 +267,14 @@
         const startPos = target.selectionStart;
         const endPos = target.selectionEnd;
         const text = target.value;
+        const selected = text.substring(startPos, endPos);
 
-        target.value = text.substring(0, startPos) + startStr + text.substring(startPos, endPos) + endStr + text.substring(endPos);
-        const newPos = startPos + startStr.length;
+        target.value = text.substring(0, startPos) + startStr + selected + endStr + text.substring(endPos);
+        const newPos = startPos + startStr.length + selected.length;
         target.setSelectionRange(newPos, newPos);
         target.focus();
         utils.updateMathPreview(side);
+        updateMathEnvState();
         saveDraft();
     };
 
@@ -163,6 +302,7 @@
         dom.frontInput.focus();
         dom.frontInput.setSelectionRange(nextCursorPos, nextCursorPos);
         utils.updateMathPreview('recto');
+        updateMathEnvState();
         saveDraft();
     };
 
@@ -476,15 +616,20 @@
             dom.rectoContainer.classList.add('hidden');
         } else {
             dom.rectoContainer.classList.remove('hidden');
-            dom.rectoContainer.innerHTML = '<div class="text-xs text-gray-500 text-center m-auto">Prêt pour capture</div>';
+            dom.rectoContainer.innerHTML = `<div class="text-xs text-gray-500 text-center m-auto">${utils.escapeHtml(t('readyForCapture'))}</div>`;
         }
 
         Array.from(dom.versoContainer.children).forEach(c => { if (c.id !== 'verso-placeholder') c.remove(); });
-        if (state.captures.verso.length === 0) {
-            dom.versoPlaceholder.style.display = 'flex';
-        } else {
+        if (state.captures.verso.length > 0) {
+            dom.versoContainer.classList.remove('hidden');
             dom.versoPlaceholder.style.display = 'none';
             state.captures.verso.forEach(cap => dom.versoContainer.appendChild(createImageNode(cap, 'verso')));
+        } else if (state.targetCapture !== 'verso') {
+            dom.versoContainer.classList.add('hidden');
+            dom.versoPlaceholder.style.display = 'flex';
+        } else {
+            dom.versoContainer.classList.remove('hidden');
+            dom.versoPlaceholder.style.display = 'flex';
         }
 
         const mobileCardBadge = document.getElementById('mobile-card-badge');
@@ -493,16 +638,23 @@
             mobileCardBadge.textContent = String(totalCaps);
             mobileCardBadge.classList.toggle('hidden', totalCaps === 0);
         }
+        updateMathEnvState();
     };
 
     const addCaptureDataUrl = (dataUrl) => {
-        AnkiApp.undo.push(t('undoAddCapture', { side: sideLabel(state.targetCapture) }));
+        const targetSide = state.targetCapture;
+        AnkiApp.undo.push(t('undoAddCapture', { side: sideLabel(targetSide) }));
         const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
 
-        state.captures[state.targetCapture].push({ id, dataUrl, originalDataUrl: null, annotations: [] });
+        state.captures[targetSide].push({ id, dataUrl, originalDataUrl: null, annotations: [] });
         renderCaptures();
 
-        if (state.targetCapture === 'recto') {
+        if (state.quickEditMode && AnkiApp.annotator?.open) {
+            AnkiApp.annotator.open(id, targetSide);
+            return;
+        }
+
+        if (targetSide === 'recto') {
             dom.rectoContainer.classList.remove('hidden');
         } else if (dom.frontInput.value.trim() === '' && !('ontouchstart' in window)) {
             // Évite d'ouvrir le clavier virtuel iPad à chaque capture
@@ -510,7 +662,7 @@
         }
 
         if (AnkiApp.mobile?.isMobileViewport?.() && state.mobilePane === 'pdf') {
-            utils.showMessage(t('captureAddedMsg', { side: sideLabel(state.targetCapture) }));
+            utils.showMessage(t('captureAddedMsg', { side: sideLabel(targetSide) }));
         }
     };
 
@@ -591,6 +743,7 @@
     dom.frontInput.addEventListener('input', saveDraft);
     dom.backInput.addEventListener('input', saveDraft);
     restoreDraft();
+    updateMathEnvState();
 
     window.addEventListener('anki-lang-changed', () => {
         if (!hasCustomShortcutsSaved()) {
@@ -600,6 +753,7 @@
         renderCaptures();
         const activeTarget = state.activeMathTarget || dom.frontInput;
         utils.setMathTarget(activeTarget, sideLabel(activeTarget === dom.backInput ? 'verso' : 'recto'));
+        updateMathEnvState();
     });
 
     AnkiApp.editor = {
@@ -610,6 +764,7 @@
         insertPrefix,
         renderCaptures,
         addCaptureDataUrl,
+        updateMathEnvState,
         saveDraft,
         clearDraft
     };

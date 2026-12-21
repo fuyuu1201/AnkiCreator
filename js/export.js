@@ -12,8 +12,6 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     font-size: 20px;
     text-align: center;
-    color: #111111;
-    background-color: #ffffff;
     line-height: 1.5;
 }
 img {
@@ -32,9 +30,12 @@ img {
 
     // --- Utilitaires binaires & SHA-1 ---
     const stripHtml = (html) => {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = html;
-        return (tmp.textContent || tmp.innerText || '').trim();
+        const raw = String(html || '');
+        if (typeof Document !== 'undefined' && typeof Document.parseHTML === 'function') {
+            return (Document.parseHTML(raw).body?.textContent || '').trim();
+        }
+        const doc = new DOMParser().parseFromString(raw, 'text/html');
+        return (doc.body?.textContent || '').trim();
     };
 
     const base64ToUint8Array = (b64) => {

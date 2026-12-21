@@ -1,10 +1,55 @@
 body {
-    font-family: 'Pixelify Sans', 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     margin: 0;
     overflow: hidden;
-    letter-spacing: 0.015em;
+    letter-spacing: normal;
     transition: background-color 0.25s ease, color 0.25s ease;
     overscroll-behavior: none;
+}
+
+/* Typographie pixel réservée aux titres & en-têtes dans les thèmes pixel (lisibilité optimale sur les contrôles) */
+html[data-theme="forest"] #app-title,
+html[data-theme="space"] #app-title,
+html[data-theme="pastel"] #app-title {
+    font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+}
+
+html[data-theme="forest"] #btn-toggle-config [data-i18n="configHeading"],
+html[data-theme="space"] #btn-toggle-config [data-i18n="configHeading"],
+html[data-theme="pastel"] #btn-toggle-config [data-i18n="configHeading"],
+html[data-theme="forest"] #btn-toggle-math [data-i18n="mathKbHeading"],
+html[data-theme="space"] #btn-toggle-math [data-i18n="mathKbHeading"],
+html[data-theme="pastel"] #btn-toggle-math [data-i18n="mathKbHeading"],
+html[data-theme="forest"] #left-panel-scroll label[data-i18n="frontLabel"],
+html[data-theme="space"] #left-panel-scroll label[data-i18n="frontLabel"],
+html[data-theme="pastel"] #left-panel-scroll label[data-i18n="frontLabel"],
+html[data-theme="forest"] #left-panel-scroll label[data-i18n="backLabel"],
+html[data-theme="space"] #left-panel-scroll label[data-i18n="backLabel"],
+html[data-theme="pastel"] #left-panel-scroll label[data-i18n="backLabel"] {
+    font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.02em;
+}
+
+html[data-theme="forest"] dialog h2,
+html[data-theme="space"] dialog h2,
+html[data-theme="pastel"] dialog h2,
+html[data-theme="forest"] #tutorial-modal h2,
+html[data-theme="space"] #tutorial-modal h2,
+html[data-theme="pastel"] #tutorial-modal h2,
+html[data-theme="forest"] #export-modal h2,
+html[data-theme="space"] #export-modal h2,
+html[data-theme="pastel"] #export-modal h2,
+html[data-theme="forest"] #apkg-paths-modal h2,
+html[data-theme="space"] #apkg-paths-modal h2,
+html[data-theme="pastel"] #apkg-paths-modal h2,
+html[data-theme="forest"] #annotate-modal h3,
+html[data-theme="space"] #annotate-modal h3,
+html[data-theme="pastel"] #annotate-modal h3 {
+    font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+    letter-spacing: 0.02em;
 }
 
 input[type="text"],
@@ -144,13 +189,12 @@ label,
     display: flex;
     flex-direction: column;
     gap: 10px;
-    min-height: 75px;
+    min-height: 64px;
     max-height: 240px;
 }
 
-/* Symétrie visuelle : affiche la zone de dépôt Recto dès qu'elle est ciblée et surligne la cible active */
-#left-panel:has(#btn-target-recto.active) #recto-container.hidden {
-    display: flex !important;
+.img-container.hidden {
+    display: none !important;
 }
 
 #recto-container:empty {
@@ -175,6 +219,119 @@ html[lang="en"] #recto-container:empty::before {
 #left-panel:has(#btn-target-recto.active) #recto-container,
 #left-panel:has(#btn-target-verso.active) #verso-container {
     border-color: color-mix(in srgb, var(--c-secondary, var(--accent, #93be76)) 65%, transparent) !important;
+}
+
+/* Guidage visuel de l'environnement LaTeX dans le Clavier Math */
+#math-env-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--c-border-soft, var(--c-border));
+}
+
+#math-env-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    border: 1px solid var(--c-border);
+    background-color: var(--c-panel);
+    color: var(--c-muted);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, filter 0.16s ease;
+    white-space: nowrap;
+}
+
+#math-env-status:hover {
+    filter: brightness(1.08);
+}
+
+#math-env-status-q {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+    border-radius: 9999px;
+    font-size: 0.58rem;
+    font-weight: 700;
+    line-height: 1;
+    border: 1px solid currentColor;
+    opacity: 0.85;
+}
+
+#math-env-status.is-inside #math-env-status-q {
+    display: none;
+}
+
+#math-env-status.is-outside {
+    border-color: color-mix(in srgb, var(--c-secondary) 55%, var(--c-border));
+    background-color: color-mix(in srgb, var(--c-secondary) 12%, var(--c-well));
+    color: var(--c-secondary);
+}
+
+#math-env-status.is-inside {
+    border-color: color-mix(in srgb, var(--c-primary) 60%, var(--c-border));
+    background-color: color-mix(in srgb, var(--c-primary) 16%, var(--c-well));
+    color: var(--c-primary);
+}
+
+#math-env-tip {
+    font-size: 0.68rem;
+    line-height: 1.4;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid color-mix(in srgb, var(--c-secondary) 45%, var(--c-border));
+    background-color: color-mix(in srgb, var(--c-secondary) 9%, var(--c-panel));
+    color: var(--c-text);
+}
+
+.math-vec-glyph {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin-top: -2px;
+}
+
+.math-vec-arrow {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.56rem;
+    line-height: 0.65;
+    margin-bottom: -1px;
+}
+
+.math-vec-letter {
+    font-style: italic;
+    line-height: 0.95;
+}
+
+.math-delim-btn.is-needed {
+    border-color: var(--c-secondary) !important;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-secondary) 45%, transparent), 0 0 8px var(--c-glow);
+}
+
+#math-symbols-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: opacity 0.18s ease;
+}
+
+#math-symbols-section.is-outside-math {
+    opacity: 0.58;
+}
+
+#math-symbols-section.is-outside-math:hover,
+#math-symbols-section.is-outside-math:focus-within {
+    opacity: 0.92;
 }
 
 /* Bouton de suppression toujours accessible sur écran tactile */

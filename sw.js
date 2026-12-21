@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ankicreator-v43-offline-1';
+const CACHE_NAME = 'ankicreator-v46-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
     './manifest.json',
     './favicon.svg',
     './apple-touch-icon.png',
+    './icon-192.png',
     './icon-512.png',
     './css/tailwind-offline.css',
     './css/base.css',
@@ -26,6 +27,10 @@ const CORE_ASSETS = [
 // Mis en cache s'ils existent sur le serveur, sans bloquer l'installation s'ils sont absents
 const OPTIONAL_ASSETS = [
     './js/perf-monitor.js',
+    './lib/pdf.min.js',
+    './lib/pdf.worker.min.js',
+    './lib/tex-mml-svg.js',
+    './lib/fzstd.min.js',
     './lib/jszip.min.js',
     './lib/sql-wasm.js',
     './lib/sql-wasm-data.js',

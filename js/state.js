@@ -68,6 +68,7 @@ AnkiApp.state = {
     baseLayerHeight: 0,
     captures: { recto: [], verso: [] },
     targetCapture: 'verso',
+    quickEditMode: safeGetItem('anki_creator_quick_edit', '0') === '1',
     activeMathTarget: null,
     ankiDecks: [],
     filteredDecks: [],
@@ -106,6 +107,7 @@ AnkiApp.dom = {
     versoPlaceholder: document.getElementById('verso-placeholder'),
     btnTargetRecto: document.getElementById('btn-target-recto'),
     btnTargetVerso: document.getElementById('btn-target-verso'),
+    btnQuickEdit: document.getElementById('btn-quick-edit'),
     btnUndo: document.getElementById('btn-undo'),
     frontInput: document.getElementById('card-front'),
     backInput: document.getElementById('card-back'),
@@ -184,6 +186,7 @@ AnkiApp.utils = {
         AnkiApp.dom.mathTargetBadge.textContent = AnkiApp.i18n
             ? AnkiApp.i18n.t('mathTargetPrefix', { side: displaySide })
             : `Cible : ${displaySide}`;
+        AnkiApp.editor?.updateMathEnvState?.();
     },
 
     updateMathPreview(side = 'recto') {

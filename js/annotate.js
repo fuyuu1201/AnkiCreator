@@ -170,9 +170,15 @@
     const updateHistoryButtons = () => {
         btnUndo.disabled = modalUndoStack.length === 0;
         btnClear.disabled = ops.length === 0;
+        const hasMask = ops.some(op => op.type === 'mask');
         if (btnSaveSplit) {
-            const hasMask = ops.some(op => op.type === 'mask');
             btnSaveSplit.classList.toggle('hidden', !hasMask);
+        }
+        if (btnSave) {
+            btnSave.classList.toggle('bg-theme-accent', !hasMask);
+            btnSave.classList.toggle('text-black', !hasMask);
+            btnSave.classList.toggle('shadow', !hasMask);
+            btnSave.classList.toggle('prefix-btn', hasMask);
         }
     };
 
@@ -1349,7 +1355,11 @@
         } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
-            saveAndClose();
+            if (ops.some(op => op.type === 'mask')) {
+                saveSplitAndClose();
+            } else {
+                saveAndClose();
+            }
         }
     }, true);
 

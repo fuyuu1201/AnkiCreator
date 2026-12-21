@@ -293,6 +293,13 @@ textarea::placeholder {
     font-weight: 700;
 }
 
+#btn-quick-edit.active {
+    background-color: color-mix(in srgb, var(--c-secondary) 18%, var(--c-well)) !important;
+    color: var(--c-secondary) !important;
+    border-color: var(--c-secondary) !important;
+    box-shadow: 0 0 8px var(--c-glow);
+}
+
 .field-kbd-btn {
     background-color: var(--c-well);
     border: 1px solid var(--c-border);
@@ -315,6 +322,8 @@ textarea::placeholder {
 #btn-submit,
 #btn-download-apkg,
 #btn-shortcuts-save,
+#btn-ann-save.bg-theme-accent,
+#btn-ann-save-split.bg-theme-accent,
 #btn-mode-direct.bg-theme-accent,
 #btn-mode-apkg.bg-theme-accent,
 #btn-lang-fr.bg-theme-accent,
@@ -323,11 +332,16 @@ textarea::placeholder {
     color: var(--c-accent-fg) !important;
 }
 
+#btn-ann-save-split.bg-theme-accent {
+    box-shadow: 0 0 14px var(--c-glow), 0 2px 8px var(--c-shadow);
+}
+
 #btn-submit:hover,
 #btn-download-apkg:hover,
-#btn-shortcuts-save:hover {
+#btn-shortcuts-save:hover,
+#btn-ann-save-split.bg-theme-accent:hover {
     filter: brightness(1.06);
-    box-shadow: 0 0 14px var(--c-glow);
+    box-shadow: 0 0 16px var(--c-glow);
 }
 
 #btn-theme-toggle,
@@ -893,7 +907,8 @@ html[data-theme="minimal"] #btn-download-apkg,
 html[data-theme="minimal"] #btn-shortcuts-save,
 html[data-theme="minimal"] #btn-apkg-paths-merge,
 html[data-theme="minimal"] #btn-apkg-paths-download-all,
-html[data-theme="minimal"] #btn-ann-save,
+html[data-theme="minimal"] #btn-ann-save.bg-theme-accent,
+html[data-theme="minimal"] #btn-ann-save-split.bg-theme-accent,
 html[data-theme="minimal"] #btn-mode-direct.bg-theme-accent,
 html[data-theme="minimal"] #btn-mode-apkg.bg-theme-accent,
 html[data-theme="minimal"] #btn-lang-fr.bg-theme-accent,
@@ -991,6 +1006,13 @@ html[data-theme="minimal"] .toggle-btn.active {
     box-shadow: 0 1px 3px var(--c-shadow);
 }
 
+html[data-theme="minimal"] #btn-quick-edit.active {
+    background-color: var(--m-surface-active) !important;
+    color: var(--c-text) !important;
+    border-color: var(--c-primary) !important;
+    box-shadow: 0 0 0 1px var(--m-ring);
+}
+
 html[data-theme="minimal"] .field-kbd-btn:hover,
 html[data-theme="minimal"] .field-kbd-btn.active {
     background-color: var(--c-primary);
@@ -1081,7 +1103,8 @@ html[data-theme="minimal"][data-minimal-mode="light"] #btn-shortcuts-save,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-shortcuts-save *,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-apkg-paths-merge,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-apkg-paths-download-all,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save,
+html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save.bg-theme-accent,
+html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save-split.bg-theme-accent,
 html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent,
 html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent *,
 html[data-theme="minimal"][data-minimal-mode="light"] .toggle-btn.active {
@@ -1252,12 +1275,12 @@ html[data-theme="pastel"] {
     --pastel-shadow: rgba(186, 114, 146, 0.16);
 }
 
-/* --- Police pixel lisible & atmosphère générale --- */
+/* --- Police lisible & atmosphère générale (titres en pixel via base.css) --- */
 html[data-theme="pastel"] body {
-    font-family: 'Pixelify Sans', 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     background-color: #fff6f9 !important;
     color: #4a2a3a !important;
-    letter-spacing: 0.01em;
+    letter-spacing: normal;
 }
 
 /* --- En-tête : ruban pastel --- */
@@ -1417,6 +1440,13 @@ html[data-theme="pastel"] .toggle-btn.active {
     box-shadow: 0 2px 0 #c9467c !important;
 }
 
+html[data-theme="pastel"] #btn-quick-edit.active {
+    background: #eef8e8 !important;
+    border-color: #79bf63 !important;
+    color: #2f6c25 !important;
+    box-shadow: 0 1px 0 #b7dea8 !important;
+}
+
 html[data-theme="pastel"] .math-delim-btn {
     background-color: #eef7e9 !important;
     border-color: #b7dea8 !important;
@@ -1441,13 +1471,37 @@ html[data-theme="pastel"] #math-target-badge {
     color: #3d7b31 !important;
 }
 
+html[data-theme="pastel"] #math-env-status.is-outside {
+    background-color: #fff2f7 !important;
+    border-color: #e56a9d !important;
+    color: #c9467c !important;
+}
+
+html[data-theme="pastel"] #math-env-status.is-inside {
+    background-color: #eef8e8 !important;
+    border-color: #97cf84 !important;
+    color: #2f6c25 !important;
+}
+
+html[data-theme="pastel"] #math-env-tip {
+    background-color: #fff7fa !important;
+    border-color: #e796b8 !important;
+    color: #4a2a3a !important;
+}
+
+html[data-theme="pastel"] .math-delim-btn.is-needed {
+    border-color: #79bf63 !important;
+    box-shadow: 0 0 0 1.5px rgba(121, 191, 99, 0.35), 0 1px 0 #b7dea8 !important;
+}
+
 /* Boutons d'action principaux (Créer la carte / Télécharger / Mode actif) */
 html[data-theme="pastel"] #btn-submit,
 html[data-theme="pastel"] #btn-download-apkg,
 html[data-theme="pastel"] #btn-shortcuts-save,
 html[data-theme="pastel"] #btn-apkg-paths-merge,
 html[data-theme="pastel"] #btn-apkg-paths-download-all,
-html[data-theme="pastel"] #btn-ann-save,
+html[data-theme="pastel"] #btn-ann-save.bg-theme-accent,
+html[data-theme="pastel"] #btn-ann-save-split.bg-theme-accent,
 html[data-theme="pastel"] #btn-mode-direct.bg-theme-accent,
 html[data-theme="pastel"] #btn-mode-apkg.bg-theme-accent,
 html[data-theme="pastel"] #btn-lang-fr.bg-theme-accent,

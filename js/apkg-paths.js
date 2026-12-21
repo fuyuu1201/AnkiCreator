@@ -6,7 +6,7 @@
     const loadedFiles = []; // [{ id, filename, outputName, sourceFile, sourceBuffer, dbEntryName, schemaType, isCompressedDb, totalCards, decks }]
     let feedbackTimer = null;
 
-    const DEFAULT_MODEL_CSS = '.card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n}\n';
+    const DEFAULT_MODEL_CSS = '.card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n}\n';
     const DEFAULT_LATEX_PRE = '\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n';
     const DEFAULT_LATEX_POST = '\\end{document}';
 
