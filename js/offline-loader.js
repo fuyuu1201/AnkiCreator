@@ -139,7 +139,7 @@
             if (typeof window.JSZip !== 'function' || typeof window.initSqlJs !== 'function') {
                 apkgLibsPromise = null;
                 throw new Error(
-                    'Moteur .apkg indisponible hors-ligne : lance installer-hors-ligne.command une fois avec Wi-Fi.'
+                    'Moteur .apkg indisponible hors-ligne : vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.'
                 );
             }
 

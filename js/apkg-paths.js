@@ -111,7 +111,7 @@
         }
         if (typeof window.fzstd?.decompress === 'function') return window.fzstd.decompress;
         throw new Error(
-            'Décompresseur Zstd (lib/fzstd.min.js) manquant pour lire les .apkg Anki récents (.anki21b). Relance « installer-hors-ligne.command » une fois sur Mac avec Wi-Fi, puis recopie le dossier sur iPad.'
+            'Décompresseur Zstd (lib/fzstd.min.js) manquant pour lire les .apkg Anki récents (.anki21b). Vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.'
         );
     };
 

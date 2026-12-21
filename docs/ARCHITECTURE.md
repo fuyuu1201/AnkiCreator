@@ -31,7 +31,6 @@ Every PDF crop and pasted screenshot is compressed client-side in `js/state.js` 
 ├── index.html                    # App shell, modals, & zero-flash theme/language boot
 ├── manifest.json / sw.js         # PWA manifest (any + maskable icons) & offline Service Worker
 ├── favicon.svg / apple-touch-icon.png / icon-192.png / icon-512.png
-├── installer-hors-ligne.command  # Optional macOS script to refresh vendored libs
 ├── css/
 │   ├── tailwind-offline.css      # Self-contained offline utility CSS
 │   ├── base.css                  # Layout, LaTeX guide, dialogs, & mobile shell

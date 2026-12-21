@@ -213,7 +213,7 @@
             pdfOpenError: "Impossible d'ouvrir « {name} »",
             pdfReopenError: "Impossible de rouvrir « {name} »",
             pdfsOpenedMsg: "{count} PDF ouverts en onglets.",
-            pdfOfflineMissingError: "PDF.js indisponible hors-ligne : lance installer-hors-ligne.command une fois avec Wi-Fi.",
+            pdfOfflineMissingError: "PDF.js indisponible hors-ligne : vérifie que le dossier lib/ est bien présent ou reconnecte-toi à Internet.",
             emptyForestTitle: "Forêt enchantée",
             emptyForestSub: "Chargez un PDF pour explorer vos cours",
             emptySpaceTitle: "Système en attente",
@@ -275,7 +275,7 @@
             ],
             helpSec4Title: "4. Hors-ligne & Raccourcis",
             helpSec4Items: [
-                '<strong class="text-white">Activer le 100 % hors-ligne :</strong> Une seule fois sur Mac (avec Wi-Fi), double-cliquez sur <span class="font-mono text-theme-accent">installer-hors-ligne.command</span>. Copiez ensuite le dossier complet sur iPad : tout fonctionne sans Internet.',
+                '<strong class="text-white">100 % hors-ligne inclus :</strong> Toutes les bibliothèques sont déjà intégrées dans <span class="font-mono text-theme-accent">lib/</span>. Ajoutez la web app à l\'écran d\'accueil ou dézippez le dossier complet en local : tout fonctionne sans Internet.',
                 '<strong class="text-white">Raccourcis Recto personnalisables :</strong> Cliquez sur l\'icône crayon au bout de la barre Recto pour modifier, réordonner ou créer vos propres boutons d\'insertion rapide.',
                 '<strong class="text-white">Valider la carte :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>',
                 '<strong class="text-white">Annuler :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>',
@@ -284,7 +284,7 @@
             ],
             offlineFullMath: "Mode 100 % hors-ligne actif (PDF, moteur .apkg et MathJax chargés en local).",
             offlineFullNoMath: "Mode hors-ligne actif (PDF et moteur .apkg prêts en local).",
-            offlineOnlineHtml: 'Mode en ligne : lance une fois <code class="font-mono text-theme-accent">installer-hors-ligne.command</code> sur Mac (puis copie le dossier sur iPad) pour travailler 100 % sans Internet.',
+            offlineOnlineHtml: 'Mode en ligne (repli CDN) : assurez-vous que le dossier <code class="font-mono text-theme-accent">lib/</code> est complet (ou ajoutez la web app à l\'écran d\'accueil) pour travailler 100 % sans Internet.',
 
             // Export modal
             exportTitle: "Exporter les paquets Anki (.apkg)",
@@ -693,7 +693,7 @@
             pdfOpenError: 'Unable to open "{name}"',
             pdfReopenError: 'Unable to reopen "{name}"',
             pdfsOpenedMsg: "{count} PDFs opened in tabs.",
-            pdfOfflineMissingError: "PDF.js is unavailable offline: run installer-hors-ligne.command once while online.",
+            pdfOfflineMissingError: "PDF.js is unavailable offline: make sure the lib/ folder is present or reconnect to the Internet.",
             emptyForestTitle: "Enchanted Forest",
             emptyForestSub: "Load a PDF to start creating flashcards",
             emptySpaceTitle: "System Standby",
@@ -755,7 +755,7 @@
             ],
             helpSec4Title: "4. Offline Mode & Shortcuts",
             helpSec4Items: [
-                '<strong class="text-white">Enable 100% offline mode:</strong> Once on Mac (with Wi-Fi), double-click <span class="font-mono text-theme-accent">installer-hors-ligne.command</span>. Copy the whole folder to iPad and everything works offline.',
+                '<strong class="text-white">100% offline built-in:</strong> All libraries are already bundled in <span class="font-mono text-theme-accent">lib/</span>. Add the web app to your Home Screen or unzip the complete folder locally — everything works without Internet.',
                 '<strong class="text-white">Customizable Front shortcuts:</strong> Click the pencil button at the end of the Front shortcut bar to edit, reorder, or create your own quick-insert buttons.',
                 '<strong class="text-white">Submit card:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>',
                 '<strong class="text-white">Undo:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>',
@@ -764,7 +764,7 @@
             ],
             offlineFullMath: "100% offline mode active (PDF, .apkg engine, and MathJax loaded locally).",
             offlineFullNoMath: "Offline mode active (PDF and .apkg engine ready locally).",
-            offlineOnlineHtml: 'Online mode: run <code class="font-mono text-theme-accent">installer-hors-ligne.command</code> once on Mac (then copy the folder to iPad) to work 100% offline.',
+            offlineOnlineHtml: 'Online mode (CDN fallback): make sure the <code class="font-mono text-theme-accent">lib/</code> folder is complete (or add the web app to your Home Screen) to work 100% offline.',
 
             // Export modal
             exportTitle: "Export Anki Decks (.apkg)",

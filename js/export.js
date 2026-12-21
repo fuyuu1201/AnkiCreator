@@ -1272,7 +1272,7 @@ img {
         await ensureApkgEngine();
         if (!sqlInstancePromise) {
             if (typeof window.initSqlJs !== 'function') {
-                throw new Error('Bibliothèque sql.js non chargée : lance installer-hors-ligne.command une fois avec Internet.');
+                throw new Error('Bibliothèque sql.js non chargée : vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.');
             }
             let initPromise;
             if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {

@@ -23,5 +23,5 @@ ignore ignore/
 temppdf/
 
 # Uncomment below if you prefer not to track vendored offline libraries
-# (installer-hors-ligne.command downloads them and offline-loader.js falls back to CDNs)
+# (offline-loader.js falls back to CDNs)
 # lib/
