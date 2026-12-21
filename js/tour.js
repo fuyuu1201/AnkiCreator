@@ -118,6 +118,7 @@
     const dimLeft = document.getElementById('tour-dim-left');
     const dimRight = document.getElementById('tour-dim-right');
     const ringEl = document.getElementById('tour-ring');
+    const calloutRingsEl = document.getElementById('tour-callout-rings');
     const cropHintEl = document.getElementById('tour-crop-hint');
     const tooltipEl = document.getElementById('tour-tooltip');
     const arrowEl = document.getElementById('tour-arrow');
@@ -159,6 +160,53 @@
     const clearAlsoHighlights = () => {
         prevAlsoHighlightEls.forEach((el) => el.classList.remove('tour-also-highlight'));
         prevAlsoHighlightEls = [];
+        if (calloutRingsEl) calloutRingsEl.innerHTML = '';
+    };
+
+    const renderCalloutRings = (step) => {
+        if (!calloutRingsEl) return;
+        calloutRingsEl.innerHTML = '';
+        if (!Array.isArray(step?.callouts) || step.callouts.length === 0) return;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        step.callouts.forEach((c) => {
+            const target = document.querySelector(c.selector);
+            if (!target) return;
+            const r = target.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) return;
+            const pad = c.pad ?? 4;
+            const left = Math.max(2, Math.round(r.left - pad));
+            const top = Math.max(2, Math.round(r.top - pad));
+            const width = Math.min(vw - left - 2, Math.round(r.width + pad * 2));
+            const height = Math.min(vh - top - 2, Math.round(r.height + pad * 2));
+
+            const ring = document.createElement('div');
+            ring.className = `tour-callout-ring tour-callout-${c.color || 'c1'}`;
+            ring.style.left = `${left}px`;
+            ring.style.top = `${top}px`;
+            ring.style.width = `${width}px`;
+            ring.style.height = `${height}px`;
+
+            if (c.labelKey) {
+                const tag = document.createElement('span');
+                tag.className = 'tour-callout-tag';
+                tag.textContent = t(c.labelKey);
+                const placeAbove = c.tagPos === 'top' || (c.tagPos !== 'bottom' && top + height + 26 > vh);
+                if (placeAbove) tag.style.bottom = `${height + 4}px`;
+                else tag.style.top = `${height + 4}px`;
+
+                if (c.tagAlign === 'left') {
+                    tag.style.right = '0px';
+                } else if (c.tagAlign === 'right') {
+                    tag.style.left = '0px';
+                } else {
+                    tag.style.left = '50%';
+                    tag.style.transform = 'translateX(-50%)';
+                }
+                ring.appendChild(tag);
+            }
+            calloutRingsEl.appendChild(ring);
+        });
     };
 
     const setConfigExpanded = (expand) => {
@@ -358,7 +406,9 @@
             mobilePane: 'card',
             preferredSide: 'right',
             pad: 6,
-            alsoHighlight: ['#btn-target-recto'],
+            callouts: [
+                { selector: '#btn-target-recto', color: 'c1', labelKey: 'spotCalloutFront', tagPos: 'top' }
+            ],
             onEnter: async () => {
                 setConfigExpanded(false);
                 setMathExpanded(false);
@@ -377,6 +427,10 @@
             pad: 6,
             showCropHint: true,
             interactiveCrop: true,
+            callouts: [
+                { selector: '#btn-text-select-mode', color: 'c2', labelKey: 'spotCalloutText', tagPos: 'bottom', tagAlign: 'left' },
+                { selector: '#btn-touch-mode', color: 'c1', labelKey: 'spotCalloutCapture', tagPos: 'bottom', tagAlign: 'right' }
+            ],
             onEnter: async () => {
                 await ensureSamplePdfLoaded();
                 if (AnkiApp.mobile?.isMobileViewport?.()) {
@@ -435,6 +489,10 @@
             mobilePane: 'card',
             preferredSide: 'right',
             pad: 6,
+            callouts: [
+                { selector: '#apkg-path-config-wrapper .apkg-add-level-btn', color: 'c2', pad: 3 },
+                { selector: '#btn-save-fav-config', color: 'c1', pad: 3 }
+            ],
             onEnter: () => {
                 setConfigExpanded(true);
                 document.getElementById('apkg-path-config-wrapper')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
@@ -449,6 +507,10 @@
             preferredSide: 'right',
             pad: 6,
             interactiveQueue: true,
+            callouts: [
+                { selector: '#btn-new-deck-bar', color: 'c1', pad: 3 },
+                { selector: '#btn-undo', color: 'c2', pad: 3 }
+            ],
             onEnter: () => {
                 setConfigExpanded(false);
                 autoCropSampleTheoremIfNeeded();
@@ -488,6 +550,10 @@
                     mobilePane: 'card',
                     preferredSide: 'right',
                     pad: 6,
+                    callouts: [
+                        { selector: '#math-env-bar', color: 'c1', pad: 3 },
+                        { selector: '#math-preview-recto-wrapper', color: 'c2', pad: 3 }
+                    ],
                     onEnter: () => {
                         setConfigExpanded(false);
                         setMathExpanded(true);
@@ -505,6 +571,9 @@
                     mobilePane: 'card',
                     preferredSide: 'right',
                     pad: 6,
+                    callouts: [
+                        { selector: '#recto-prefixes-bar .prefix-customize-btn', color: 'c1', pad: 3 }
+                    ],
                     onEnter: () => {
                         setMathExpanded(false);
                         document.getElementById('recto-prefixes-bar')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
@@ -543,6 +612,9 @@
                     mobilePane: 'pdf',
                     preferredSide: 'left',
                     pad: 6,
+                    callouts: [
+                        { selector: '#btn-text-select-mode', color: 'c2', labelKey: 'spotCalloutText', tagPos: 'bottom' }
+                    ],
                     onEnter: async () => {
                         await ensureSamplePdfLoaded();
                         if (dom.pdfContainer) dom.pdfContainer.scrollTop = 0;
@@ -631,6 +703,9 @@
                     mobilePane: 'card',
                     preferredSide: 'bottom',
                     pad: 6,
+                    callouts: [
+                        { selector: '#btn-mode-direct', color: 'c1', pad: 3 }
+                    ],
                     getRect: () => document.getElementById('mode-switcher')?.getBoundingClientRect(),
                     titleKey: 'topicThemesS2Title',
                     bodyKey: 'topicThemesS2Body'
@@ -720,6 +795,8 @@
             ringEl.style.height = `${hole.height}px`;
             ringEl.classList.toggle('hidden', hole.width === 0 || hole.height === 0);
         }
+
+        renderCalloutRings(step);
 
         if (cropHintEl) {
             const showHint = Boolean(step.showCropHint && hole.width > 120 && hole.height > 80);

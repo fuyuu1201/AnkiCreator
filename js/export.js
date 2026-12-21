@@ -609,7 +609,7 @@ img {
 
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
-        addBtn.className = 'prefix-btn text-[10px] px-1.5 py-0.5 font-semibold';
+        addBtn.className = 'prefix-btn apkg-add-level-btn text-[10px] px-1.5 py-0.5 font-semibold';
         addBtn.title = t('addSubfolderTitle');
         addBtn.textContent = compact ? t('addLevelBtn') : t('addSubfolderBtn');
         addBtn.addEventListener('click', () => {

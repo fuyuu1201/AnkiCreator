@@ -1087,6 +1087,125 @@ dialog#pdf-password-dialog::backdrop {
     box-shadow: 0 0 0 2px var(--c-primary), 0 0 16px var(--c-primary) !important;
 }
 
+/* Couleurs de reperes associes (mot dans la bulle <-> bouton sur la page), adaptees aux 6 themes */
+:root {
+    --tour-c1: #fb923c;
+    --tour-c1-bg: rgba(251, 146, 60, 0.22);
+    --tour-c1-fg: #fed7aa;
+    --tour-c1-tag-fg: #1b0c02;
+    --tour-c2: #38bdf8;
+    --tour-c2-bg: rgba(56, 189, 248, 0.22);
+    --tour-c2-fg: #bae6fd;
+    --tour-c2-tag-fg: #031522;
+}
+
+html[data-theme="minimal"][data-minimal-mode="light"] {
+    --tour-c1: #ea580c;
+    --tour-c1-bg: rgba(234, 88, 12, 0.14);
+    --tour-c1-fg: #9a3412;
+    --tour-c1-tag-fg: #ffffff;
+    --tour-c2: #0284c7;
+    --tour-c2-bg: rgba(2, 132, 199, 0.14);
+    --tour-c2-fg: #075985;
+    --tour-c2-tag-fg: #ffffff;
+}
+
+html[data-theme="scrapbook"] {
+    --tour-c1: #d95d16;
+    --tour-c1-bg: rgba(217, 93, 22, 0.14);
+    --tour-c1-fg: #9a3412;
+    --tour-c1-tag-fg: #ffffff;
+    --tour-c2: #0d9488;
+    --tour-c2-bg: rgba(13, 148, 136, 0.14);
+    --tour-c2-fg: #115e59;
+    --tour-c2-tag-fg: #ffffff;
+}
+
+html[data-theme="pastel"] {
+    --tour-c1: #d97706;
+    --tour-c1-bg: rgba(217, 119, 6, 0.15);
+    --tour-c1-fg: #92400e;
+    --tour-c1-tag-fg: #ffffff;
+    --tour-c2: #0284c7;
+    --tour-c2-bg: rgba(2, 132, 199, 0.14);
+    --tour-c2-fg: #075985;
+    --tour-c2-tag-fg: #ffffff;
+}
+
+.tour-key {
+    display: inline-block;
+    padding: 0 0.32rem;
+    border-radius: 0.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.tour-key-primary {
+    background: color-mix(in srgb, var(--c-primary) 20%, transparent);
+    color: var(--c-primary);
+    border: 1px solid color-mix(in srgb, var(--c-primary) 55%, transparent);
+}
+
+.tour-key-c1 {
+    background: var(--tour-c1-bg);
+    color: var(--tour-c1-fg);
+    border: 1px solid var(--tour-c1);
+}
+
+.tour-key-c2 {
+    background: var(--tour-c2-bg);
+    color: var(--tour-c2-fg);
+    border: 1px solid var(--tour-c2);
+}
+
+.tour-callout-ring {
+    position: fixed;
+    pointer-events: none;
+    z-index: 74;
+    border-radius: 8px;
+    transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+    animation: tourCalloutPulse 1.9s ease-in-out infinite;
+}
+
+.tour-callout-ring.tour-callout-c1 {
+    border: 2.5px solid var(--tour-c1);
+    background: color-mix(in srgb, var(--tour-c1) 20%, transparent);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 18px var(--tour-c1);
+}
+
+.tour-callout-ring.tour-callout-c2 {
+    border: 2.5px solid var(--tour-c2);
+    background: color-mix(in srgb, var(--tour-c2) 20%, transparent);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 18px var(--tour-c2);
+}
+
+.tour-callout-tag {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    padding: 2px 6px;
+    border-radius: 9999px;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+.tour-callout-c1 .tour-callout-tag {
+    background: var(--tour-c1);
+    color: var(--tour-c1-tag-fg);
+}
+
+.tour-callout-c2 .tour-callout-tag {
+    background: var(--tour-c2);
+    color: var(--tour-c2-tag-fg);
+}
+
+@keyframes tourCalloutPulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.18); }
+}
+
 .tour-crop-hint {
     position: fixed;
     pointer-events: none;
