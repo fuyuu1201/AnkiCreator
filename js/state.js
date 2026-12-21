@@ -8,29 +8,35 @@ const safeSetItem = (key, value) => {
     try { localStorage.setItem(key, value); } catch {}
 };
 
+const isInitialEnglish = () => AnkiApp.i18n?.isEnglish?.() ?? (document.documentElement.lang === 'en');
+
+const getDefaultSegments = () => (isInitialEnglish() ? ['Course', 'Maths'] : ['Cours', 'Maths']);
+
 const safeReadSegments = () => {
     try {
-        const parsed = JSON.parse(safeGetItem('anki_export_path_segments', '["Cours","Maths"]'));
-        return Array.isArray(parsed) && parsed.length > 0 ? parsed.map(String) : ['Cours', 'Maths'];
+        const raw = safeGetItem('anki_export_path_segments', null);
+        if (raw === null) return getDefaultSegments();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed.map(String) : getDefaultSegments();
     } catch {
-        return ['Cours', 'Maths'];
+        return getDefaultSegments();
     }
 };
 
-const DEFAULT_PATH_FAVORITES = [
-    'Cours::Maths',
-    'Cours::Sciences',
-    'Cours::Langues'
-];
+const getDefaultPathFavorites = () => (
+    isInitialEnglish()
+        ? ['Course::Maths', 'Course::Sciences', 'Course::Languages']
+        : ['Cours::Maths', 'Cours::Sciences', 'Cours::Langues']
+);
 
 const safeReadFavorites = () => {
     try {
         const raw = safeGetItem('anki_path_favorites_v1', null);
-        if (raw === null) return [...DEFAULT_PATH_FAVORITES];
+        if (raw === null) return getDefaultPathFavorites();
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [...DEFAULT_PATH_FAVORITES];
+        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : getDefaultPathFavorites();
     } catch {
-        return [...DEFAULT_PATH_FAVORITES];
+        return getDefaultPathFavorites();
     }
 };
 

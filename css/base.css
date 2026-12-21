@@ -12,8 +12,8 @@ html[data-theme="forest"] #app-title,
 html[data-theme="space"] #app-title,
 html[data-theme="pastel"] #app-title {
     font-family: 'Silkscreen', 'Pixelify Sans', monospace;
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
+    font-size: 0.66rem;
+    letter-spacing: 0.01em;
 }
 
 html[data-theme="forest"] #btn-toggle-config [data-i18n="configHeading"],

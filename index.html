@@ -11,7 +11,16 @@
     <script>
         (function () {
             try {
-                var savedLang = localStorage.getItem('anki_creator_lang') === 'en' ? 'en' : 'fr';
+                var rawLang = localStorage.getItem('anki_creator_lang');
+                var savedLang;
+                if (rawLang === 'en' || rawLang === 'fr') {
+                    savedLang = rawLang;
+                } else {
+                    var navLangs = Array.isArray(navigator.languages) && navigator.languages.length
+                        ? navigator.languages
+                        : [navigator.language || 'en'];
+                    savedLang = navLangs.some(function (l) { return /^fr\b/i.test(String(l || '')); }) ? 'fr' : 'en';
+                }
                 document.documentElement.lang = savedLang;
                 var saved = localStorage.getItem('anki_creator_theme') || 'forest';
                 var minimalMode = localStorage.getItem('anki_creator_minimal_mode') === 'light' ? 'light' : 'dark';
@@ -172,6 +181,7 @@
                     <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
                     <span class="chemins-label" data-i18n="pathsBtnLabel">Chemins</span>
                 </button>
+                <button type="button" id="btn-lang-quick" class="h-6 px-1.5 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-[10px] font-bold text-gray-300 hover:text-theme-accent transition-colors shrink-0" title="Changer la langue (FR / EN)" data-i18n-title="langQuickTitle" aria-label="Changer la langue (FR / EN)" data-i18n-aria="langQuickAria">FR</button>
                 <button type="button" id="btn-help" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-xs font-bold hover:text-theme-accent transition-colors shrink-0" title="Guide d'utilisation, hors-ligne et raccourcis" data-i18n-title="helpBtnTitle">?</button>
             </div>
         </div>

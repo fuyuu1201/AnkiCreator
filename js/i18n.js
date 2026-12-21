@@ -3,12 +3,30 @@
 
     const LANG_STORAGE_KEY = 'anki_creator_lang';
 
+    const detectBrowserLang = () => {
+        try {
+            const urlLang = new URLSearchParams(window.location.search).get('lang');
+            if (urlLang === 'en' || urlLang === 'fr') return urlLang;
+        } catch {}
+        try {
+            const navLangs = Array.isArray(navigator.languages) && navigator.languages.length
+                ? navigator.languages
+                : [navigator.language || 'en'];
+            return navLangs.some((l) => /^fr\b/i.test(String(l || ''))) ? 'fr' : 'en';
+        } catch {}
+        return 'en';
+    };
+
     const readSavedLang = () => {
+        try {
+            const urlLang = new URLSearchParams(window.location.search).get('lang');
+            if (urlLang === 'en' || urlLang === 'fr') return urlLang;
+        } catch {}
         try {
             const v = localStorage.getItem(LANG_STORAGE_KEY);
             if (v === 'en' || v === 'fr') return v;
         } catch {}
-        return 'fr';
+        return detectBrowserLang();
     };
 
     let currentLang = readSavedLang();
@@ -26,6 +44,8 @@
             themeToggleTitle: "Changer de thème",
             pathsBtnLabel: "Chemins",
             pathsBtnTitle: "Importer des fichiers .apkg pour modifier leurs chemins ou les fusionner",
+            langQuickTitle: "Passer en anglais (EN)",
+            langQuickAria: "Changer la langue en anglais",
             helpBtnTitle: "Guide d'utilisation, hors-ligne et raccourcis",
 
             // Configuration
@@ -489,6 +509,8 @@
             themeToggleTitle: "Switch theme",
             pathsBtnLabel: "Paths",
             pathsBtnTitle: "Import .apkg files to edit their deck paths or merge them",
+            langQuickTitle: "Switch to French (FR)",
+            langQuickAria: "Switch language to French",
             helpBtnTitle: "User guide, offline mode, language and shortcuts",
 
             // Configuration
@@ -971,6 +993,10 @@
             btnEn.classList.toggle('text-gray-400', !isEn);
             btnEn.setAttribute('aria-pressed', isEn ? 'true' : 'false');
         }
+        const btnQuick = document.getElementById('btn-lang-quick');
+        if (btnQuick) {
+            btnQuick.textContent = isEn ? 'EN' : 'FR';
+        }
     };
 
     const renderHelpLists = () => {
@@ -1038,6 +1064,16 @@
         document.documentElement.lang = currentLang;
         document.getElementById('btn-lang-fr')?.addEventListener('click', () => setLang('fr'));
         document.getElementById('btn-lang-en')?.addEventListener('click', () => setLang('en'));
+        document.getElementById('btn-lang-quick')?.addEventListener('click', () => {
+            setLang(currentLang === 'en' ? 'fr' : 'en');
+        });
+        const modelInput = document.getElementById('model-name');
+        if (modelInput && !localStorage.getItem('anki_last_model')) {
+            const nextDefault = t('defaultModelName');
+            modelInput.value = nextDefault;
+            const lbl = document.getElementById('model-summary-label');
+            if (lbl) lbl.textContent = nextDefault;
+        }
         applyDomTranslations();
     };
 
