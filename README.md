@@ -26,7 +26,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/hero-live.png" alt="AnkiCreator Space theme workspace with a loaded analysis PDF, live MathJax preview on Front, cropped Taylor theorem on Back, and 3 queued cards across 2 decks" width="100%" />
+  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Space theme: cropping Bolzano-Weierstrass theorem from a PDF, auto-opening the occlusion editor with Quick edit, masking the statement, clicking Masked Front + Revealed Back, and adding the card to the batch" width="100%" />
 </p>
 
 ---
@@ -36,10 +36,6 @@
 1. **Open your PDFs** — Drop one or several course PDFs (printed textbooks, lecture slides, or scanned handwritten notebooks) into tabs.
 2. **Drag to crop** — Draw a box over any theorem, diagram, or passage (or paste a screenshot with `⌘/Ctrl + V`). Add a quick LaTeX prompt or red `?` occlusion masks if you want.
 3. **Send to Anki** — Push cards straight into **Anki Desktop** via AnkiConnect, or queue them across multiple decks and export a **Super `.apkg`** (a single `.apkg` file holding multiple nested decks, so one import files every card into the right sub-deck automatically).
-
-<p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Demo of Quick edit mode: cropping Bolzano-Weierstrass theorem from a PDF, auto-opening the occlusion editor, masking the statement, clicking Masked Front + Revealed Back, and adding the card to the batch" width="95%" />
-</p>
 
 ---
 
