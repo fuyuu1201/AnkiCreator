@@ -1196,6 +1196,69 @@ dialog#pdf-password-dialog::backdrop {
     display: none !important;
 }
 
+.tour-hub {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(94vw, 35rem);
+    max-width: 35rem;
+    max-height: 88vh;
+    pointer-events: auto;
+    z-index: 76;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--c-primary);
+}
+
+.tour-hub:not(.hidden) {
+    display: flex;
+}
+
+.tour-topic-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.625rem;
+    background: var(--c-well);
+    border: 1px solid var(--c-border);
+    color: var(--c-text);
+    cursor: pointer;
+    transition: border-color 0.16s ease, transform 0.14s ease, background-color 0.16s ease;
+}
+
+.tour-topic-card:hover {
+    border-color: var(--c-primary);
+    transform: translateY(-1px);
+}
+
+.tour-topic-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--c-panel);
+    border: 1px solid var(--c-border);
+    color: var(--c-primary);
+    font-weight: 800;
+    font-size: 0.875rem;
+}
+
+.tour-topic-done {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: 9999px;
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .tour-dim-pane,
     .tour-ring,

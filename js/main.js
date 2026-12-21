@@ -724,16 +724,17 @@
     syncAppModeUi();
     syncStatusPopoverContent();
 
-    const forceTourParam = (() => {
-        try { return new URLSearchParams(window.location.search).get('tour') === '1'; } catch { return false; }
+    const tourParam = (() => {
+        try { return new URLSearchParams(window.location.search).get('tour') || ''; } catch { return ''; }
     })();
-    if (AnkiApp.tour && (forceTourParam || (!AnkiApp.tour.isReturningVisitor() && state.appMode === 'apkg'))) {
+    if (AnkiApp.tour && (tourParam === '1' || tourParam === 'topics' || (!AnkiApp.tour.isReturningVisitor() && state.appMode === 'apkg'))) {
         setTimeout(() => {
-            if (!forceTourParam && state.exportQueue.length > 0) {
+            if (!tourParam && state.exportQueue.length > 0) {
                 AnkiApp.tour.markSeen();
                 return;
             }
-            AnkiApp.tour.start(0);
+            if (tourParam === 'topics') AnkiApp.tour.openTopics();
+            else AnkiApp.tour.start(0);
         }, 450);
     }
 

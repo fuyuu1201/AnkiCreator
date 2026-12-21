@@ -5,8 +5,12 @@
     const TOUR_STORAGE_KEY = 'anki_creator_tour_seen_v1';
 
     let active = false;
-    let pausedForAnnotator = false;
+    let viewMode = 'part1'; // 'part1' | 'hub' | 'topic'
+    let activeTopicId = null;
+    let visitedTopics = new Set();
+    let pausedForModalId = null;
     let currentStepIdx = 0;
+
     let demoTabId = null;
     let demoCardIds = [];
     let demoAddedFrontText = false;
@@ -14,7 +18,11 @@
     let prevAlsoHighlightEls = [];
     let positionRaf = 0;
     let captureWatchInterval = 0;
+
     let savedConfigWasCollapsed = null;
+    let savedMathWasCollapsed = null;
+    let savedTextModeWasOn = null;
+    let savedTouchMode = null;
     let prevCaptureCount = 0;
     let prevQueueCount = 0;
 
@@ -37,30 +45,25 @@
             : 'Tip: on digital PDFs, toggle Text at the top to highlight and send text in 1 click.';
 
         const ops = [
-            // Fond blanc propre
             '1 1 1 rg 0 0 612 792 re f',
-            // Bandeau d'en-tete
             '0.12 0.16 0.22 rg 42 708 528 52 re f',
             `BT /F2 17 Tf 0.96 0.98 1 rg 60 735 Td (${esc(title)}) Tj ET`,
             `BT /F1 10.5 Tf 0.75 0.84 0.92 rg 60 718 Td (${esc(subtitle)}) Tj ET`,
 
-            // Encadre 1 : Theoreme principal (zone ideale a capturer)
+            // Encadre 1 : Theoreme de Pythagore
             '0.99 0.95 0.95 rg 42 448 528 232 re f',
             '0.82 0.28 0.28 RG 2 w 42 448 528 232 re S',
             '0.82 0.28 0.28 rg 42 648 528 32 re f',
             `BT /F2 14 Tf 1 1 1 rg 58 659 Td (${esc(thmTitle)}) Tj ET`,
             `BT /F1 12.5 Tf 0.12 0.14 0.18 rg 58 618 Td (${esc(thmLine1)}) Tj ET`,
-            // Formule mise en valeur
             '1 1 1 rg 58 548 250 52 re f',
             '0.85 0.72 0.72 RG 1 w 58 548 250 52 re S',
             `BT /F2 22 Tf 0.1 0.12 0.16 rg 92 567 Td (${esc(thmFormula)}) Tj ET`,
-            // Triangle rectangle vectoriel a droite
             '0.16 0.38 0.68 RG 2.2 w 365 510 m 520 510 l 365 612 l h S',
             '0.16 0.38 0.68 RG 1.2 w 365 524 m 379 524 l 379 510 l S',
             'BT /F2 13 Tf 0.16 0.38 0.68 rg 349 558 Td (a) Tj ET',
             'BT /F2 13 Tf 0.16 0.38 0.68 rg 438 494 Td (b) Tj ET',
             'BT /F2 13 Tf 0.82 0.28 0.28 rg 450 568 Td (c) Tj ET',
-            // Bandeau d'invitation au crop
             '0.94 0.98 0.92 rg 58 464 496 28 re f',
             '0.35 0.62 0.32 RG 1 w [4 3] 0 d 58 464 496 28 re S [] 0 d',
             `BT /F2 11 Tf 0.18 0.45 0.16 rg 118 474 Td (${esc(thmHint)}) Tj ET`,
@@ -107,7 +110,7 @@
         return new File([bytes], filename, { type: 'application/pdf', lastModified: Date.now() });
     };
 
-    // --- DOM du tour interactif ---
+    // --- DOM ---
     const overlay = document.getElementById('tour-overlay');
     const dimTop = document.getElementById('tour-dim-top');
     const dimBottom = document.getElementById('tour-dim-bottom');
@@ -117,6 +120,7 @@
     const cropHintEl = document.getElementById('tour-crop-hint');
     const tooltipEl = document.getElementById('tour-tooltip');
     const arrowEl = document.getElementById('tour-arrow');
+    const badgeEl = document.getElementById('tour-badge');
     const stepCounterEl = document.getElementById('tour-step-counter');
     const titleEl = document.getElementById('tour-title');
     const bodyEl = document.getElementById('tour-body');
@@ -126,6 +130,14 @@
     const btnNext = document.getElementById('btn-tour-next');
     const btnSkip = document.getElementById('btn-tour-skip');
     const btnLang = document.getElementById('btn-tour-lang');
+
+    // DOM Partie 2 Hub
+    const hubEl = document.getElementById('tour-hub');
+    const hubListEl = document.getElementById('tour-hub-list');
+    const btnHubLang = document.getElementById('btn-tour-hub-lang');
+    const btnHubClose = document.getElementById('btn-tour-hub-close');
+    const btnHubBack = document.getElementById('btn-tour-hub-back');
+    const btnHubFinish = document.getElementById('btn-tour-hub-finish');
 
     const markTourSeen = () => {
         try { localStorage.setItem(TOUR_STORAGE_KEY, '1'); } catch {}
@@ -158,6 +170,24 @@
         if (chevron) chevron.classList.toggle('rotate-180', expand);
     };
 
+    const setMathExpanded = (expand) => {
+        const content = document.getElementById('math-content');
+        const chevron = document.getElementById('math-chevron');
+        if (!content) return;
+        const currentlyCollapsed = content.classList.contains('hidden');
+        if (savedMathWasCollapsed === null) savedMathWasCollapsed = currentlyCollapsed;
+        content.classList.toggle('hidden', !expand);
+        content.classList.toggle('flex', expand);
+        if (chevron) chevron.classList.toggle('rotate-180', expand);
+    };
+
+    const setTextModeDemo = (enable) => {
+        if (savedTextModeWasOn === null) savedTextModeWasOn = Boolean(state.pdfTextMode);
+        if (Boolean(state.pdfTextMode) !== Boolean(enable)) {
+            document.getElementById('btn-text-select-mode')?.click();
+        }
+    };
+
     const ensureSamplePdfLoaded = async () => {
         if (demoTabId && state.pdfTabs.some((tab) => tab.id === demoTabId)) {
             if (state.activePdfTabId !== demoTabId) {
@@ -165,7 +195,6 @@
             }
             return;
         }
-        // Si l'utilisateur a deja son propre PDF ouvert et qu'il lance manuellement le tutoriel, on ouvre quand meme le PDF d'exemple dans un onglet dedie
         const file = createSampleLessonPdfFile(i18n?.getLang?.() || 'en');
         const beforeIds = new Set(state.pdfTabs.map((tab) => tab.id));
         await AnkiApp.pdf?.openPdfFiles?.([file]);
@@ -174,7 +203,6 @@
             demoTabId = newTab.id;
             newTab.isTourDemo = true;
         }
-        // Laisse PDF.js finir le premier rendu du canvas
         await new Promise((r) => setTimeout(r, 220));
     };
 
@@ -183,20 +211,12 @@
         const containerRect = dom.pdfContainer?.getBoundingClientRect();
         if (!pageSlot || !containerRect) return containerRect;
         const pRect = pageSlot.getBoundingClientRect();
-        // L'encadre du Theoreme de Pythagore occupe x: 6%..94%, y: 14%..44% de la page
         const left = Math.max(containerRect.left + 8, pRect.left + pRect.width * 0.055);
         const top = Math.max(containerRect.top + 8, pRect.top + pRect.height * 0.13);
         const right = Math.min(containerRect.right - 8, pRect.left + pRect.width * 0.945);
         const bottom = Math.min(containerRect.bottom - 8, pRect.top + pRect.height * 0.445);
         if (right - left < 80 || bottom - top < 60) return pRect;
-        return {
-            left,
-            top,
-            right,
-            bottom,
-            width: right - left,
-            height: bottom - top
-        };
+        return { left, top, right, bottom, width: right - left, height: bottom - top };
     };
 
     const autoCropSampleTheoremIfNeeded = () => {
@@ -219,7 +239,6 @@
             crop.width = 0;
             crop.height = 0;
         } else {
-            // Repli vectoriel si le canvas PDF n'est pas encore peint
             const c = document.createElement('canvas');
             c.width = 560;
             c.height = 200;
@@ -242,20 +261,19 @@
             c.height = 0;
         }
         if (dataUrl) {
-            const capObj = {
+            state.captures.verso.push({
                 id: `tour_cap_${Date.now()}`,
                 dataUrl,
                 originalDataUrl: dataUrl,
                 annotations: []
-            };
-            state.captures.verso.push(capObj);
+            });
             AnkiApp.editor?.renderCaptures?.();
         }
     };
 
-    const ensureDemoFrontText = () => {
-        if (!dom.frontInput.value.trim()) {
-            dom.frontInput.value = i18n?.isEnglish?.() ? 'Pythagorean Theorem?' : 'Théorème de Pythagore ?';
+    const setDemoFrontText = (text) => {
+        if (!dom.frontInput.value.trim() || demoAddedFrontText) {
+            dom.frontInput.value = text;
             utils.updateMathPreview('recto');
             demoAddedFrontText = true;
         }
@@ -265,7 +283,7 @@
         if (state.exportQueue.length > prevQueueCount && demoCardIds.length > 0) return;
         if (state.exportQueue.length === 0) {
             autoCropSampleTheoremIfNeeded();
-            ensureDemoFrontText();
+            setDemoFrontText(i18n?.isEnglish?.() ? 'Pythagorean Theorem?' : 'Théorème de Pythagore ?');
             const beforeIds = new Set(state.exportQueue.map((c) => c.id));
             await AnkiApp.exporter?.addCurrentCard?.();
             state.exportQueue.forEach((c) => {
@@ -289,8 +307,8 @@
         return { left, top, right, bottom, width: right - left, height: bottom - top };
     };
 
-    // --- Définition des 8 étapes interactives (mode .apkg) ---
-    const STEPS = [
+    // --- PARTIE 1 : Les 8 étapes essentielles (.apkg) ---
+    const PART1_STEPS = [
         {
             id: 'add-pdf',
             mobilePane: 'pdf',
@@ -309,12 +327,10 @@
             alsoHighlight: ['#btn-target-recto'],
             onEnter: async () => {
                 setConfigExpanded(false);
+                setMathExpanded(false);
                 await ensureSamplePdfLoaded();
-                if (AnkiApp.mobile?.isMobileViewport?.()) {
-                    AnkiApp.mobile.setMobilePane('card');
-                }
-                const el = document.getElementById('btn-target-verso');
-                el?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+                if (AnkiApp.mobile?.isMobileViewport?.()) AnkiApp.mobile.setMobilePane('card');
+                document.getElementById('btn-target-verso')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
             },
             getRect: () => document.getElementById('btn-target-verso')?.getBoundingClientRect(),
             titleKey: 'spot2Title',
@@ -335,8 +351,7 @@
                 }
                 if (dom.pdfContainer) dom.pdfContainer.scrollTop = 0;
                 prevCaptureCount = state.captures.recto.length + state.captures.verso.length;
-                // S'assure que le mode texte n'est pas actif pour que l'utilisateur puisse dessiner directement
-                if (state.pdfTextMode) document.getElementById('btn-pdf-text-mode')?.click();
+                if (state.pdfTextMode) setTextModeDemo(false);
             },
             getRect: () => getSampleTheoremRect(),
             titleKey: 'spot3Title',
@@ -349,11 +364,8 @@
             pad: 6,
             onEnter: async () => {
                 autoCropSampleTheoremIfNeeded();
-                if (AnkiApp.mobile?.isMobileViewport?.()) {
-                    AnkiApp.mobile.setMobilePane('card');
-                }
-                const box = document.getElementById('verso-container');
-                box?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+                if (AnkiApp.mobile?.isMobileViewport?.()) AnkiApp.mobile.setMobilePane('card');
+                document.getElementById('verso-container')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
             },
             getRect: () => document.getElementById('verso-container')?.getBoundingClientRect(),
             titleKey: 'spot4Title',
@@ -365,7 +377,7 @@
                 return {
                     labelKey: 'spot4TryAnnotatorBtn',
                     onClick: () => {
-                        pausedForAnnotator = true;
+                        pausedForModalId = 'annotate-modal';
                         overlay?.classList.add('hidden');
                         AnkiApp.annotator.open(cap.id, side);
                     }
@@ -378,8 +390,7 @@
             preferredSide: 'right',
             pad: 6,
             onEnter: () => {
-                const el = document.getElementById('btn-quick-edit');
-                el?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+                document.getElementById('btn-quick-edit')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
             },
             getRect: () => document.getElementById('btn-quick-edit')?.getBoundingClientRect(),
             titleKey: 'spot5Title',
@@ -392,8 +403,7 @@
             pad: 6,
             onEnter: () => {
                 setConfigExpanded(true);
-                const el = document.getElementById('apkg-path-config-wrapper');
-                el?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+                document.getElementById('apkg-path-config-wrapper')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
             },
             getRect: () => document.getElementById('apkg-path-config-wrapper')?.getBoundingClientRect(),
             titleKey: 'spot6Title',
@@ -408,7 +418,7 @@
             onEnter: () => {
                 setConfigExpanded(false);
                 autoCropSampleTheoremIfNeeded();
-                ensureDemoFrontText();
+                setDemoFrontText(i18n?.isEnglish?.() ? 'Pythagorean Theorem?' : 'Théorème de Pythagore ?');
                 prevQueueCount = state.exportQueue.length;
             },
             getRect: () => getUnionRect(['#apkg-export-bar', '#btn-submit']),
@@ -425,28 +435,207 @@
             },
             getRect: () => document.getElementById('btn-open-export-modal')?.getBoundingClientRect(),
             titleKey: 'spot8Title',
-            bodyKey: 'spot8Body'
-        },
-        {
-            id: 'extras',
-            mobilePane: 'card',
-            preferredSide: 'bottom',
-            pad: 6,
-            alsoHighlight: ['#btn-open-apkg-paths'],
-            onEnter: () => {
-                const leftScroll = document.getElementById('left-panel-scroll');
-                if (leftScroll) leftScroll.scrollTop = 0;
-            },
-            getRect: () => document.getElementById('btn-open-apkg-paths')?.getBoundingClientRect(),
-            titleKey: 'spot9Title',
-            bodyKey: 'spot9Body',
-            isFinal: true
+            bodyKey: 'spot8Body',
+            nextKey: 'tourMoreBtn',
+            opensHubOnNext: true
         }
     ];
 
+    // --- PARTIE 2 : Mini-tutoriels à la carte (clairs AVANT même de cliquer) ---
+    const TOPICS = [
+        {
+            id: 'latex',
+            icon: '∑',
+            titleKey: 'topicLatexTitle',
+            descKey: 'topicLatexDesc',
+            steps: [
+                {
+                    id: 'latex-kb',
+                    mobilePane: 'card',
+                    preferredSide: 'right',
+                    pad: 6,
+                    onEnter: () => {
+                        setConfigExpanded(false);
+                        setMathExpanded(true);
+                        setDemoFrontText('\\( \\int_0^{+\\infty} e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2} \\)');
+                        document.getElementById('math-content')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+                        // Re-mesure apres le rendu MathJax (250ms debounce) pour englober l'apercu
+                        setTimeout(schedulePosition, 360);
+                    },
+                    getRect: () => getUnionRect(['#math-content', '#math-preview-recto-wrapper']),
+                    titleKey: 'topicLatexS1Title',
+                    bodyKey: 'topicLatexS1Body'
+                },
+                {
+                    id: 'latex-chips',
+                    mobilePane: 'card',
+                    preferredSide: 'right',
+                    pad: 6,
+                    onEnter: () => {
+                        setMathExpanded(false);
+                        document.getElementById('recto-prefixes-bar')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+                    },
+                    getRect: () => document.getElementById('recto-prefixes-bar')?.getBoundingClientRect(),
+                    titleKey: 'topicLatexS2Title',
+                    bodyKey: 'topicLatexS2Body'
+                }
+            ]
+        },
+        {
+            id: 'text',
+            icon: 'T',
+            titleKey: 'topicTextTitle',
+            descKey: 'topicTextDesc',
+            steps: [
+                {
+                    id: 'text-btn',
+                    mobilePane: 'pdf',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    onEnter: async () => {
+                        await ensureSamplePdfLoaded();
+                        if (AnkiApp.mobile?.isMobileViewport?.()) {
+                            AnkiApp.mobile.setMobilePane('pdf');
+                            AnkiApp.pdf?.onPaneShown?.();
+                        }
+                        setTextModeDemo(true);
+                    },
+                    getRect: () => document.getElementById('btn-text-select-mode')?.getBoundingClientRect(),
+                    titleKey: 'topicTextS1Title',
+                    bodyKey: 'topicTextS1Body'
+                },
+                {
+                    id: 'text-try',
+                    mobilePane: 'pdf',
+                    preferredSide: 'left',
+                    pad: 6,
+                    onEnter: async () => {
+                        await ensureSamplePdfLoaded();
+                        if (dom.pdfContainer) dom.pdfContainer.scrollTop = 0;
+                        setTextModeDemo(true);
+                    },
+                    getRect: () => getSampleTheoremRect(),
+                    titleKey: 'topicTextS2Title',
+                    bodyKey: 'topicTextS2Body'
+                }
+            ]
+        },
+        {
+            id: 'touch',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>',
+            titleKey: 'topicTouchTitle',
+            descKey: 'topicTouchDesc',
+            steps: [
+                {
+                    id: 'touch-btn',
+                    mobilePane: 'pdf',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    onEnter: async () => {
+                        if (savedTouchMode === null) savedTouchMode = state.touchCaptureMode;
+                        await ensureSamplePdfLoaded();
+                        if (AnkiApp.mobile?.isMobileViewport?.()) {
+                            AnkiApp.mobile.setMobilePane('pdf');
+                            AnkiApp.pdf?.onPaneShown?.();
+                        }
+                        if (state.pdfTextMode) setTextModeDemo(false);
+                    },
+                    getRect: () => document.getElementById('btn-touch-mode')?.getBoundingClientRect(),
+                    titleKey: 'topicTouchS1Title',
+                    bodyKey: 'topicTouchS1Body'
+                }
+            ]
+        },
+        {
+            id: 'paths',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>',
+            titleKey: 'topicPathsTitle',
+            descKey: 'topicPathsDesc',
+            steps: [
+                {
+                    id: 'paths-btn',
+                    mobilePane: 'card',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    getRect: () => document.getElementById('btn-open-apkg-paths')?.getBoundingClientRect(),
+                    titleKey: 'topicPathsS1Title',
+                    bodyKey: 'topicPathsS1Body',
+                    extraAction: () => ({
+                        labelKey: 'topicPathsPreviewBtn',
+                        onClick: () => {
+                            pausedForModalId = 'apkg-paths-modal';
+                            overlay?.classList.add('hidden');
+                            document.getElementById('btn-open-apkg-paths')?.click();
+                        }
+                    })
+                }
+            ]
+        },
+        {
+            id: 'themes',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+            titleKey: 'topicThemesTitle',
+            descKey: 'topicThemesDesc',
+            steps: [
+                {
+                    id: 'themes-btn',
+                    mobilePane: 'card',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    getRect: () => {
+                        const desktopBtn = document.getElementById('btn-theme-toggle');
+                        const mobileBtn = document.getElementById('btn-theme-toggle-mobile');
+                        const rDesktop = desktopBtn?.getBoundingClientRect();
+                        if (rDesktop && rDesktop.width > 0 && rDesktop.height > 0) return rDesktop;
+                        return mobileBtn?.getBoundingClientRect();
+                    },
+                    titleKey: 'topicThemesS1Title',
+                    bodyKey: 'topicThemesS1Body'
+                },
+                {
+                    id: 'modes-switcher',
+                    mobilePane: 'card',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    getRect: () => document.getElementById('mode-switcher')?.getBoundingClientRect(),
+                    titleKey: 'topicThemesS2Title',
+                    bodyKey: 'topicThemesS2Body'
+                }
+            ]
+        }
+    ];
+
+    const getActiveSteps = () => {
+        if (viewMode === 'topic') {
+            return TOPICS.find((tp) => tp.id === activeTopicId)?.steps || [];
+        }
+        return PART1_STEPS;
+    };
+
+    const setFullBackdrop = () => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (dimTop) {
+            dimTop.style.top = '0px';
+            dimTop.style.left = '0px';
+            dimTop.style.width = `${vw}px`;
+            dimTop.style.height = `${vh}px`;
+        }
+        [dimBottom, dimLeft, dimRight].forEach((p) => {
+            if (p) { p.style.width = '0px'; p.style.height = '0px'; }
+        });
+        ringEl?.classList.add('hidden');
+        cropHintEl?.classList.add('hidden');
+    };
+
     const positionSpotlight = () => {
-        if (!active || pausedForAnnotator || !overlay || overlay.classList.contains('hidden')) return;
-        const step = STEPS[currentStepIdx];
+        if (!active || pausedForModalId || !overlay || overlay.classList.contains('hidden')) return;
+        if (viewMode === 'hub') {
+            setFullBackdrop();
+            return;
+        }
+        const steps = getActiveSteps();
+        const step = steps[currentStepIdx];
         if (!step) return;
 
         const vw = window.innerWidth;
@@ -465,7 +654,6 @@
             hole = { left: vw / 2, top: vh / 2, right: vw / 2, bottom: vh / 2, width: 0, height: 0 };
         }
 
-        // 4 panneaux d'assombrissement autour du trou (laisse l'element 100 % cliquable)
         if (dimTop) {
             dimTop.style.top = '0px';
             dimTop.style.left = '0px';
@@ -510,11 +698,10 @@
             }
         }
 
-        // Placement intelligent de la bulle + fleche directionnelle
         if (!tooltipEl || !arrowEl) return;
         const margin = 12;
         const gap = 16;
-        const tipW = tooltipEl.offsetWidth || Math.min(340, vw - 24);
+        const tipW = tooltipEl.offsetWidth || Math.min(350, vw - 24);
         const tipH = tooltipEl.offsetHeight || 200;
 
         const spaceRight = vw - hole.right - gap - margin;
@@ -568,7 +755,6 @@
         tooltipEl.style.left = `${Math.round(tipLeft)}px`;
         tooltipEl.style.top = `${Math.round(tipTop)}px`;
 
-        // Orientation & ancrage precis de la fleche vers le centre de la cible
         arrowEl.dataset.side = side;
         arrowEl.style.left = '';
         arrowEl.style.top = '';
@@ -590,7 +776,7 @@
     };
 
     const schedulePosition = () => {
-        if (!active || pausedForAnnotator) return;
+        if (!active || pausedForModalId) return;
         if (positionRaf) cancelAnimationFrame(positionRaf);
         positionRaf = requestAnimationFrame(() => {
             positionRaf = 0;
@@ -598,12 +784,67 @@
         });
     };
 
+    const renderHub = () => {
+        clearInterval(captureWatchInterval);
+        clearAlsoHighlights();
+        viewMode = 'hub';
+        activeTopicId = null;
+
+        tooltipEl?.classList.add('hidden');
+        hubEl?.classList.remove('hidden');
+        overlay?.classList.remove('hidden');
+        setFullBackdrop();
+
+        if (btnHubLang) btnHubLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
+
+        if (hubListEl) {
+            hubListEl.innerHTML = '';
+            TOPICS.forEach((topic) => {
+                const isDone = visitedTopics.has(topic.id);
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'tour-topic-card';
+                card.dataset.topic = topic.id;
+                card.innerHTML = `
+                    <span class="tour-topic-icon" aria-hidden="true">${topic.icon}</span>
+                    <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-theme-text truncate">${utils.escapeHtml(t(topic.titleKey))}</span>
+                            ${isDone ? `<span class="tour-topic-done">${utils.escapeHtml(t('tourTopicVisited'))}</span>` : ''}
+                        </span>
+                        <span class="text-[11px] text-gray-400 leading-snug">${utils.escapeHtml(t(topic.descKey))}</span>
+                    </span>
+                    <span class="text-theme-accent font-bold text-sm shrink-0" aria-hidden="true">→</span>
+                `;
+                card.addEventListener('click', () => startTopic(topic.id));
+                hubListEl.appendChild(card);
+            });
+        }
+    };
+
+    const startTopic = async (topicId) => {
+        const topic = TOPICS.find((tp) => tp.id === topicId);
+        if (!topic) return;
+        visitedTopics.add(topicId);
+        viewMode = 'topic';
+        activeTopicId = topicId;
+        hubEl?.classList.add('hidden');
+        tooltipEl?.classList.remove('hidden');
+        await renderStep(0);
+    };
+
     const renderStep = async (idx) => {
         clearInterval(captureWatchInterval);
         clearAlsoHighlights();
 
-        currentStepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
-        const step = STEPS[currentStepIdx];
+        const steps = getActiveSteps();
+        if (!steps.length) return;
+
+        currentStepIdx = Math.max(0, Math.min(steps.length - 1, idx));
+        const step = steps[currentStepIdx];
+
+        hubEl?.classList.add('hidden');
+        tooltipEl?.classList.remove('hidden');
 
         if (step.mobilePane && AnkiApp.mobile?.isMobileViewport?.()) {
             AnkiApp.mobile.setMobilePane(step.mobilePane);
@@ -624,8 +865,14 @@
             });
         }
 
-        if (stepCounterEl) stepCounterEl.textContent = `${currentStepIdx + 1} / ${STEPS.length}`;
+        if (badgeEl) {
+            badgeEl.textContent = viewMode === 'topic' ? t('tourPart2Badge') : t('tourBadge');
+        }
+        if (stepCounterEl) stepCounterEl.textContent = `${currentStepIdx + 1} / ${steps.length}`;
         if (btnLang) btnLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
+        if (btnSkip) {
+            btnSkip.textContent = viewMode === 'topic' ? t('tourBackToTopicsBtn') : t('tourSkipBtn');
+        }
         if (titleEl) titleEl.textContent = t(step.titleKey);
         if (bodyEl) bodyEl.innerHTML = t(step.bodyKey);
 
@@ -646,61 +893,64 @@
             }
         }
 
+        const isLastStep = currentStepIdx === steps.length - 1;
         if (btnPrev) {
-            const hidePrev = currentStepIdx === 0;
-            btnPrev.hidden = hidePrev;
-            btnPrev.classList.toggle('hidden', hidePrev);
+            const showPrev = currentStepIdx > 0;
+            btnPrev.hidden = !showPrev;
+            btnPrev.classList.toggle('hidden', !showPrev);
+            btnPrev.textContent = t('tourBackBtn');
         }
         if (btnNext) {
-            const nextLabel = step.isFinal
-                ? t('tourFinishBtn')
-                : (step.nextKey ? t(step.nextKey) : t('tourNextBtn'));
-            btnNext.textContent = nextLabel;
+            if (viewMode === 'topic' && isLastStep) {
+                btnNext.textContent = t('tourBackToTopicsBtn');
+            } else if (step.nextKey) {
+                btnNext.textContent = t(step.nextKey);
+            } else {
+                btnNext.textContent = t('tourNextBtn');
+            }
         }
 
         if (dotsEl) {
             dotsEl.innerHTML = '';
-            STEPS.forEach((_, i) => {
+            steps.forEach((_, i) => {
                 const dot = document.createElement('button');
                 dot.type = 'button';
                 dot.className = `onboarding-dot${i === currentStepIdx ? ' is-active' : ''}`;
                 dot.setAttribute('role', 'tab');
                 dot.setAttribute('aria-selected', i === currentStepIdx ? 'true' : 'false');
-                dot.setAttribute('aria-label', `${i + 1} / ${STEPS.length}`);
+                dot.setAttribute('aria-label', `${i + 1} / ${steps.length}`);
                 dot.addEventListener('click', () => renderStep(i));
                 dotsEl.appendChild(dot);
             });
         }
 
         overlay?.classList.remove('hidden');
-        // Double rAF pour mesurer apres mise en page & reflow des textes
         requestAnimationFrame(() => {
             positionSpotlight();
             setTimeout(positionSpotlight, 80);
         });
 
-        // Surveillance interactive : si l'utilisateur capture ou ajoute au lot pendant l'etape, on avance automatiquement
         if (step.interactiveCrop) {
             captureWatchInterval = setInterval(() => {
-                if (!active || pausedForAnnotator) return;
+                if (!active || pausedForModalId || viewMode !== 'part1') return;
                 const nowCount = state.captures.recto.length + state.captures.verso.length;
                 if (nowCount > prevCaptureCount) {
                     clearInterval(captureWatchInterval);
                     utils.showMessage(t('spotCropNiceMsg'));
                     setTimeout(() => {
-                        if (active && currentStepIdx === idx) renderStep(idx + 1);
+                        if (active && viewMode === 'part1' && currentStepIdx === idx) renderStep(idx + 1);
                     }, 450);
                 }
             }, 250);
         } else if (step.interactiveQueue) {
             captureWatchInterval = setInterval(() => {
-                if (!active || pausedForAnnotator) return;
+                if (!active || pausedForModalId || viewMode !== 'part1') return;
                 if (state.exportQueue.length > prevQueueCount) {
                     const last = state.exportQueue[state.exportQueue.length - 1];
                     if (last && !demoCardIds.includes(last.id)) demoCardIds.push(last.id);
                     clearInterval(captureWatchInterval);
                     setTimeout(() => {
-                        if (active && currentStepIdx === idx) renderStep(idx + 1);
+                        if (active && viewMode === 'part1' && currentStepIdx === idx) renderStep(idx + 1);
                     }, 450);
                 }
             }, 250);
@@ -708,7 +958,6 @@
     };
 
     const cleanupDemoArtifacts = async () => {
-        // Retire les cartes demo ajoutees au lot pendant le tutoriel et restaure le compteur du jour
         const removedDemoCards = demoCardIds.length;
         for (const cardId of demoCardIds) {
             try { await AnkiApp.exporter?.removeCardById?.(cardId); } catch {}
@@ -718,7 +967,6 @@
         }
         demoCardIds = [];
 
-        // Retire les captures ajoutees pendant le tutoriel (sans toucher aux captures pre-existantes)
         const hadNewRecto = state.captures.recto.some((c) => !preExistingCaptureIds.has(c.id));
         const hadNewVerso = state.captures.verso.some((c) => !preExistingCaptureIds.has(c.id));
         if (hadNewRecto || hadNewVerso) {
@@ -733,7 +981,18 @@
             demoAddedFrontText = false;
         }
 
-        // Ferme l'onglet PDF d'exemple si present
+        if (savedTextModeWasOn !== null) {
+            if (Boolean(state.pdfTextMode) !== savedTextModeWasOn) {
+                document.getElementById('btn-text-select-mode')?.click();
+            }
+            savedTextModeWasOn = null;
+        }
+
+        if (savedTouchMode !== null) {
+            AnkiApp.pdf?.setTouchCaptureMode?.(savedTouchMode);
+            savedTouchMode = null;
+        }
+
         if (demoTabId && state.pdfTabs.some((tab) => tab.id === demoTabId)) {
             try { await AnkiApp.pdf?.closeTab?.(demoTabId); } catch {}
         }
@@ -743,27 +1002,31 @@
             setConfigExpanded(!savedConfigWasCollapsed);
             savedConfigWasCollapsed = null;
         }
+        if (savedMathWasCollapsed !== null) {
+            setMathExpanded(!savedMathWasCollapsed);
+            savedMathWasCollapsed = null;
+        }
     };
 
     const stop = async () => {
         if (!active) return;
         active = false;
-        pausedForAnnotator = false;
+        pausedForModalId = null;
         clearInterval(captureWatchInterval);
         clearAlsoHighlights();
         markTourSeen();
+        hubEl?.classList.add('hidden');
+        tooltipEl?.classList.remove('hidden');
         overlay?.classList.add('hidden');
         await cleanupDemoArtifacts();
     };
 
-    const start = async (startIdx = 0) => {
-        if (!overlay) return;
-        // Le tutoriel interactif presente le mode .apkg
+    const initSessionState = () => {
         if (state.appMode !== 'apkg') {
             AnkiApp.exporter?.setMode?.('apkg');
         }
         active = true;
-        pausedForAnnotator = false;
+        pausedForModalId = null;
         demoCardIds = [];
         preExistingCaptureIds = new Set([
             ...state.captures.recto.map((c) => c.id),
@@ -771,38 +1034,99 @@
         ]);
         demoAddedFrontText = false;
         savedConfigWasCollapsed = null;
+        savedMathWasCollapsed = null;
+        savedTextModeWasOn = null;
+        savedTouchMode = null;
+    };
+
+    const start = async (startIdx = 0) => {
+        if (!overlay) return;
+        initSessionState();
+        viewMode = 'part1';
+        activeTopicId = null;
         await renderStep(startIdx);
     };
 
-    // Reprend le tutoriel quand l'utilisateur ferme l'annotateur apres avoir clique "Essayer l'annotateur"
-    const annotatorModal = document.getElementById('annotate-modal');
-    if (annotatorModal && 'MutationObserver' in window) {
-        new MutationObserver(() => {
-            if (active && pausedForAnnotator && annotatorModal.classList.contains('hidden')) {
-                pausedForAnnotator = false;
-                overlay?.classList.remove('hidden');
-                renderStep(Math.min(STEPS.length - 1, currentStepIdx + 1));
-            }
-        }).observe(annotatorModal, { attributes: true, attributeFilter: ['class'] });
-    }
+    const openTopics = () => {
+        if (!overlay) return;
+        if (!active) initSessionState();
+        renderHub();
+    };
+
+    // Reprend le tutoriel quand l'utilisateur ferme l'annotateur ou la modale Chemins
+    ['annotate-modal', 'apkg-paths-modal'].forEach((modalId) => {
+        const modalEl = document.getElementById(modalId);
+        if (modalEl && 'MutationObserver' in window) {
+            new MutationObserver(() => {
+                if (active && pausedForModalId === modalId && modalEl.classList.contains('hidden')) {
+                    pausedForModalId = null;
+                    overlay?.classList.remove('hidden');
+                    if (viewMode === 'part1') {
+                        renderStep(Math.min(PART1_STEPS.length - 1, currentStepIdx + 1));
+                    } else {
+                        renderHub();
+                    }
+                }
+            }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+        }
+    });
 
     btnPrev?.addEventListener('click', () => {
-        if (active && currentStepIdx > 0) renderStep(currentStepIdx - 1);
+        if (!active) return;
+        if (viewMode === 'topic' && currentStepIdx === 0) {
+            renderHub();
+        } else if (currentStepIdx > 0) {
+            renderStep(currentStepIdx - 1);
+        }
     });
+
     btnNext?.addEventListener('click', () => {
         if (!active) return;
-        if (currentStepIdx < STEPS.length - 1) renderStep(currentStepIdx + 1);
+        const steps = getActiveSteps();
+        const step = steps[currentStepIdx];
+        if (viewMode === 'part1') {
+            if (step?.opensHubOnNext || currentStepIdx >= steps.length - 1) {
+                renderHub();
+            } else {
+                renderStep(currentStepIdx + 1);
+            }
+        } else if (viewMode === 'topic') {
+            if (currentStepIdx < steps.length - 1) {
+                renderStep(currentStepIdx + 1);
+            } else {
+                renderHub();
+            }
+        }
+    });
+
+    btnSkip?.addEventListener('click', () => {
+        if (!active) return;
+        if (viewMode === 'topic') renderHub();
         else stop();
     });
-    btnSkip?.addEventListener('click', () => stop());
-    btnLang?.addEventListener('click', () => {
+
+    const toggleTourLang = () => {
         if (!i18n) return;
         i18n.setLang(i18n.getLang() === 'en' ? 'fr' : 'en');
+    };
+    btnLang?.addEventListener('click', toggleTourLang);
+    btnHubLang?.addEventListener('click', toggleTourLang);
+
+    btnHubClose?.addEventListener('click', () => stop());
+    btnHubFinish?.addEventListener('click', () => stop());
+    btnHubBack?.addEventListener('click', () => {
+        viewMode = 'part1';
+        activeTopicId = null;
+        renderStep(0);
     });
 
     document.getElementById('btn-replay-tour')?.addEventListener('click', () => {
         document.getElementById('tutorial-modal')?.classList.add('hidden');
         start(0);
+    });
+    document.getElementById('btn-replay-topics')?.addEventListener('click', () => {
+        document.getElementById('tutorial-modal')?.classList.add('hidden');
+        openTopics();
     });
 
     window.addEventListener('resize', schedulePosition, { passive: true });
@@ -810,26 +1134,30 @@
     dom.pdfContainer?.addEventListener('scroll', schedulePosition, { passive: true });
 
     window.addEventListener('keydown', (e) => {
-        if (!active || pausedForAnnotator) return;
+        if (!active || pausedForModalId) return;
         const tag = document.activeElement?.tagName;
         if (e.key === 'Escape') {
             e.preventDefault();
-            stop();
-        } else if (e.key === 'ArrowRight' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+            if (viewMode === 'topic') renderHub();
+            else stop();
+        } else if (viewMode !== 'hub' && e.key === 'ArrowRight' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
             e.preventDefault();
-            if (currentStepIdx < STEPS.length - 1) renderStep(currentStepIdx + 1);
-        } else if (e.key === 'ArrowLeft' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+            btnNext?.click();
+        } else if (viewMode !== 'hub' && e.key === 'ArrowLeft' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
             e.preventDefault();
-            if (currentStepIdx > 0) renderStep(currentStepIdx - 1);
+            btnPrev?.click();
         }
     });
 
     window.addEventListener('anki-lang-changed', () => {
-        if (active && !pausedForAnnotator) renderStep(currentStepIdx);
+        if (!active || pausedForModalId) return;
+        if (viewMode === 'hub') renderHub();
+        else renderStep(currentStepIdx);
     });
 
     AnkiApp.tour = {
         start,
+        openTopics,
         stop,
         isActive: () => active,
         isReturningVisitor: () => isReturningVisitor,

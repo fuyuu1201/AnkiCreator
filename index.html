@@ -825,8 +825,9 @@
                     <h2 class="text-lg font-bold text-theme-accent" data-i18n="helpTitle">Guide complet — AnkiCreator</h2>
                     <p class="text-xs text-gray-400 mt-0.5" data-i18n="helpSubtitle">Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad</p>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="btn-replay-tour" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpReplayTourBtn">Tutoriel visuel</button>
+                <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                    <button type="button" id="btn-replay-tour" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpReplayTourBtn">Tutoriel interactif</button>
+                    <button type="button" id="btn-replay-topics" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpTopicsBtn">En savoir plus</button>
                     <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold" data-i18n="helpLangLabel">Langue</span>
                     <div id="lang-switcher" class="inline-flex items-center bg-theme-dark rounded-full border border-theme-border p-0.5 text-[11px] whitespace-nowrap" role="group" aria-label="Langue / Language">
                         <button type="button" id="btn-lang-fr" data-lang="fr" class="px-2 py-0.5 rounded-full font-bold transition-colors bg-theme-accent text-black" aria-pressed="true">FR</button>
@@ -1232,8 +1233,8 @@
 
             <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-theme-accent text-black shrink-0" data-i18n="tourBadge">Guide .apkg</span>
-                    <span id="tour-step-counter" class="text-[11px] font-mono text-gray-400 shrink-0">1 / 9</span>
+                    <span id="tour-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-theme-accent text-black shrink-0" data-i18n="tourBadge">Guide .apkg</span>
+                    <span id="tour-step-counter" class="text-[11px] font-mono text-gray-400 shrink-0">1 / 8</span>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="btn-tour-lang" class="prefix-btn text-[10px] font-bold px-2 py-0.5" title="Switch language (FR / EN)" data-i18n-title="langQuickTitle">FR</button>
@@ -1251,6 +1252,29 @@
                     <button type="button" id="btn-tour-prev" class="prefix-btn px-2.5 py-1.5 rounded-lg text-xs font-bold hidden" data-i18n="tourBackBtn">Retour</button>
                     <button type="button" id="btn-tour-next" class="bg-theme-accent text-black px-3.5 py-1.5 rounded-lg text-xs font-bold shadow transition-opacity hover:opacity-90" data-i18n="tourNextBtn">Suivant →</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- PARTIE 2 : MENU DE CHOIX DES MINI-TUTORIELS -->
+        <div id="tour-hub" class="tour-hub hidden bg-theme-panel border border-theme-accent rounded-xl p-4 sm:p-5 shadow-2xl text-theme-text flex-col gap-3">
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-theme-accent text-black" data-i18n="tourPart2Badge">Partie 2 · Optionnel</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-tour-hub-lang" class="prefix-btn text-[10px] font-bold px-2 py-0.5" title="Switch language (FR / EN)" data-i18n-title="langQuickTitle">FR</button>
+                    <button type="button" id="btn-tour-hub-close" class="text-xs font-semibold text-gray-400 hover:text-white px-1.5 py-0.5 rounded transition-colors" data-i18n="closeLabel">Fermer</button>
+                </div>
+            </div>
+
+            <div class="shrink-0">
+                <h2 id="tour-hub-title" class="text-base font-bold text-theme-accent leading-snug" data-i18n="tourPart2Title">Tu maîtrises l'essentiel ! Envie d'en savoir plus ?</h2>
+                <p id="tour-hub-subtitle" class="text-xs text-gray-400 mt-1 leading-snug" data-i18n="tourPart2Subtitle">Choisis une fonction ci-dessous pour une démo guidée en direct, ou commence tout de suite à créer tes cartes.</p>
+            </div>
+
+            <div id="tour-hub-list" class="overflow-y-auto flex-1 min-h-0 flex flex-col gap-2 pr-0.5"></div>
+
+            <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-theme-border/50 shrink-0">
+                <button type="button" id="btn-tour-hub-back" class="prefix-btn px-3 py-1.5 rounded-lg text-xs font-bold" data-i18n="tourHubBackBtn">← Revoir Partie 1</button>
+                <button type="button" id="btn-tour-hub-finish" class="bg-theme-accent text-black px-4 py-1.5 rounded-lg text-xs font-bold shadow transition-opacity hover:opacity-90" data-i18n="tourFinishBtn">C'est parti !</button>
             </div>
         </div>
     </div>
