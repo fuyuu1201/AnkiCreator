@@ -1012,8 +1012,9 @@ details[open] > summary .details-chevron {
     opacity: 1;
 }
 
-/* Modale native de personnalisation des raccourcis Recto */
-dialog#recto-shortcuts-dialog {
+/* Modale native de personnalisation des raccourcis Recto & mot de passe PDF */
+dialog#recto-shortcuts-dialog,
+dialog#pdf-password-dialog {
     padding: 0;
     border: none;
     background: transparent;
@@ -1025,20 +1026,32 @@ dialog#recto-shortcuts-dialog {
     margin: auto;
 }
 
-dialog#recto-shortcuts-dialog[open] {
+dialog#pdf-password-dialog {
+    width: min(92vw, 24rem);
+    max-width: 24rem;
+}
+
+dialog#recto-shortcuts-dialog[open],
+dialog#pdf-password-dialog[open] {
     display: flex;
 }
 
-dialog#recto-shortcuts-dialog:modal {
+dialog#recto-shortcuts-dialog:modal,
+dialog#pdf-password-dialog:modal {
     overscroll-behavior: contain;
 }
 
-dialog#recto-shortcuts-dialog::backdrop {
+dialog#recto-shortcuts-dialog::backdrop,
+dialog#pdf-password-dialog::backdrop {
     background-color: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     overflow: hidden;
     overscroll-behavior: contain;
+}
+
+.pdf-password-card {
+    width: 100%;
 }
 
 .shortcut-editor-card {

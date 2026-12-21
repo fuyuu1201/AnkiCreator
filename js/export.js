@@ -1276,7 +1276,7 @@ img {
         await ensureApkgEngine();
         if (!sqlInstancePromise) {
             if (typeof window.initSqlJs !== 'function') {
-                throw new Error('Bibliothèque sql.js non chargée : vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.');
+                throw new Error(t('sqlLibMissingErr'));
             }
             let initPromise;
             if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
@@ -1477,7 +1477,7 @@ img {
 
     const buildApkgBlobForCards = async (cards, { forcedDeckPath = null } = {}) => {
         await ensureApkgEngine();
-        if (typeof window.JSZip !== 'function') throw new Error('Bibliothèque JSZip non chargée.');
+        if (typeof window.JSZip !== 'function') throw new Error(t('jszipLibMissingErr'));
         const SQL = await getSqlJs();
         const db = new SQL.Database();
         let sqliteBinary;

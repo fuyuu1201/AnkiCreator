@@ -66,7 +66,7 @@
         await ensureEngine();
         if (AnkiApp.exporter?.getSqlJs) return AnkiApp.exporter.getSqlJs();
         if (typeof window.initSqlJs !== 'function') {
-            throw new Error('Bibliothèque sql.js non chargée.');
+            throw new Error(t('sqlLibMissingErr'));
         }
         if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
             return window.initSqlJs({
@@ -110,9 +110,7 @@
             await window.__ANKI_ENSURE_FZSTD__();
         }
         if (typeof window.fzstd?.decompress === 'function') return window.fzstd.decompress;
-        throw new Error(
-            'Décompresseur Zstd (lib/fzstd.min.js) manquant pour lire les .apkg Anki récents (.anki21b). Vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.'
-        );
+        throw new Error(t('zstdLibMissingErr'));
     };
 
     const maybeDecompressZstd = async (bytes) => {
@@ -303,7 +301,7 @@
 
     const openApkgDatabase = async (zip, dbEntryName, SQL) => {
         const entry = zip.file(dbEntryName);
-        if (!entry) throw new Error(`Base « ${dbEntryName} » introuvable dans l'archive.`);
+        if (!entry) throw new Error(t('apkgDbNotFoundErr', { name: dbEntryName }));
         const rawBytes = await entry.async('uint8array');
         const dbBytes = await maybeDecompressZstd(rawBytes);
         return new SQL.Database(dbBytes);
@@ -440,7 +438,7 @@
     const inspectApkgFile = async (file) => {
         await ensureEngine();
         if (typeof window.JSZip !== 'function') {
-            throw new Error('Bibliothèque JSZip non chargée.');
+            throw new Error(t('jszipLibMissingErr'));
         }
 
         // Conserver le buffer en mémoire évite les erreurs iOS/iPadOS Safari sur iCloud Drive lors de l'export
@@ -449,7 +447,7 @@
 
         const dbEntryName = pickDbEntryName(zip);
         if (!dbEntryName) {
-            throw new Error(`« ${file.name} » ne contient pas de base Anki valide.`);
+            throw new Error(t('apkgInvalidFileErr', { name: file.name }));
         }
 
         const SQL = await getSqlJs();
@@ -555,7 +553,7 @@
      */
     const buildCleanV11ApkgBlob = async (fileItems) => {
         if (!fileItems || fileItems.length === 0) {
-            throw new Error('Aucun fichier .apkg à exporter.');
+            throw new Error(t('apkgNoFilesToExportErr'));
         }
 
         await ensureEngine();

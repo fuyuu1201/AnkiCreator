@@ -181,15 +181,64 @@
         }
     };
 
-    const fetchDecks = async () => {
+    const showAnkiConnectUnreachableError = () => {
+        utils.showMessage(t('ankiConnectUnreachableHtml'), true, {
+            html: true,
+            durationMs: 15000,
+            ankiError: true,
+            plainText: t('ankiConnectUnreachablePlain')
+        });
+        const switchBtn = dom.msgBox?.querySelector('#btn-err-switch-apkg');
+        if (switchBtn) {
+            switchBtn.addEventListener('click', () => {
+                AnkiApp.exporter?.setMode('apkg');
+                utils.showMessage(t('switchedToApkgMsg'));
+            }, { once: true });
+        }
+    };
+
+    const formatAnkiError = (err, { model = '', deck = '' } = {}) => {
+        const raw = String(err?.message || err || '');
+        const lower = raw.toLowerCase();
+        if (lower.includes('model was not found')) {
+            return t('ankiModelNotFoundErr', { model: model || raw });
+        }
+        if (lower.includes('duplicate')) {
+            return t('ankiDuplicateErr');
+        }
+        if (lower.includes('deck was not found')) {
+            return t('ankiDeckNotFoundErr', { deck: deck || raw });
+        }
+        return t('genericError', { msg: raw });
+    };
+
+    const fetchDecks = async (interactive = false) => {
         try {
             const deckNames = await apiCall('deckNames');
             state.ankiDecks = deckNames.sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
             let lastDeck = null; try { lastDeck = localStorage.getItem('anki_last_deck'); } catch {}
             if (lastDeck && state.ankiDecks.includes(lastDeck)) selectDeck(lastDeck);
             else if (state.ankiDecks.length > 0) selectDeck(state.ankiDecks[0]);
+            if (interactive) {
+                const dot = document.getElementById('status-dot');
+                const txt = document.getElementById('status-text');
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-green-500 shadow-[0_0_5px_#22c55e]';
+                if (txt) txt.textContent = t('statusConnected');
+                utils.showMessage(t('decksSyncedMsg', {
+                    count: state.ankiDecks.length,
+                    s: i18n ? i18n.plural(state.ankiDecks.length) : (state.ankiDecks.length > 1 ? 's' : '')
+                }));
+            }
         } catch (e) {
             console.warn('Impossible de récupérer les paquets', e);
+            if (interactive) {
+                if (e?.isAnkiConnectUnreachable) {
+                    showAnkiConnectUnreachableError();
+                    checkAnki();
+                } else {
+                    utils.showMessage(formatAnkiError(e), true);
+                }
+            }
         }
     };
 
@@ -286,22 +335,10 @@
             checkAnki();
         } catch (err) {
             if (err?.isAnkiConnectUnreachable) {
-                utils.showMessage(t('ankiConnectUnreachableHtml'), true, {
-                    html: true,
-                    durationMs: 15000,
-                    ankiError: true,
-                    plainText: t('ankiConnectUnreachablePlain')
-                });
-                const switchBtn = dom.msgBox?.querySelector('#btn-err-switch-apkg');
-                if (switchBtn) {
-                    switchBtn.addEventListener('click', () => {
-                        AnkiApp.exporter?.setMode('apkg');
-                        utils.showMessage(t('switchedToApkgMsg'));
-                    }, { once: true });
-                }
+                showAnkiConnectUnreachableError();
                 checkAnki();
             } else {
-                utils.showMessage(t('genericError', { msg: err.message }), true);
+                utils.showMessage(formatAnkiError(err, { model, deck }), true);
             }
         } finally {
             btn.innerHTML = originalTxt;
@@ -309,7 +346,7 @@
         }
     };
 
-    document.getElementById('btn-sync-decks').addEventListener('click', fetchDecks);
+    document.getElementById('btn-sync-decks').addEventListener('click', () => fetchDecks(true));
     document.getElementById('btn-submit').addEventListener('click', submitToAnki);
 
     window.addEventListener('anki-lang-changed', () => {

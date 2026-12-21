@@ -138,9 +138,11 @@
 
             if (typeof window.JSZip !== 'function' || typeof window.initSqlJs !== 'function') {
                 apkgLibsPromise = null;
-                throw new Error(
-                    'Moteur .apkg indisponible hors-ligne : vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.'
-                );
+                const fallbackMsg = document.documentElement.lang === 'en'
+                    ? '.apkg engine unavailable offline: make sure the lib/ folder is complete or reconnect to the Internet.'
+                    : 'Moteur .apkg indisponible hors-ligne : vérifie que le dossier lib/ est complet ou reconnecte-toi à Internet.';
+                const msg = window.AnkiApp?.i18n?.t?.('apkgEngineOfflineErr') || fallbackMsg;
+                throw new Error(msg);
             }
 
             status.isFullyOffline = (

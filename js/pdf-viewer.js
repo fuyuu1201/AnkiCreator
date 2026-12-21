@@ -1616,7 +1616,7 @@
             renderPdfTabs();
             if (dom.openPdfLabel) dom.openPdfLabel.textContent = t('openingPdf');
             try {
-                const { pdfDoc, objectUrl } = await loadPdfDocumentFast(targetTab.file);
+                const { pdfDoc, objectUrl, password } = await loadPdfDocumentFast(targetTab.file, targetTab.password || '');
                 if (state.activePdfTabId !== targetTab.id) {
                     try { await pdfDoc.destroy(); } catch {}
                     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -1625,11 +1625,12 @@
                 targetTab.pdfDoc = pdfDoc;
                 targetTab.numPages = pdfDoc.numPages;
                 targetTab.objectUrl = objectUrl;
+                if (password) targetTab.password = password;
             } catch (err) {
-                console.error('Réveil onglet PDF échoué :', err);
+                if (!err?.isPasswordCancelled) console.error('Réveil onglet PDF échoué :', err);
                 state.activePdfTabId = prevActiveTabId;
                 renderPdfTabs();
-                utils.showMessage(t('pdfReopenError', { name: targetTab.name }), true);
+                showPdfLoadError(targetTab.name, err, true);
                 if (dom.openPdfLabel) dom.openPdfLabel.textContent = t('openPdfShort');
                 return;
             }
@@ -1698,16 +1699,160 @@
         }
     };
 
+    const showPdfLoadError = (fileName, err, isReopen = false) => {
+        if (err?.isPasswordCancelled) return;
+        if (err?.isPdfJsMissing) {
+            utils.showMessage(t('pdfOfflineMissingError'), true);
+            return;
+        }
+        if (err?.name === 'PasswordException') {
+            utils.showMessage(t('pdfPasswordError', { name: fileName }), true);
+            return;
+        }
+        if (err?.name === 'InvalidPDFException' || err?.name === 'MissingPDFException') {
+            utils.showMessage(t('pdfInvalidError', { name: fileName }), true);
+            return;
+        }
+        utils.showMessage(t(isReopen ? 'pdfReopenError' : 'pdfOpenError', { name: fileName }), true);
+    };
+
+    const requestPdfPassword = (fileName, isRetry = false) => new Promise((resolve) => {
+        const dialog = document.getElementById('pdf-password-dialog');
+        const form = document.getElementById('pdf-password-form');
+        const input = document.getElementById('pdf-password-input');
+        const fileEl = document.getElementById('pdf-password-filename');
+        const errEl = document.getElementById('pdf-password-error');
+        const btnCancel = document.getElementById('btn-pdf-password-cancel');
+        const btnClose = document.getElementById('btn-close-pdf-password');
+        const btnToggle = document.getElementById('btn-pdf-password-toggle');
+        const eyeOpen = document.getElementById('pdf-password-eye-open');
+        const eyeClosed = document.getElementById('pdf-password-eye-closed');
+
+        if (!dialog || !form || !input) {
+            const fallback = window.prompt(
+                isRetry ? t('pdfPwdWrongErr') : `${t('pdfPwdTitle')} — ${fileName}`
+            );
+            resolve(fallback);
+            return;
+        }
+
+        if (fileEl) fileEl.textContent = fileName || '';
+        if (errEl) errEl.classList.toggle('hidden', !isRetry);
+        input.value = '';
+        input.type = 'password';
+        eyeOpen?.classList.remove('hidden');
+        eyeClosed?.classList.add('hidden');
+
+        let settled = false;
+        const cleanupAndResolve = (val) => {
+            if (settled) return;
+            settled = true;
+            form.removeEventListener('submit', onSubmit);
+            btnCancel?.removeEventListener('click', onCancelClick);
+            btnClose?.removeEventListener('click', onCancelClick);
+            btnToggle?.removeEventListener('click', onToggleEye);
+            dialog.removeEventListener('cancel', onDialogCancel);
+            dialog.removeEventListener('click', onBackdropClick);
+            input.value = '';
+            if (dialog.open) dialog.close();
+            resolve(val);
+        };
+
+        const onSubmit = (e) => {
+            e.preventDefault();
+            cleanupAndResolve(input.value);
+        };
+        const onCancelClick = () => cleanupAndResolve(null);
+        const onDialogCancel = (e) => {
+            e.preventDefault();
+            cleanupAndResolve(null);
+        };
+        const onBackdropClick = (e) => {
+            if (e.target === dialog) cleanupAndResolve(null);
+        };
+        const onToggleEye = () => {
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            eyeOpen?.classList.toggle('hidden', !showing);
+            eyeClosed?.classList.toggle('hidden', showing);
+            input.focus();
+        };
+
+        form.addEventListener('submit', onSubmit);
+        btnCancel?.addEventListener('click', onCancelClick);
+        btnClose?.addEventListener('click', onCancelClick);
+        btnToggle?.addEventListener('click', onToggleEye);
+        dialog.addEventListener('cancel', onDialogCancel);
+        dialog.addEventListener('click', onBackdropClick);
+
+        if (typeof dialog.showModal === 'function') {
+            if (!dialog.open) dialog.showModal();
+        } else {
+            dialog.setAttribute('open', '');
+        }
+        setTimeout(() => input.focus(), 30);
+    });
+
+    const awaitPdfLoadingTask = (loadingTask, fileName, passwordState) => new Promise((resolve, reject) => {
+        let settled = false;
+        const finishResolve = (doc) => {
+            if (settled) return;
+            settled = true;
+            resolve(doc);
+        };
+        const finishReject = (err) => {
+            if (settled) return;
+            settled = true;
+            reject(err);
+        };
+
+        const INCORRECT = window.pdfjsLib?.PasswordResponses?.INCORRECT_PASSWORD ?? 2;
+
+        loadingTask.onPassword = async (updatePassword, reason) => {
+            const isRetry = reason === INCORRECT;
+            if (!isRetry && passwordState.value && !passwordState.triedInitial) {
+                passwordState.triedInitial = true;
+                updatePassword(passwordState.value);
+                return;
+            }
+            const entered = await requestPdfPassword(fileName, isRetry);
+            if (entered === null) {
+                passwordState.cancelled = true;
+                const cancelErr = new Error('PDF password prompt cancelled');
+                cancelErr.isPasswordCancelled = true;
+                try { loadingTask.destroy(); } catch {}
+                finishReject(cancelErr);
+                return;
+            }
+            passwordState.value = entered;
+            passwordState.triedInitial = true;
+            updatePassword(entered);
+        };
+
+        loadingTask.promise.then(finishResolve, (err) => {
+            if (passwordState.cancelled) {
+                const cancelErr = new Error('PDF password prompt cancelled');
+                cancelErr.isPasswordCancelled = true;
+                finishReject(cancelErr);
+                return;
+            }
+            finishReject(err);
+        });
+    });
+
     /**
      * Lecture en tranches de 64 Ko directement sur disque via file.slice() + PDFDataRangeTransport :
      * évite de charger 100 Mo en RAM sur iPad (seules les pages consultées sont lues).
      */
-    const loadPdfDocumentFast = async (file) => {
+    const loadPdfDocumentFast = async (file, initialPassword = '') => {
         if (!window.pdfjsLib) {
-            throw new Error(t('pdfOfflineMissingError'));
+            const err = new Error(t('pdfOfflineMissingError'));
+            err.isPdfJsMissing = true;
+            throw err;
         }
 
         const CHUNK_SIZE = 65536;
+        const passwordState = { value: initialPassword || '', triedInitial: false, cancelled: false };
 
         if (file.size > 512 * 1024 && typeof pdfjsLib.PDFDataRangeTransport === 'function') {
             try {
@@ -1725,41 +1870,50 @@
                 };
                 transport.abort = () => { aborted = true; };
 
-                const pdfDoc = await pdfjsLib.getDocument({
+                const task = pdfjsLib.getDocument({
                     range: transport,
                     length: file.size,
                     rangeChunkSize: CHUNK_SIZE,
                     disableAutoFetch: true,
                     disableStream: true
-                }).promise;
-                return { pdfDoc, objectUrl: null };
+                });
+                const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
+                return { pdfDoc, objectUrl: null, password: passwordState.value };
             } catch (rangeErr) {
+                if (rangeErr?.isPasswordCancelled || rangeErr?.name === 'PasswordException') throw rangeErr;
                 console.warn('RangeTransport indisponible pour ce PDF, repli Object URL :', rangeErr);
             }
         }
 
         const objectUrl = URL.createObjectURL(file);
         try {
-            const pdfDoc = await pdfjsLib.getDocument({
+            const task = pdfjsLib.getDocument({
                 url: objectUrl,
                 rangeChunkSize: CHUNK_SIZE,
                 disableAutoFetch: true,
                 disableStream: false
-            }).promise;
-            return { pdfDoc, objectUrl };
-        } catch {
+            });
+            const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
+            return { pdfDoc, objectUrl, password: passwordState.value };
+        } catch (objErr) {
             URL.revokeObjectURL(objectUrl);
+            if (objErr?.isPasswordCancelled || objErr?.name === 'PasswordException') throw objErr;
             const buffer = await file.arrayBuffer();
-            const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
-            return { pdfDoc, objectUrl: null };
+            const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+            const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
+            return { pdfDoc, objectUrl: null, password: passwordState.value };
         }
     };
 
     const openPdfFiles = async (fileList) => {
-        const files = Array.from(fileList || []).filter(
+        const allFiles = Array.from(fileList || []);
+        const files = allFiles.filter(
             f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
         );
-        if (files.length === 0) return;
+        if (files.length === 0) {
+            if (allFiles.length > 0) utils.showMessage(t('pdfOnlyFilesErr'), true);
+            return;
+        }
 
         const hasLargeFile = files.some(f => f.size > 25 * 1024 * 1024);
         if (hasLargeFile && dom.openPdfLabel) {
@@ -1783,10 +1937,12 @@
                 const shouldPreload = !firstTargetId;
                 let pdfDoc = null;
                 let objectUrl = null;
+                let password = '';
                 if (shouldPreload) {
                     const loaded = await loadPdfDocumentFast(file);
                     pdfDoc = loaded.pdfDoc;
                     objectUrl = loaded.objectUrl;
+                    password = loaded.password || '';
                 }
 
                 state.pdfTabs.push({
@@ -1798,6 +1954,7 @@
                     numPages: pdfDoc?.numPages || null,
                     pdfDoc,
                     objectUrl,
+                    password,
                     pageMetrics: null,
                     currentScale: state.currentScale || 1.2,
                     currentPage: 1,
@@ -1808,8 +1965,8 @@
                 if (!firstTargetId) firstTargetId = tabId;
                 newlyAddedCount++;
             } catch (err) {
-                console.error('Erreur chargement PDF :', file.name, err);
-                utils.showMessage(t('pdfOpenError', { name: file.name }), true);
+                if (!err?.isPasswordCancelled) console.error('Erreur chargement PDF :', file.name, err);
+                showPdfLoadError(file.name, err, false);
             }
         }
 

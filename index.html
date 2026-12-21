@@ -1179,6 +1179,38 @@
         </div>
     </dialog>
 
+    <!-- MODALE MOT DE PASSE PDF -->
+    <dialog id="pdf-password-dialog" closedby="any" aria-labelledby="pdf-password-title">
+        <form id="pdf-password-form" class="pdf-password-card bg-theme-panel border border-theme-border rounded-xl p-5 shadow-2xl relative flex flex-col gap-3 text-theme-text">
+            <button type="button" id="btn-close-pdf-password" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="pr-6">
+                <h2 id="pdf-password-title" class="text-base font-bold text-theme-accent" data-i18n="pdfPwdTitle">PDF protégé par mot de passe</h2>
+                <p id="pdf-password-filename" class="text-xs text-gray-400 mt-0.5 truncate"></p>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="pdf-password-input" class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="pdfPwdLabel">Mot de passe</label>
+                <div class="flex items-center gap-1.5">
+                    <input type="password" id="pdf-password-input" autocomplete="off" placeholder="Saisis le mot de passe du PDF..." data-i18n-placeholder="pdfPwdPlaceholder" class="flex-1 min-w-0 rounded px-2.5 py-2 text-xs">
+                    <button type="button" id="btn-pdf-password-toggle" class="prefix-btn px-2 py-2 text-xs shrink-0" title="Afficher / masquer" data-i18n-title="pdfPwdToggleTitle" aria-label="Afficher ou masquer le mot de passe" data-i18n-aria="pdfPwdToggleTitle">
+                        <svg id="pdf-password-eye-open" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg id="pdf-password-eye-closed" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.94 17.94A10.94 10.94 0 0112 19c-7 0-11-7-11-7a21.77 21.77 0 015.06-5.94M9.9 4.24A10.94 10.94 0 0112 5c7 0 11 7 11 7a21.8 21.8 0 01-3.17 4.49M1 1l22 22"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="pdf-password-error" class="hidden text-xs font-bold p-2 rounded bg-red-500/20 text-red-400" role="alert" data-i18n="pdfPwdWrongErr">Mot de passe incorrect. Réessaie.</div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" id="btn-pdf-password-cancel" class="prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" data-i18n="annCancelBtn">Annuler</button>
+                <button type="submit" id="btn-pdf-password-unlock" class="bg-theme-accent text-black px-4 py-2 rounded-lg text-xs font-bold shadow transition-opacity hover:opacity-90" data-i18n="pdfPwdUnlockBtn">Déverrouiller</button>
+            </div>
+        </form>
+    </dialog>
+
     <!-- MENU CONTEXTUEL DES PDF CHARGÉS (mode compact ou multi-PDF) -->
     <div id="pdf-tabs-popover" class="hidden fixed z-50 w-72 max-w-[calc(100vw-16px)] rounded-lg border border-theme-border bg-theme-panel shadow-2xl overflow-hidden flex-col" role="dialog" aria-label="PDF ouverts" data-i18n-aria="openPdfsAria">
         <div class="flex items-center justify-between gap-2 px-2.5 py-2 border-b border-theme-border bg-theme-dark/70">
