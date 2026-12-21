@@ -23,6 +23,7 @@
     let savedMathWasCollapsed = null;
     let savedTextModeWasOn = null;
     let savedTouchMode = null;
+    let savedPdfScale = null;
     let prevCaptureCount = 0;
     let prevQueueCount = 0;
 
@@ -188,13 +189,44 @@
         }
     };
 
+    const computeSampleFitScale = () => {
+        const containerW = dom.pdfContainer?.clientWidth || 0;
+        const containerH = dom.pdfContainer?.clientHeight || 0;
+        const isMobile = AnkiApp.mobile?.isMobileViewport?.() || window.innerWidth < 768;
+        const effW = containerW > 80 ? containerW : (isMobile ? window.innerWidth : Math.max(300, window.innerWidth - 370));
+        const effH = containerH > 120 ? containerH : Math.max(400, window.innerHeight - 60);
+        const padX = isMobile ? 28 : 56;
+        const padY = 40;
+        const fitW = Math.max(220, effW - padX) / 612;
+        const fitH = Math.max(280, effH - padY) / 792;
+        // Adapte parfaitement la largeur (split-screen, iPad, mobile) sans dépasser 115 % sur grand écran
+        return Math.max(0.42, Math.min(1.15, fitW, fitH * 1.25));
+    };
+
+    const fitSamplePdfToViewport = () => {
+        if (!demoTabId || state.activePdfTabId !== demoTabId) return;
+        if (!dom.pdfContainer || dom.pdfContainer.clientWidth < 80) return;
+        const target = computeSampleFitScale();
+        if (Math.abs((state.currentScale || 1.2) - target) > 0.03) {
+            AnkiApp.pdf?.applyZoom?.(target);
+        }
+        if (dom.pdfContainer) {
+            dom.pdfContainer.scrollLeft = 0;
+        }
+    };
+
     const ensureSamplePdfLoaded = async () => {
         if (demoTabId && state.pdfTabs.some((tab) => tab.id === demoTabId)) {
             if (state.activePdfTabId !== demoTabId) {
                 await AnkiApp.pdf?.switchToTab?.(demoTabId);
             }
+            fitSamplePdfToViewport();
             return;
         }
+        if (savedPdfScale === null) savedPdfScale = state.currentScale || 1.2;
+        const initialFit = computeSampleFitScale();
+        state.currentScale = initialFit;
+
         const file = createSampleLessonPdfFile(i18n?.getLang?.() || 'en');
         const beforeIds = new Set(state.pdfTabs.map((tab) => tab.id));
         await AnkiApp.pdf?.openPdfFiles?.([file]);
@@ -202,8 +234,10 @@
         if (newTab) {
             demoTabId = newTab.id;
             newTab.isTourDemo = true;
+            newTab.currentScale = initialFit;
         }
         await new Promise((r) => setTimeout(r, 220));
+        fitSamplePdfToViewport();
     };
 
     const getSampleTheoremRect = () => {
@@ -998,6 +1032,15 @@
         }
         demoTabId = null;
 
+        if (savedPdfScale !== null) {
+            state.currentScale = savedPdfScale;
+            const zoomResetBtn = document.getElementById('btn-zoom-reset');
+            if (zoomResetBtn && state.pdfTabs.length === 0) {
+                zoomResetBtn.textContent = `${Math.round(savedPdfScale * 100)}%`;
+            }
+            savedPdfScale = null;
+        }
+
         if (savedConfigWasCollapsed !== null) {
             setConfigExpanded(!savedConfigWasCollapsed);
             savedConfigWasCollapsed = null;
@@ -1037,6 +1080,7 @@
         savedMathWasCollapsed = null;
         savedTextModeWasOn = null;
         savedTouchMode = null;
+        savedPdfScale = null;
     };
 
     const start = async (startIdx = 0) => {
@@ -1129,7 +1173,12 @@
         openTopics();
     });
 
-    window.addEventListener('resize', schedulePosition, { passive: true });
+    window.addEventListener('resize', () => {
+        if (active && demoTabId && state.activePdfTabId === demoTabId) {
+            fitSamplePdfToViewport();
+        }
+        schedulePosition();
+    }, { passive: true });
     document.getElementById('left-panel-scroll')?.addEventListener('scroll', schedulePosition, { passive: true });
     dom.pdfContainer?.addEventListener('scroll', schedulePosition, { passive: true });
 
