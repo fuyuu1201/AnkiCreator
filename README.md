@@ -44,7 +44,7 @@ Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator
 ## Features
 
 ### Crop anything — or select text on real PDFs
-Because AnkiCreator crops straight from the page image, selectable text is never needed for scanned sheets or handwritten notes. Working with a digital PDF? Toggle **`Text`** in the PDF toolbar to highlight prose and drop it straight into **→ Front** or **→ Back** in one click — with zero conflict with cropping.
+Because AnkiCreator crops straight from the page image, selectable text is never needed for scanned sheets or handwritten notes. Working with a digital PDF? Toggle **`Text`** in the PDF toolbar to highlight prose and drop it straight into **→ Front** or **→ Back** in one click — with zero conflict with cropping (don't use text mode on math formulas).
 
 | Scanned & handwritten notes (crop, no OCR) | Digital PDFs (`Text` mode → 1-click Front / Back) |
 | :---: | :---: |
