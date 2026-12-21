@@ -1215,11 +1215,16 @@
 
     <!-- TUTORIEL INTERACTIF EN SPOTLIGHT (MODE .APKG) -->
     <div id="tour-overlay" class="hidden fixed inset-0 z-[70] pointer-events-none" role="dialog" aria-modal="false" aria-labelledby="tour-title">
-        <!-- 4 panneaux assombrissant le reste de l'interface tout en laissant la cible cliquable -->
-        <div id="tour-dim-top" class="tour-dim-pane"></div>
-        <div id="tour-dim-bottom" class="tour-dim-pane"></div>
-        <div id="tour-dim-left" class="tour-dim-pane"></div>
-        <div id="tour-dim-right" class="tour-dim-pane"></div>
+        <!-- Masque SVG multi-trous : assombrit le reste tout en gardant la cible ET les boutons colores 100 % lumineux et cliquables -->
+        <svg id="tour-backdrop-svg" class="tour-backdrop-svg" aria-hidden="true">
+            <defs>
+                <mask id="tour-backdrop-mask">
+                    <rect x="0" y="0" width="100%" height="100%" fill="white"></rect>
+                    <g id="tour-mask-holes"></g>
+                </mask>
+            </defs>
+            <rect x="0" y="0" width="100%" height="100%" fill="rgba(5, 8, 12, 0.72)" mask="url(#tour-backdrop-mask)"></rect>
+        </svg>
 
         <!-- Halo lumineux autour de la zone mise en evidence -->
         <div id="tour-ring" class="tour-ring"></div>

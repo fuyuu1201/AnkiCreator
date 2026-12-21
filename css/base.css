@@ -1059,16 +1059,19 @@ dialog#pdf-password-dialog::backdrop {
     z-index: 70;
 }
 
-.tour-dim-pane {
+.tour-backdrop-svg {
     position: fixed;
-    background: rgba(5, 8, 12, 0.72);
-    pointer-events: auto;
-    transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 71;
 }
 
 .tour-ring {
     position: fixed;
     pointer-events: none;
+    z-index: 73;
     border-radius: 10px;
     border: 2px solid var(--c-primary);
     box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35), 0 0 22px var(--c-primary);
@@ -1169,14 +1172,14 @@ html[data-theme="pastel"] {
 
 .tour-callout-ring.tour-callout-c1 {
     border: 2.5px solid var(--tour-c1);
-    background: color-mix(in srgb, var(--tour-c1) 20%, transparent);
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 18px var(--tour-c1);
+    background: transparent;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4), 0 0 18px var(--tour-c1);
 }
 
 .tour-callout-ring.tour-callout-c2 {
     border: 2.5px solid var(--tour-c2);
-    background: color-mix(in srgb, var(--tour-c2) 20%, transparent);
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 18px var(--tour-c2);
+    background: transparent;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4), 0 0 18px var(--tour-c2);
 }
 
 .tour-callout-tag {
@@ -1379,8 +1382,8 @@ html[data-theme="pastel"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tour-dim-pane,
     .tour-ring,
+    .tour-callout-ring,
     .tour-tooltip {
         transition: none;
         animation: none;

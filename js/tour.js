@@ -23,7 +23,9 @@
     let savedMathWasCollapsed = null;
     let savedTextModeWasOn = null;
     let savedTouchMode = null;
+    let savedQuickEditMode = null;
     let savedPdfScale = null;
+    let currentAllowedRects = [];
     let prevCaptureCount = 0;
     let prevQueueCount = 0;
 
@@ -113,10 +115,7 @@
 
     // --- DOM ---
     const overlay = document.getElementById('tour-overlay');
-    const dimTop = document.getElementById('tour-dim-top');
-    const dimBottom = document.getElementById('tour-dim-bottom');
-    const dimLeft = document.getElementById('tour-dim-left');
-    const dimRight = document.getElementById('tour-dim-right');
+    const maskHolesEl = document.getElementById('tour-mask-holes');
     const ringEl = document.getElementById('tour-ring');
     const calloutRingsEl = document.getElementById('tour-callout-rings');
     const cropHintEl = document.getElementById('tour-crop-hint');
@@ -164,9 +163,10 @@
     };
 
     const renderCalloutRings = (step) => {
-        if (!calloutRingsEl) return;
+        const rects = [];
+        if (!calloutRingsEl) return rects;
         calloutRingsEl.innerHTML = '';
-        if (!Array.isArray(step?.callouts) || step.callouts.length === 0) return;
+        if (!Array.isArray(step?.callouts) || step.callouts.length === 0) return rects;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         step.callouts.forEach((c) => {
@@ -179,6 +179,8 @@
             const top = Math.max(2, Math.round(r.top - pad));
             const width = Math.min(vw - left - 2, Math.round(r.width + pad * 2));
             const height = Math.min(vh - top - 2, Math.round(r.height + pad * 2));
+
+            rects.push({ left, top, right: left + width, bottom: top + height, width, height, rx: 8 });
 
             const ring = document.createElement('div');
             ring.className = `tour-callout-ring tour-callout-${c.color || 'c1'}`;
@@ -206,6 +208,25 @@
                 ring.appendChild(tag);
             }
             calloutRingsEl.appendChild(ring);
+        });
+        return rects;
+    };
+
+    const renderSvgMaskHoles = (rects) => {
+        if (!maskHolesEl) return;
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        maskHolesEl.replaceChildren();
+        rects.forEach((r) => {
+            if (!r || r.width <= 0 || r.height <= 0) return;
+            const rect = document.createElementNS(SVG_NS, 'rect');
+            rect.setAttribute('x', String(r.left));
+            rect.setAttribute('y', String(r.top));
+            rect.setAttribute('width', String(r.width));
+            rect.setAttribute('height', String(r.height));
+            rect.setAttribute('rx', String(r.rx ?? 10));
+            rect.setAttribute('ry', String(r.rx ?? 10));
+            rect.setAttribute('fill', 'black');
+            maskHolesEl.appendChild(rect);
         });
     };
 
@@ -453,9 +474,17 @@
             onEnter: async () => {
                 autoCropSampleTheoremIfNeeded();
                 if (AnkiApp.mobile?.isMobileViewport?.()) AnkiApp.mobile.setMobilePane('card');
-                document.getElementById('verso-container')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+                const targetId = (state.captures.verso.length === 0 && state.captures.recto.length > 0)
+                    ? 'recto-container'
+                    : 'verso-container';
+                document.getElementById(targetId)?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
             },
-            getRect: () => document.getElementById('verso-container')?.getBoundingClientRect(),
+            getRect: () => {
+                const targetId = (state.captures.verso.length === 0 && state.captures.recto.length > 0)
+                    ? 'recto-container'
+                    : 'verso-container';
+                return document.getElementById(targetId)?.getBoundingClientRect();
+            },
             titleKey: 'spot4Title',
             bodyKey: 'spot4Body',
             extraAction: () => {
@@ -722,19 +751,11 @@
     };
 
     const setFullBackdrop = () => {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        if (dimTop) {
-            dimTop.style.top = '0px';
-            dimTop.style.left = '0px';
-            dimTop.style.width = `${vw}px`;
-            dimTop.style.height = `${vh}px`;
-        }
-        [dimBottom, dimLeft, dimRight].forEach((p) => {
-            if (p) { p.style.width = '0px'; p.style.height = '0px'; }
-        });
+        currentAllowedRects = [];
+        renderSvgMaskHoles([]);
         ringEl?.classList.add('hidden');
         cropHintEl?.classList.add('hidden');
+        if (calloutRingsEl) calloutRingsEl.innerHTML = '';
     };
 
     const positionSpotlight = () => {
@@ -758,34 +779,9 @@
             const top = Math.max(0, Math.round(raw.top - pad));
             const right = Math.min(vw, Math.round(raw.right + pad));
             const bottom = Math.min(vh, Math.round(raw.bottom + pad));
-            hole = { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+            hole = { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top), rx: 10 };
         } else {
-            hole = { left: vw / 2, top: vh / 2, right: vw / 2, bottom: vh / 2, width: 0, height: 0 };
-        }
-
-        if (dimTop) {
-            dimTop.style.top = '0px';
-            dimTop.style.left = '0px';
-            dimTop.style.width = `${vw}px`;
-            dimTop.style.height = `${hole.top}px`;
-        }
-        if (dimBottom) {
-            dimBottom.style.top = `${hole.bottom}px`;
-            dimBottom.style.left = '0px';
-            dimBottom.style.width = `${vw}px`;
-            dimBottom.style.height = `${Math.max(0, vh - hole.bottom)}px`;
-        }
-        if (dimLeft) {
-            dimLeft.style.top = `${hole.top}px`;
-            dimLeft.style.left = '0px';
-            dimLeft.style.width = `${hole.left}px`;
-            dimLeft.style.height = `${hole.height}px`;
-        }
-        if (dimRight) {
-            dimRight.style.top = `${hole.top}px`;
-            dimRight.style.left = `${hole.right}px`;
-            dimRight.style.width = `${Math.max(0, vw - hole.right)}px`;
-            dimRight.style.height = `${hole.height}px`;
+            hole = { left: vw / 2, top: vh / 2, right: vw / 2, bottom: vh / 2, width: 0, height: 0, rx: 10 };
         }
 
         if (ringEl) {
@@ -796,7 +792,11 @@
             ringEl.classList.toggle('hidden', hole.width === 0 || hole.height === 0);
         }
 
-        renderCalloutRings(step);
+        const calloutRects = renderCalloutRings(step);
+        currentAllowedRects = [];
+        if (hole.width > 0 && hole.height > 0) currentAllowedRects.push(hole);
+        calloutRects.forEach((cr) => currentAllowedRects.push(cr));
+        renderSvgMaskHoles(currentAllowedRects);
 
         if (cropHintEl) {
             const showHint = Boolean(step.showCropHint && hole.width > 120 && hole.height > 80);
@@ -1104,6 +1104,13 @@
             savedTouchMode = null;
         }
 
+        if (savedQuickEditMode !== null && Boolean(state.quickEditMode) !== savedQuickEditMode) {
+            document.getElementById('btn-quick-edit')?.click();
+            savedQuickEditMode = null;
+        } else {
+            savedQuickEditMode = null;
+        }
+
         if (demoTabId && state.pdfTabs.some((tab) => tab.id === demoTabId)) {
             try { await AnkiApp.pdf?.closeTab?.(demoTabId); } catch {}
         }
@@ -1157,7 +1164,9 @@
         savedMathWasCollapsed = null;
         savedTextModeWasOn = null;
         savedTouchMode = null;
+        savedQuickEditMode = null;
         savedPdfScale = null;
+        currentAllowedRects = [];
     };
 
     const start = async (startIdx = 0) => {
@@ -1174,21 +1183,170 @@
         renderHub();
     };
 
-    // Reprend le tutoriel quand l'utilisateur ferme l'annotateur ou la modale Chemins
-    ['annotate-modal', 'apkg-paths-modal'].forEach((modalId) => {
+    // --- Pause/reprise automatique pour TOUTE modale ouverte pendant le tutoriel (clic direct ou bouton d'aide) ---
+    const pauseTourForModal = (modalId) => {
+        if (!active || pausedForModalId) return;
+        pausedForModalId = modalId;
+        overlay?.classList.add('hidden');
+    };
+
+    const resumeTourFromModal = (modalId) => {
+        if (!active || pausedForModalId !== modalId) return;
+        pausedForModalId = null;
+        overlay?.classList.remove('hidden');
+        if (viewMode === 'part1') {
+            const cur = PART1_STEPS[currentStepIdx];
+            if (modalId === 'annotate-modal' && cur?.id === 'annotate-occlude') {
+                renderStep(currentStepIdx + 1);
+            } else if (modalId === 'export-apkg-modal' && cur?.id === 'export-apkg') {
+                renderHub();
+            } else {
+                renderStep(currentStepIdx);
+            }
+        } else if (viewMode === 'topic') {
+            if (modalId === 'apkg-paths-modal') {
+                renderHub();
+            } else {
+                renderStep(currentStepIdx);
+            }
+        } else {
+            renderHub();
+        }
+    };
+
+    ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'tutorial-modal'].forEach((modalId) => {
         const modalEl = document.getElementById(modalId);
         if (modalEl && 'MutationObserver' in window) {
             new MutationObserver(() => {
-                if (active && pausedForModalId === modalId && modalEl.classList.contains('hidden')) {
-                    pausedForModalId = null;
-                    overlay?.classList.remove('hidden');
-                    if (viewMode === 'part1') {
-                        renderStep(Math.min(PART1_STEPS.length - 1, currentStepIdx + 1));
-                    } else {
-                        renderHub();
-                    }
+                if (!active) return;
+                const isOpen = !modalEl.classList.contains('hidden');
+                if (isOpen && !pausedForModalId) {
+                    pauseTourForModal(modalId);
+                } else if (!isOpen && pausedForModalId === modalId) {
+                    resumeTourFromModal(modalId);
                 }
             }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+        }
+    });
+
+    const shortcutsDialog = document.getElementById('recto-shortcuts-dialog');
+    if (shortcutsDialog && 'MutationObserver' in window) {
+        new MutationObserver(() => {
+            if (!active) return;
+            const isOpen = shortcutsDialog.hasAttribute('open');
+            if (isOpen && !pausedForModalId) {
+                pauseTourForModal('recto-shortcuts-dialog');
+            } else if (!isOpen && pausedForModalId === 'recto-shortcuts-dialog') {
+                resumeTourFromModal('recto-shortcuts-dialog');
+            }
+        }).observe(shortcutsDialog, { attributes: true, attributeFilter: ['open'] });
+    }
+
+    // --- Filtre d'interactions : autorise les clics dans TOUTES les zones lumineuses (cible + boutons colores) et bloque le fond assombri ---
+    const isPointInAllowedRects = (x, y) => currentAllowedRects.some(
+        (r) => x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2
+    );
+
+    const guardDimmedInteractions = (e) => {
+        if (!active || pausedForModalId || !overlay || overlay.classList.contains('hidden')) return;
+        const target = e.target;
+        if (!target) return;
+
+        // Autorise les clics synthetiques (ex: <label> -> <input type="file">)
+        if (target.id === 'file-input' || (e.clientX === 0 && e.clientY === 0 && target.tagName === 'INPUT')) return;
+        // Autorise la bulle flottante de selection de texte PDF
+        const textPop = document.getElementById('pdf-text-popover');
+        if (textPop && textPop.contains(target)) return;
+
+        if (viewMode === 'hub') {
+            if (hubEl && hubEl.contains(target)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+
+        if (tooltipEl && tooltipEl.contains(target)) return;
+        if (isPointInAllowedRects(e.clientX, e.clientY)) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    document.addEventListener('pointerdown', guardDimmedInteractions, true);
+    document.addEventListener('click', guardDimmedInteractions, true);
+
+    // --- Réactions interactives en direct quand l'utilisateur clique sur les boutons mis en évidence ---
+    const currentStepId = () => {
+        if (!active || pausedForModalId || viewMode === 'hub') return null;
+        return getActiveSteps()[currentStepIdx]?.id || null;
+    };
+
+    document.getElementById('btn-target-recto')?.addEventListener('click', () => {
+        if (currentStepId() === 'capture-target') {
+            utils.showMessage(t('spotReactTargetMsg', { side: i18n?.sideLabel?.('recto') || 'Front' }));
+            schedulePosition();
+        }
+    });
+    document.getElementById('btn-target-verso')?.addEventListener('click', () => {
+        if (currentStepId() === 'capture-target') {
+            utils.showMessage(t('spotReactTargetMsg', { side: i18n?.sideLabel?.('verso') || 'Back' }));
+            schedulePosition();
+        }
+    });
+
+    document.getElementById('btn-touch-mode')?.addEventListener('click', () => {
+        const sid = currentStepId();
+        if (sid === 'crop-pdf' || sid === 'touch-btn') {
+            if (savedTouchMode === null) savedTouchMode = state.touchCaptureMode === 'draw' ? 'scroll' : 'draw';
+            setTimeout(() => {
+                utils.showMessage(state.touchCaptureMode === 'draw' ? t('spotReactCaptureOnMsg') : t('spotReactScrollOnMsg'));
+                schedulePosition();
+            }, 30);
+        }
+    });
+
+    document.getElementById('btn-text-select-mode')?.addEventListener('click', () => {
+        const sid = currentStepId();
+        if (sid === 'crop-pdf' || sid === 'text-btn' || sid === 'text-try') {
+            if (savedTextModeWasOn === null) savedTextModeWasOn = !state.pdfTextMode;
+            setTimeout(() => {
+                utils.showMessage(state.pdfTextMode ? t('spotReactTextOnMsg') : t('spotReactTextOffMsg'));
+                schedulePosition();
+            }, 30);
+        }
+    });
+
+    document.getElementById('btn-quick-edit')?.addEventListener('click', () => {
+        if (currentStepId() === 'quick-edit') {
+            if (savedQuickEditMode === null) savedQuickEditMode = !state.quickEditMode;
+            setTimeout(() => {
+                utils.showMessage(state.quickEditMode ? t('spotReactQuickEditOnMsg') : t('spotReactQuickEditOffMsg'));
+                if (state.quickEditMode) {
+                    const snapIdx = currentStepIdx;
+                    setTimeout(() => {
+                        if (active && viewMode === 'part1' && currentStepIdx === snapIdx) {
+                            renderStep(snapIdx + 1);
+                        }
+                    }, 900);
+                }
+            }, 30);
+        }
+    });
+
+    document.getElementById('apkg-path-config-wrapper')?.addEventListener('click', (e) => {
+        if (currentStepId() !== 'deck-path') return;
+        if (e.target.closest('.apkg-add-level-btn') || e.target.closest('#btn-save-fav-config')) {
+            setTimeout(schedulePosition, 60);
+        }
+    });
+
+    document.getElementById('file-input')?.addEventListener('change', () => {
+        if (currentStepId() === 'add-pdf') {
+            const snapIdx = currentStepIdx;
+            setTimeout(() => {
+                if (active && viewMode === 'part1' && currentStepIdx === snapIdx && state.pdfTabs.length > 0) {
+                    renderStep(snapIdx + 1);
+                }
+            }, 450);
         }
     });
 
