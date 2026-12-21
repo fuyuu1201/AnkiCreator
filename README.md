@@ -141,4 +141,4 @@ Prefer running from a local folder instead of the hosted browser app?
 
 Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE). For technical architecture, offline caching, and project layout, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-This website wouldn't really exist without Gemini
+Full disclosure, I'm a student and not a developer, so I built it with the help of Gemini.
