@@ -249,6 +249,7 @@
         content.classList.toggle('hidden', !expand);
         content.classList.toggle('flex', expand);
         if (chevron) chevron.classList.toggle('rotate-180', expand);
+        document.getElementById('btn-toggle-math')?.setAttribute('aria-expanded', expand ? 'true' : 'false');
     };
 
     const setTextModeDemo = (enable) => {

@@ -737,17 +737,6 @@
             mathMainGridEl.appendChild(toggleBtn);
         }
 
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.id = 'btn-customize-math-shortcuts';
-        editBtn.className = 'math-btn math-delim-btn math-customize-btn';
-        editBtn.title = t('mathCustomizeTitle');
-        editBtn.setAttribute('aria-label', t('mathCustomizeAria'));
-        editBtn.innerHTML = `${AnkiApp.icons?.edit || '✎'}`;
-        editBtn.addEventListener('mousedown', (e) => e.preventDefault());
-        editBtn.addEventListener('click', openMathShortcutsDialog);
-        mathMainGridEl.appendChild(editBtn);
-
         mathExtraPanelEl.classList.toggle('hidden', !mathExtraExpanded || extraItems.length === 0);
         mathExtraPanelEl.classList.toggle('flex', mathExtraExpanded && extraItems.length > 0);
     };
@@ -948,6 +937,7 @@
         mathEditorTab = 'extra';
         renderMathShortcutsEditorRows();
     });
+    document.getElementById('btn-customize-math-shortcuts')?.addEventListener('click', openMathShortcutsDialog);
     document.getElementById('btn-close-math-shortcuts-dialog')?.addEventListener('click', closeMathShortcutsDialog);
     document.getElementById('btn-math-shortcuts-cancel')?.addEventListener('click', closeMathShortcutsDialog);
     document.getElementById('btn-math-shortcuts-save')?.addEventListener('click', saveMathShortcutsFromDialog);

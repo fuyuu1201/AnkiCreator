@@ -534,17 +534,20 @@
 
     const mathContent = document.getElementById('math-content');
     const mathChevron = document.getElementById('math-chevron');
+    const mathToggleBtn = document.getElementById('btn-toggle-math');
     const setMathKeyboardOpen = (isOpen) => {
         if (!mathContent) return;
         mathContent.classList.toggle('hidden', !isOpen);
         mathContent.classList.toggle('flex', isOpen);
         mathChevron?.classList.toggle('rotate-180', isOpen);
+        mathToggleBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         try { localStorage.setItem('anki_math_kb_open', isOpen ? '1' : '0'); } catch {}
     };
     let savedMathOpen = false;
     try { savedMathOpen = localStorage.getItem('anki_math_kb_open') === '1'; } catch {}
     setMathKeyboardOpen(savedMathOpen);
-    document.getElementById('btn-toggle-math')?.addEventListener('click', () => {
+    document.getElementById('math-kb-header')?.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-customize-math-shortcuts')) return;
         setMathKeyboardOpen(mathContent.classList.contains('hidden'));
     });
 

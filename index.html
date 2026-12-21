@@ -277,16 +277,19 @@
 
             <!-- Clavier Math (repliable pour garder Recto & Verso bien visibles) -->
             <div class="tex2jax_ignore bg-theme-dark rounded-lg border border-theme-border">
-                <button type="button" id="btn-toggle-math" class="w-full flex items-center justify-between gap-2 p-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white">
-                    <div class="flex items-center gap-1.5 min-w-0">
+                <div id="math-kb-header" class="flex items-center">
+                    <button type="button" id="btn-toggle-math" aria-expanded="false" aria-controls="math-content" class="flex items-center gap-1.5 min-w-0 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <span class="truncate" data-i18n="mathKbHeading">Clavier Math</span>
                         <span class="math-latex-tag text-[10px] font-mono text-gray-500 font-normal shrink-0">LaTeX</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    </button>
+                    <button type="button" id="btn-customize-math-shortcuts" class="math-customize-btn shrink-0" title="Personnaliser les boutons du clavier LaTeX" data-i18n-title="mathCustomizeTitle" aria-label="Personnaliser le clavier Math LaTeX" data-i18n-aria="mathCustomizeAria">
+                        <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4.586a1 1 0 00.707-.293l10.914-10.914a2 2 0 000-2.828l-1.172-1.172a2 2 0 00-2.828 0L5.293 15.707A1 1 0 005 16.414V20z"/></svg>
+                    </button>
+                    <div id="math-kb-header-right" class="flex-1 flex items-center justify-end gap-1.5 shrink-0 cursor-pointer">
                         <span id="math-target-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap">Cible : Recto</span>
                         <svg id="math-chevron" class="w-4 h-4 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </div>
-                </button>
+                </div>
 
                 <div id="math-content" class="hidden flex-col gap-1.5 p-2.5 pt-2 border-t border-theme-border">
                 <!-- Étape 1 : Ouvrir un environnement LaTeX -->

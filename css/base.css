@@ -562,7 +562,7 @@ html.is-apkg-mode #btn-sync-decks,
     }
 }
 
-@container leftpanel (max-width: 305px) {
+@container leftpanel (max-width: 335px) {
     .math-latex-tag {
         display: none !important;
     }
@@ -1068,12 +1068,55 @@ dialog#pdf-password-dialog::backdrop {
     border-style: dashed !important;
 }
 
-.math-customize-btn {
-    opacity: 0.78;
-    padding: 0 0.4rem !important;
+#math-kb-header {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
 }
 
-.math-customize-btn:hover {
+#btn-toggle-math {
+    padding: 0.625rem 0.2rem 0.625rem 0.625rem;
+    transition: color 0.15s ease;
+}
+
+#math-kb-header-right {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    padding: 0.625rem 0.625rem 0.625rem 0.2rem;
+    color: var(--c-muted);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+#math-kb-header:hover:not(:has(#btn-customize-math-shortcuts:hover)) #btn-toggle-math,
+#math-kb-header:hover:not(:has(#btn-customize-math-shortcuts:hover)) #math-kb-header-right {
+    color: var(--c-text) !important;
+}
+
+.math-customize-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    padding: 0;
+    border-radius: 0.25rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--c-muted);
+    opacity: 0.82;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.math-customize-btn:hover,
+.math-customize-btn:focus-visible {
+    color: var(--c-secondary);
+    background-color: color-mix(in srgb, var(--c-primary) 14%, transparent);
+    border-color: color-mix(in srgb, var(--c-primary) 38%, transparent);
     opacity: 1;
 }
 
