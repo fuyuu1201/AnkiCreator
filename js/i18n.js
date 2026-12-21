@@ -189,7 +189,7 @@
             nextPageAria: "Page suivante",
             pageNumAria: "Numéro de page",
             pageNumTitle: "Tapez un numéro de page puis Entrée",
-            touchModeTitle: "Mode tactile : Défiler (appui long ou Apple Pencil pour capturer) / Capturer directement au doigt",
+            touchModeTitle: "Mode tactile : Défiler (appui long ou stylet / Apple Pencil pour capturer) / Capturer directement au doigt",
             touchModeScroll: "Défiler",
             touchModeCapture: "Capturer",
             touchModeDrawMsg: "Mode Capture : glissez à 1 doigt pour découper (2 doigts pour défiler).",
@@ -239,7 +239,7 @@
             helpSec1Title: "1. PDF, Captures & Annotations",
             helpSec1Items: [
                 '<strong class="text-white">Multi-PDF en onglets :</strong> Ouvrez ou glissez plusieurs PDF scannés (même de 100 Mo+). Seules les pages affichées sont lues sur disque et les onglets inactifs hibernent automatiquement pour préserver la RAM sur iPad.',
-                '<strong class="text-white">Capturer (Souris / Apple Pencil) :</strong> Tracez directement un rectangle sur le PDF ou collez une capture via <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.',
+                '<strong class="text-white">Capturer (Souris / Stylet / Apple Pencil) :</strong> Tracez directement un rectangle sur le PDF ou collez une capture via <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.',
                 '<strong class="text-white">Tactile au doigt :</strong> Maintenez <strong>0,3 s</strong> puis glissez pour capturer, ou basculez le bouton <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Défiler / Capturer</kbd>.',
                 '<strong class="text-white">Scroll verrouillé au zoom :</strong> Au doigt, le défilement reste aligné sur l\'axe vertical (pincez à <strong>2 doigts</strong> pour zoomer et vous déplacer librement).',
                 '<strong class="text-white">Annoter & Occulter :</strong> Touchez une image ajoutée pour dessiner, ajouter du texte ou poser un cadre occultant (<strong class="text-white">Recto masqué + Verso révélé</strong> en 1 clic).'
@@ -403,7 +403,7 @@
             annDesktopHint: "Ctrl/Cmd + molette pour zoomer · Espace + glisser pour déplacer",
             annTouchHint: "Pincer à 2 doigts pour zoomer et déplacer",
             annToolPen: "Stylo",
-            annToolPenTitle: "Stylo / Apple Pencil",
+            annToolPenTitle: "Stylo / Stylet",
             annToolArrow: "Flèche",
             annToolRect: "Cadre",
             annToolRectTitle: "Encadrer une zone",
@@ -654,7 +654,7 @@
             nextPageAria: "Next page",
             pageNumAria: "Page number",
             pageNumTitle: "Type a page number and press Enter",
-            touchModeTitle: "Touch mode: Scroll (long-press or Apple Pencil to capture) / Capture directly with finger",
+            touchModeTitle: "Touch mode: Scroll (long-press or stylus / Apple Pencil to capture) / Capture directly with finger",
             touchModeScroll: "Scroll",
             touchModeCapture: "Capture",
             touchModeDrawMsg: "Capture mode: drag with 1 finger to crop (2 fingers to scroll).",
@@ -704,7 +704,7 @@
             helpSec1Title: "1. PDF, Captures & Annotations",
             helpSec1Items: [
                 '<strong class="text-white">Multi-PDF tabs:</strong> Open or drag multiple scanned PDFs (even 100 MB+). Only visible pages are read from disk and inactive tabs hibernate automatically to save RAM on iPad.',
-                '<strong class="text-white">Capture (Mouse / Apple Pencil):</strong> Drag a rectangle directly on the PDF or paste a screenshot with <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.',
+                '<strong class="text-white">Capture (Mouse / Stylus / Apple Pencil):</strong> Drag a rectangle directly on the PDF or paste a screenshot with <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.',
                 '<strong class="text-white">Touch controls:</strong> Hold <strong>0.3s</strong> then drag to capture, or switch the <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Scroll / Capture</kbd> button.',
                 '<strong class="text-white">Axis-locked scrolling:</strong> Single-finger scroll stays vertically aligned when zoomed in (pinch with <strong>2 fingers</strong> to zoom and pan freely).',
                 '<strong class="text-white">Annotate & Occlude:</strong> Tap any added image to draw, add text, or place occlusion masks (<strong class="text-white">Masked Front + Revealed Back</strong> in 1 click).'
@@ -868,7 +868,7 @@
             annDesktopHint: "Ctrl/Cmd + wheel to zoom · Space + drag to pan",
             annTouchHint: "Pinch with 2 fingers to zoom and pan",
             annToolPen: "Pen",
-            annToolPenTitle: "Pen / Apple Pencil",
+            annToolPenTitle: "Pen / Stylus",
             annToolArrow: "Arrow",
             annToolRect: "Box",
             annToolRectTitle: "Draw a rectangle",

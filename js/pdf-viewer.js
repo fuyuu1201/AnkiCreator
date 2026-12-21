@@ -9,7 +9,7 @@
         }
     }
 
-    const IS_IPAD_OR_TOUCH = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    const IS_IPAD_OR_TOUCH = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const MAX_RENDERED_PAGES = IS_IPAD_OR_TOUCH ? 6 : 12; // Cache LRU strict sur iPad (limite GPU WebKit)
     const VIEWPORT_MARGIN_PX = IS_IPAD_OR_TOUCH ? 450 : 750; // Préchargement réduit sur iPad
@@ -49,6 +49,25 @@
     const ICON_CAPTURE = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 2v4M2 6h4M18 22v-4M22 18h-4M6 6h12v12H6z"/></svg>';
 
     let isPdfCapturingTouch = false;
+    let isPdfStylusActive = false;
+    let lastStylusOrTouchTime = 0;
+
+    // Détection universelle du stylet (Android S Pen / USI, Apple Pencil, Surface Pen) avant touchstart
+    dom.pdfContainer?.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'pen') {
+            isPdfStylusActive = true;
+            lastStylusOrTouchTime = performance.now();
+        }
+    }, { capture: true });
+
+    const clearGlobalStylusFlag = (e) => {
+        if (e.pointerType === 'pen') {
+            isPdfStylusActive = false;
+            lastStylusOrTouchTime = performance.now();
+        }
+    };
+    window.addEventListener('pointerup', clearGlobalStylusFlag, { capture: true });
+    window.addEventListener('pointercancel', clearGlobalStylusFlag, { capture: true });
 
     const syncPdfBackdropState = () => {
         document.documentElement.classList.toggle('pdf-open', !!state.pdfDoc);
@@ -298,6 +317,15 @@
             ctx.fill();
         };
 
+        let activePenPointerId = null;
+
+        const releasePenCapture = () => {
+            if (activePenPointerId !== null && overlay.hasPointerCapture?.(activePenPointerId)) {
+                try { overlay.releasePointerCapture(activePenPointerId); } catch {}
+            }
+            activePenPointerId = null;
+        };
+
         const cleanupMouseListeners = () => {
             window.removeEventListener('mousemove', onWindowMouseMove);
             window.removeEventListener('mouseup', onWindowMouseUp);
@@ -314,7 +342,9 @@
 
         const cancelCapture = () => {
             clearHoldTimer();
+            releasePenCapture();
             isPdfCapturingTouch = false;
+            isPdfStylusActive = false;
             if (!isDrawing) return;
             isDrawing = false;
             ctx.clearRect(0, 0, overlay.width, overlay.height);
@@ -323,7 +353,9 @@
 
         const finishCapture = () => {
             clearHoldTimer();
+            releasePenCapture();
             isPdfCapturingTouch = false;
+            isPdfStylusActive = false;
             if (!isDrawing) return;
             isDrawing = false;
             ctx.clearRect(0, 0, overlay.width, overlay.height);
@@ -376,6 +408,7 @@
 
         overlay.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
+            if (performance.now() - lastStylusOrTouchTime < 500) return;
             e.preventDefault();
             isDrawing = true;
             document.body.style.userSelect = 'none';
@@ -390,8 +423,64 @@
             window.addEventListener('keydown', onWindowKeyDown);
         });
 
-        // --- Tactile intelligent & Apple Pencil (iPad / Tablette) ---
+        // --- Stylet universel (Android S Pen / USI, Apple Pencil, Surface Pen) via Pointer Events ---
+        overlay.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'pen') return;
+            if (e.button !== 0 && e.button !== -1) return;
+            e.preventDefault();
+            clearHoldTimer();
+            activePenPointerId = e.pointerId;
+            isPdfStylusActive = true;
+            isPdfCapturingTouch = true;
+            isDrawing = true;
+            lastStylusOrTouchTime = performance.now();
+            document.body.style.userSelect = 'none';
+
+            const pos = getClampedCoords(e.clientX, e.clientY);
+            startX = pos.x;
+            startY = pos.y;
+            lastPos = { x: pos.x, y: pos.y };
+            drawSelectionBox(pos);
+
+            try { overlay.setPointerCapture(e.pointerId); } catch {}
+            window.addEventListener('keydown', onWindowKeyDown);
+        });
+
+        overlay.addEventListener('pointermove', (e) => {
+            if (activePenPointerId === null || e.pointerId !== activePenPointerId || !isDrawing) return;
+            if (!overlay.isConnected) return cancelCapture();
+            e.preventDefault();
+            const pos = getClampedCoords(e.clientX, e.clientY);
+            lastPos = { x: pos.x, y: pos.y };
+            drawSelectionBox(pos);
+        });
+
+        overlay.addEventListener('pointerup', (e) => {
+            if (activePenPointerId === null || e.pointerId !== activePenPointerId) return;
+            e.preventDefault();
+            lastStylusOrTouchTime = performance.now();
+            if (overlay.isConnected) {
+                const pos = getClampedCoords(e.clientX, e.clientY);
+                lastPos = { x: pos.x, y: pos.y };
+            }
+            finishCapture();
+        });
+
+        overlay.addEventListener('pointercancel', (e) => {
+            if (activePenPointerId === null || e.pointerId !== activePenPointerId) return;
+            cancelCapture();
+        });
+
+        // --- Tactile intelligent & repli Apple Pencil (iPad / Android) ---
         overlay.addEventListener('touchstart', (e) => {
+            lastStylusOrTouchTime = performance.now();
+
+            // Si un stylet (Android/iPad) est actif, bloque le scroll natif Chrome/Safari et rejette la paume
+            if (activePenPointerId !== null || isPdfStylusActive) {
+                e.preventDefault();
+                return;
+            }
+
             if (e.touches.length !== 1) {
                 cancelCapture();
                 return;
@@ -425,6 +514,11 @@
         }, { passive: false });
 
         overlay.addEventListener('touchmove', (e) => {
+            if (activePenPointerId !== null || isPdfStylusActive) {
+                e.preventDefault();
+                return;
+            }
+
             if (e.touches.length !== 1) {
                 cancelCapture();
                 return;
@@ -447,6 +541,8 @@
         }, { passive: false });
 
         overlay.addEventListener('touchend', (e) => {
+            lastStylusOrTouchTime = performance.now();
+            if (activePenPointerId !== null) return;
             clearHoldTimer();
             if (!isDrawing) return;
             e.preventDefault();
@@ -454,6 +550,7 @@
         }, { passive: false });
 
         overlay.addEventListener('touchcancel', () => {
+            if (activePenPointerId !== null) return;
             cancelCapture();
         });
     };
@@ -1385,6 +1482,10 @@
 
     dom.pdfContainer.addEventListener('touchstart', (e) => {
         clearTimeout(unlockAxisTimer);
+        if (isPdfStylusActive) {
+            singleTouchAxis = null;
+            return;
+        }
         if (e.touches.length === 2 && state.pdfDoc) {
             singleTouchAxis = null;
             e.preventDefault();
@@ -1404,6 +1505,7 @@
     }, { passive: false });
 
     dom.pdfContainer.addEventListener('touchmove', (e) => {
+        if (isPdfStylusActive) return;
         if (e.touches.length === 2 && state.pdfDoc && pinchStartDist > 0) {
             singleTouchAxis = null;
             e.preventDefault();
