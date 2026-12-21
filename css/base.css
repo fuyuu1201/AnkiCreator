@@ -1012,10 +1012,9 @@ details[open] > summary .details-chevron {
     opacity: 1;
 }
 
-/* Modale native de personnalisation des raccourcis Recto, mot de passe PDF & tutoriel */
+/* Modale native de personnalisation des raccourcis Recto & mot de passe PDF */
 dialog#recto-shortcuts-dialog,
-dialog#pdf-password-dialog,
-dialog#onboarding-dialog {
+dialog#pdf-password-dialog {
     padding: 0;
     border: none;
     background: transparent;
@@ -1032,27 +1031,18 @@ dialog#pdf-password-dialog {
     max-width: 24rem;
 }
 
-dialog#onboarding-dialog {
-    width: min(94vw, 44rem);
-    max-width: 44rem;
-    max-height: 90vh;
-}
-
 dialog#recto-shortcuts-dialog[open],
-dialog#pdf-password-dialog[open],
-dialog#onboarding-dialog[open] {
+dialog#pdf-password-dialog[open] {
     display: flex;
 }
 
 dialog#recto-shortcuts-dialog:modal,
-dialog#pdf-password-dialog:modal,
-dialog#onboarding-dialog:modal {
+dialog#pdf-password-dialog:modal {
     overscroll-behavior: contain;
 }
 
 dialog#recto-shortcuts-dialog::backdrop,
-dialog#pdf-password-dialog::backdrop,
-dialog#onboarding-dialog::backdrop {
+dialog#pdf-password-dialog::backdrop {
     background-color: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
@@ -1064,27 +1054,124 @@ dialog#onboarding-dialog::backdrop {
     width: 100%;
 }
 
-.onboarding-card {
-    width: 100%;
-    max-height: 90vh;
+/* --- Tutoriel interactif en spotlight (mode .apkg) --- */
+#tour-overlay {
+    z-index: 70;
 }
 
-.onboarding-media-frame {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    max-height: 44vh;
-    background: #0d1117;
-    border: 1px solid var(--c-border);
-    border-radius: 0.625rem;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.tour-dim-pane {
+    position: fixed;
+    background: rgba(5, 8, 12, 0.72);
+    pointer-events: auto;
+    transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+
+.tour-ring {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 10px;
+    border: 2px solid var(--c-primary);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35), 0 0 22px var(--c-primary);
+    transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+    animation: tourRingPulse 2s ease-in-out infinite;
+}
+
+@keyframes tourRingPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.3), 0 0 14px var(--c-primary); }
+    50% { box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.3), 0 0 26px var(--c-primary); }
+}
+
+.tour-also-highlight {
+    position: relative;
+    z-index: 72 !important;
+    box-shadow: 0 0 0 2px var(--c-primary), 0 0 16px var(--c-primary) !important;
+}
+
+.tour-crop-hint {
+    position: fixed;
+    pointer-events: none;
+    border: 2px dashed var(--c-primary);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+    animation: tourCropPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes tourCropPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 0.95; }
+}
+
+.tour-tooltip {
+    position: fixed;
+    width: min(350px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    pointer-events: auto;
+    z-index: 75;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--c-primary);
+    transition: top 0.22s ease, left 0.22s ease;
+}
+
+.tour-arrow {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: var(--c-panel);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+.tour-arrow[data-side="right"] {
+    border-left: 1.5px solid var(--c-primary);
+    border-bottom: 1.5px solid var(--c-primary);
+}
+
+.tour-arrow[data-side="left"] {
+    border-right: 1.5px solid var(--c-primary);
+    border-top: 1.5px solid var(--c-primary);
+}
+
+.tour-arrow[data-side="bottom"] {
+    border-left: 1.5px solid var(--c-primary);
+    border-top: 1.5px solid var(--c-primary);
+}
+
+.tour-arrow[data-side="top"] {
+    border-right: 1.5px solid var(--c-primary);
+    border-bottom: 1.5px solid var(--c-primary);
+}
+
+.tour-body {
+    color: var(--c-text);
+    opacity: 0.94;
+    line-height: 1.48;
+}
+
+.tour-body ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.35rem 0 0 0;
+}
+
+.tour-body li {
+    position: relative;
+    padding-left: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+.tour-body li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.48em;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--c-primary);
 }
 
 .onboarding-dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 9999px;
     background: var(--c-text);
     opacity: 0.28;
@@ -1099,40 +1186,26 @@ dialog#onboarding-dialog::backdrop {
 }
 
 .onboarding-dot.is-active {
-    width: 24px;
+    width: 18px;
     background: var(--c-primary);
     opacity: 1;
 }
 
-#btn-onboarding-prev.hidden,
-#btn-onboarding-prev[hidden] {
+#btn-tour-prev.hidden,
+#btn-tour-prev[hidden] {
     display: none !important;
 }
 
-.onboarding-bullets {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    color: var(--c-text);
-}
-
-.onboarding-bullets li {
-    position: relative;
-    padding-left: 0.9rem;
-    opacity: 0.92;
-}
-
-.onboarding-bullets li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.48em;
-    width: 5px;
-    height: 5px;
-    border-radius: 9999px;
-    background: var(--c-primary);
+@media (prefers-reduced-motion: reduce) {
+    .tour-dim-pane,
+    .tour-ring,
+    .tour-tooltip {
+        transition: none;
+        animation: none;
+    }
+    .tour-crop-hint {
+        animation: none;
+    }
 }
 
 .shortcut-editor-card {

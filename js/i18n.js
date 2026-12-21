@@ -259,54 +259,34 @@
             helpTitle: "Guide complet — AnkiCreator",
             helpSubtitle: "Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad",
             helpLangLabel: "Langue",
-            helpReplayTourBtn: "Tutoriel visuel",
+            helpReplayTourBtn: "Tutoriel interactif",
             tourBadge: "Guide .apkg",
+            tourDotsAria: "Étapes du tutoriel",
             tourSkipBtn: "Passer",
             tourBackBtn: "Retour",
             tourNextBtn: "Suivant →",
-            tourFinishBtn: "Commencer",
-            tourSlides: [
-                {
-                    image: "docs/screenshots/scanned-notes-space.png",
-                    alt: "Aperçu de la capture directe d'un PDF manuscrit vers le Verso d'une carte Anki",
-                    title: "1. Ouvre tes PDF et capture n'importe quelle zone",
-                    bullets: [
-                        '<strong class="text-theme-text">Ouvre ou glisse tes PDF</strong> (polycopiés, diapos ou notes manuscrites scannées) — aucun OCR requis.',
-                        '<strong class="text-theme-text">Trace un rectangle</strong> directement sur la page pour découper une formule, un schéma ou un théorème dans le Recto ou le Verso (ou colle via <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>).',
-                        '<strong class="text-theme-text">Vrais PDF & tablettes :</strong> Active <kbd class="bg-theme-dark px-1 rounded border border-theme-border">Texte</kbd> pour surligner et envoyer du texte en 1 clic. Sur tablette, capture au stylet ou en maintenant 0,3 s au doigt.'
-                    ]
-                },
-                {
-                    image: "docs/screenshots/annotator-occlusion.png",
-                    alt: "Éditeur d'annotation et d'occultation d'image avec cadre rouge à point d'interrogation",
-                    title: "2. Occultation d'image en 1 clic & Édition auto",
-                    bullets: [
-                        '<strong class="text-theme-text">Clique sur une capture</strong> (ou active <kbd class="bg-theme-dark px-1 rounded border border-theme-border">Édition auto</kbd> à côté du Verso) pour ouvrir l\'éditeur.',
-                        '<strong class="text-theme-text">Masque ce que tu veux réviser</strong> avec le cadre rouge <strong class="text-theme-text">?</strong>, des flèches, du texte ou du dessin — ton image d\'origine est toujours conservée.',
-                        '<strong class="text-theme-text">Recto masqué + Verso révélé</strong> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>) crée la carte occultée en un seul clic.'
-                    ]
-                },
-                {
-                    image: "docs/screenshots/export-modal.png",
-                    alt: "Fenêtre d'export multi-paquets vers 1 seul Super .apkg",
-                    title: "3. Range tes paquets et exporte en .apkg",
-                    bullets: [
-                        '<strong class="text-theme-text">Choisis ton arborescence</strong> dans <strong class="text-theme-text">Configuration</strong> (<span class="font-mono">Cours::Maths::Chapitre 1</span>) puis clique sur <strong class="text-theme-text">Ajouter au lot (.apkg)</strong> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>).',
-                        '<strong class="text-theme-text">Multi-paquets :</strong> Utilise <kbd class="bg-theme-dark px-1 rounded border border-theme-border">+ Paquet</kbd> pour enchaîner plusieurs chapitres dans la même session.',
-                        '<strong class="text-theme-text">1 Super .apkg :</strong> Clique sur <strong class="text-theme-text">Exporter</strong> pour télécharger un seul fichier <span class="font-mono">.apkg</span> — ouvre-le dans Anki (ordinateur, iPhone/iPad ou Android) et tout se classe automatiquement.'
-                    ]
-                },
-                {
-                    image: "docs/screenshots/math-keyboard-space.png",
-                    alt: "Clavier Math LaTeX guidé avec aperçu MathJax en direct",
-                    title: "4. Clavier LaTeX, Chemins, Thèmes & Hors-ligne",
-                    bullets: [
-                        '<strong class="text-theme-text">Clavier Math LaTeX :</strong> Ouvre <span class="font-mono">\\( … \\)</span> en un clic avec aperçu MathJax instantané, et personnalise tes raccourcis Recto via <kbd class="bg-theme-dark px-1 rounded border border-theme-border">✎</kbd>.',
-                        '<strong class="text-theme-text">Chemins (.apkg) :</strong> Réorganise ou fusionne des fichiers <span class="font-mono">.apkg</span> existants depuis le bouton <strong class="text-theme-text">Chemins</strong> en haut.',
-                        '<strong class="text-theme-text">5 thèmes & 100 % hors-ligne :</strong> Change de thème dans la barre PDF. Tu utilises Anki Desktop avec AnkiConnect ? Le mode <strong class="text-theme-text">Anki</strong> reste disponible en haut à gauche.'
-                    ]
-                }
-            ],
+            tourFinishBtn: "C'est parti !",
+            spot1Title: "1. Ouvre un ou plusieurs PDF",
+            spot1Body: '<p>Clique sur <strong>Ouvrir PDF</strong> (ou glisse-dépose tes cours, polycopiés ou notes manuscrites scannées — même protégés par mot de passe).</p><p class="text-[11px] opacity-80">Clique ci-dessous pour charger un <strong>PDF d\'exemple</strong> et tester en direct !</p>',
+            spot1NextBtn: "Charger le PDF d'exemple →",
+            spot2Title: "2. Choisis où envoyer tes captures",
+            spot2Body: '<p>Active <strong>Capturer ici</strong> sur le <strong>Recto</strong> ou le <strong>Verso</strong> (les deux boutons entourés) pour choisir quel côté reçoit ta prochaine découpe PDF.</p><p class="text-[11px] opacity-80">Tu peux aussi taper du texte ou du LaTeX dans chaque champ, ou coller une image via <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.</p>',
+            spot3Title: "3. Capture directement sur le PDF",
+            spot3Body: '<p><strong>Essaie maintenant</strong> en traçant un cadre sur le théorème encadré (ou clique sur Suivant) :</p><ul><li><strong>Souris / Trackpad :</strong> Glisse directement sur la page.</li><li><strong>Apple Pencil / Stylet :</strong> Trace directement, même en mode Défiler.</li><li><strong>Doigt (tablette/téléphone) :</strong> Maintiens <strong>0,3 s</strong> puis glisse (ou active <strong>Capturer</strong> en haut).</li><li><strong>Vrais PDF :</strong> Active <strong>Texte</strong> en haut pour surligner et envoyer du texte en 1 clic.</li></ul>',
+            spotCropNiceMsg: "Super capture ! Passons à l'annotation.",
+            spot4Title: "4. Annoter & Occulter en 1 clic",
+            spot4Body: '<p><strong>Clique sur n\'importe quelle capture</strong> pour ouvrir l\'éditeur d\'annotation : dessine, pointe avec des flèches, ajoute du texte ou pose des <strong>cadres rouges ? occultants</strong>.</p><p>Clique ensuite sur <strong>Recto masqué + Verso révélé</strong> pour créer une carte d\'occultation en 1 clic (ton image d\'origine est toujours conservée).</p>',
+            spot4TryAnnotatorBtn: "Essayer l'éditeur d'occultation sur cette capture",
+            spot5Title: "5. Mode Édition auto (gain de temps)",
+            spot5Body: '<p>Active <strong>Édition auto</strong> juste au-dessus du Verso pour ouvrir automatiquement l\'éditeur d\'occultation <strong>dès que tu fais une capture</strong>.</p><p class="text-[11px] opacity-80">Idéal pour enchaîner les cartes d\'occultation sans clic supplémentaire !</p>',
+            spot6Title: "6. Choisis ton paquet Anki (::)",
+            spot6Body: '<p>Organise tes cartes en sous-paquets Anki avec <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> ou <strong>+ Niveau</strong> (ex : <span class="font-mono">Cours::Maths::Chapitre 1</span>).</p><p class="text-[11px] opacity-80">Clique sur l\'<strong>étoile ★</strong> pour enregistrer tes chemins favoris en 1 clic.</p>',
+            spot7Title: "7. Ajoute au lot .apkg (+ Paquet)",
+            spot7Body: '<p>Clique sur <strong>Ajouter au lot (.apkg)</strong> (ou <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>) pour mettre la carte en mémoire — essaie maintenant ou clique sur Suivant !</p><p class="text-[11px] opacity-80">Utilise <strong>+ Paquet</strong> pour préparer plusieurs chapitres à la suite, et <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd> pour annuler.</p>',
+            spot8Title: "8. Exporte en 1 Super .apkg",
+            spot8Body: '<p>Quand ta session est finie, clique sur <strong>Exporter</strong> pour revoir/modifier tes cartes et télécharger <strong>1 seul Super .apkg</strong>.</p><p class="text-[11px] opacity-80">Ouvre ce fichier dans Anki (ordinateur, iPhone/iPad ou Android) : chaque carte se range automatiquement dans le bon sous-paquet !</p>',
+            spot9Title: "9. Outils bonus & Hors-ligne",
+            spot9Body: '<ul><li><strong>Chemins :</strong> Importe d\'anciens <span class="font-mono">.apkg</span> pour renommer leurs paquets ou les fusionner.</li><li><strong>Clavier Math & Raccourcis :</strong> LaTeX guidé avec aperçu MathJax hors-ligne et boutons Recto personnalisables (✎).</li><li><strong>5 thèmes & 100 % hors-ligne :</strong> Change de style dans la barre PDF. <em>(Tu utilises AnkiConnect sur PC ? Le mode <strong>Anki</strong> reste dispo en haut à gauche.)</em></li></ul>',
             helpSec1Title: "1. PDF, Captures & Annotations",
             helpSec1Items: [
                 '<strong class="text-white">Multi-PDF en onglets :</strong> Ouvrez ou glissez plusieurs PDF scannés (même de 100 Mo+). Seules les pages affichées sont lues sur disque et les onglets inactifs hibernent automatiquement pour préserver la RAM sur iPad.',
@@ -810,54 +790,34 @@
             helpTitle: "Complete Guide — AnkiCreator",
             helpSubtitle: "Flashcard creation, Super .apkg, deck path editing, and offline mode for Mac & iPad",
             helpLangLabel: "Language",
-            helpReplayTourBtn: "Visual tour",
+            helpReplayTourBtn: "Interactive tour",
             tourBadge: ".apkg Guide",
+            tourDotsAria: "Tutorial steps",
             tourSkipBtn: "Skip",
             tourBackBtn: "Back",
             tourNextBtn: "Next →",
-            tourFinishBtn: "Start creating",
-            tourSlides: [
-                {
-                    image: "docs/screenshots/scanned-notes-space.png",
-                    alt: "Cropping handwritten notes from a PDF directly into an Anki card Back",
-                    title: "1. Open any PDF & crop in seconds",
-                    bullets: [
-                        '<strong class="text-theme-text">Drop or open one or more PDFs</strong> — textbooks, lecture slides, or scanned handwritten notes (no OCR needed).',
-                        '<strong class="text-theme-text">Drag a box directly on the page</strong> to crop any theorem, formula, or diagram into Front or Back (or paste screenshots with <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>).',
-                        '<strong class="text-theme-text">Digital PDFs & tablets:</strong> Toggle <kbd class="bg-theme-dark px-1 rounded border border-theme-border">Text</kbd> to highlight prose and send it to Front/Back in 1 click. On tablets, crop with a stylus or hold 0.3s with one finger.'
-                    ]
-                },
-                {
-                    image: "docs/screenshots/annotator-occlusion.png",
-                    alt: "Image annotator masking part of a theorem with a red question-mark occlusion box",
-                    title: "2. 1-click Image Occlusion & Quick edit",
-                    bullets: [
-                        '<strong class="text-theme-text">Click any capture</strong> (or enable <kbd class="bg-theme-dark px-1 rounded border border-theme-border">Quick edit</kbd> next to Back to auto-open after every crop).',
-                        '<strong class="text-theme-text">Hide what you want to recall</strong> with red <strong class="text-theme-text">?</strong> occlusion boxes, arrows, labels, or freehand drawings — your original crop is always kept.',
-                        '<strong class="text-theme-text">Masked Front + Revealed Back</strong> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>) splits an occluded card in one click.'
-                    ]
-                },
-                {
-                    image: "docs/screenshots/export-modal.png",
-                    alt: "Multi-deck export modal building 1 Super .apkg file",
-                    title: "3. Queue decks & export 1 Super .apkg",
-                    bullets: [
-                        '<strong class="text-theme-text">Set your deck path</strong> in <strong class="text-theme-text">Settings</strong> (<span class="font-mono">Course::Maths::Chapter 1</span>), then click <strong class="text-theme-text">Add to batch (.apkg)</strong> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>).',
-                        '<strong class="text-theme-text">Multiple decks:</strong> Hit <kbd class="bg-theme-dark px-1 rounded border border-theme-border">+ Deck</kbd> to queue cards for several chapters in one session.',
-                        '<strong class="text-theme-text">Export straight to Anki:</strong> Click <strong class="text-theme-text">Export</strong> to download <strong class="text-theme-text">1 Super .apkg</strong> — open it in Anki Desktop, AnkiMobile, or AnkiDroid and every card lands in the right sub-deck automatically.'
-                    ]
-                },
-                {
-                    image: "docs/screenshots/math-keyboard-space.png",
-                    alt: "Guided LaTeX Math Keyboard with live MathJax preview",
-                    title: "4. LaTeX, Paths Merger, Themes & Offline",
-                    bullets: [
-                        '<strong class="text-theme-text">Guided Math Keyboard:</strong> Insert <span class="font-mono">\\( … \\)</span> blocks with live offline MathJax previews, and customize your Front quick-insert chips via <kbd class="bg-theme-dark px-1 rounded border border-theme-border">✎</kbd>.',
-                        '<strong class="text-theme-text">Paths editor:</strong> Rename or merge existing <span class="font-mono">.apkg</span> decks anytime from the <strong class="text-theme-text">Paths</strong> button at the top.',
-                        '<strong class="text-theme-text">5 themes & 100% offline:</strong> Switch looks from the PDF toolbar. Want direct Anki Desktop sync later? Toggle <strong class="text-theme-text">Anki</strong> mode at the top-left (requires AnkiConnect).'
-                    ]
-                }
-            ],
+            tourFinishBtn: "Start creating!",
+            spot1Title: "1. Open one or more PDFs",
+            spot1Body: '<p>Click <strong>Open PDF</strong> (or drag &amp; drop textbooks, slides, or scanned handwritten notes — even password-protected PDFs).</p><p class="text-[11px] opacity-80">Click below to load a built-in <strong>sample lesson PDF</strong> and try everything live!</p>',
+            spot1NextBtn: "Load sample PDF →",
+            spot2Title: "2. Pick where captures go",
+            spot2Body: '<p>Toggle <strong>Capture here</strong> on <strong>Front</strong> or <strong>Back</strong> (both glowing buttons) to choose which side receives your next PDF crop.</p><p class="text-[11px] opacity-80">You can also type text or LaTeX in either box, or paste screenshots with <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.</p>',
+            spot3Title: "3. Crop straight off the PDF",
+            spot3Body: '<p><strong>Try it right now</strong> by dragging a box over the highlighted theorem (or click Next):</p><ul><li><strong>Mouse / Trackpad:</strong> Drag a rectangle directly on the page.</li><li><strong>Apple Pencil / Stylus:</strong> Drag directly anytime, even in Scroll mode.</li><li><strong>Finger (tablet/phone):</strong> Hold <strong>0.3s</strong> + drag, or switch to <strong>Capture</strong> at the top.</li><li><strong>Digital PDFs:</strong> Toggle <strong>Text</strong> at the top to highlight &amp; send text in 1 click.</li></ul>',
+            spotCropNiceMsg: "Nice crop! Moving on to annotations.",
+            spot4Title: "4. Annotate & 1-click Occlusion",
+            spot4Body: '<p><strong>Click any captured image</strong> to open the Annotator — draw, add arrows or labels, or place red <strong>? occlusion masks</strong>.</p><p>Then hit <strong>Masked Front + Revealed Back</strong> to create an occluded recall card in 1 click (your original crop is always kept).</p>',
+            spot4TryAnnotatorBtn: "Try the occlusion editor on this capture",
+            spot5Title: "5. Quick Edit mode (super fast)",
+            spot5Body: '<p>Turn on <strong>Quick edit</strong> right above Back so the occlusion &amp; annotation editor opens <strong>automatically right after every crop</strong>.</p><p class="text-[11px] opacity-80">Huge time-saver when making lots of image-occlusion cards!</p>',
+            spot6Title: "6. Set your Anki deck path (::)",
+            spot6Body: '<p>Build nested Anki decks using <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> or <strong>+ Level</strong> (e.g. <span class="font-mono">Course::Maths::Chapter 1</span>).</p><p class="text-[11px] opacity-80">Click the <strong>★ star</strong> to save favorite paths and apply them in 1 click.</p>',
+            spot7Title: "7. Add to .apkg batch (+ Deck)",
+            spot7Body: '<p>Click <strong>Add to batch (.apkg)</strong> (or press <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>) to queue this card — try clicking it now, or hit Next!</p><p class="text-[11px] opacity-80">Use <strong>+ Deck</strong> to queue multiple chapters in one session, and <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd> to undo.</p>',
+            spot8Title: "8. Export 1 Super .apkg",
+            spot8Body: '<p>When you\'re done, click <strong>Export</strong> to review/edit cards and download <strong>1 Super .apkg</strong> file.</p><p class="text-[11px] opacity-80">Open that single file in Anki (Desktop, iOS, or Android) and every card automatically lands in the right sub-deck!</p>',
+            spot9Title: "9. Power tools & 100% Offline",
+            spot9Body: '<ul><li><strong>Paths:</strong> Import existing <span class="font-mono">.apkg</span> files to rename decks or merge them into 1 Super .apkg.</li><li><strong>Math Keyboard &amp; Chips:</strong> Guided LaTeX with live offline MathJax preview and customizable Front chips (✎).</li><li><strong>5 Themes &amp; Offline:</strong> Switch themes in the PDF toolbar. <em>(Want direct AnkiConnect sync on PC later? Toggle <strong>Anki</strong> mode at the top-left.)</em></li></ul>',
             helpSec1Title: "1. PDF, Captures & Annotations",
             helpSec1Items: [
                 '<strong class="text-white">Multi-PDF tabs:</strong> Open or drag multiple scanned PDFs (even 100 MB+). Only visible pages are read from disk and inactive tabs hibernate automatically to save RAM on iPad.',

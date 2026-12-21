@@ -195,6 +195,7 @@
         'js/anki.js',
         'js/export.js',
         'js/apkg-paths.js',
+        'js/tour.js',
         'js/main.js',
         'js/perf-monitor.js'
     ];

@@ -46,6 +46,7 @@ Every PDF crop and pasted screenshot is compressed client-side in `js/state.js` 
 │   ├── anki.js                   # AnkiConnect integration & collapsible deck tree
 │   ├── export.js                 # IndexedDB queue, card editor, & .apkg / Super .apkg builder
 │   ├── apkg-paths.js             # .apkg / .anki21b path editor & Super .apkg merger
+│   ├── tour.js                   # Interactive spotlight .apkg onboarding tour & built-in sample PDF
 │   ├── undo.js                   # Multi-step undo stack (including sent/queued cards)
 │   ├── perf-monitor.js           # Hidden 5-tap FPS / VRAM / storage diagnostic overlay
 │   └── main.js                   # App initialization, keyboard shortcuts, & responsive navigation
