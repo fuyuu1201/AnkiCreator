@@ -698,11 +698,172 @@
     };
     updateOfflineStatusBanner();
     window.addEventListener('anki-offline-status-updated', updateOfflineStatusBanner);
+    // --- Tutoriel visuel de bienvenue (mode .apkg, affiché une seule fois aux nouveaux visiteurs) ---
+    const TOUR_STORAGE_KEY = 'anki_creator_tour_seen_v1';
+    const isReturningVisitor = (() => {
+        try {
+            return Boolean(
+                localStorage.getItem(TOUR_STORAGE_KEY) ||
+                localStorage.getItem('anki_creator_mode') ||
+                localStorage.getItem('anki_creator_stats_v1')
+            );
+        } catch {
+            return true;
+        }
+    })();
+
+    const onboardingDialog = document.getElementById('onboarding-dialog');
+    const onboardingImg = document.getElementById('onboarding-img');
+    const onboardingTitle = document.getElementById('onboarding-title');
+    const onboardingBullets = document.getElementById('onboarding-bullets');
+    const onboardingDots = document.getElementById('onboarding-dots');
+    const onboardingCounter = document.getElementById('onboarding-step-counter');
+    const btnOnboardingPrev = document.getElementById('btn-onboarding-prev');
+    const btnOnboardingNext = document.getElementById('btn-onboarding-next');
+    const btnOnboardingSkip = document.getElementById('btn-onboarding-skip');
+    const btnOnboardingLang = document.getElementById('btn-onboarding-lang');
+    const btnReplayTour = document.getElementById('btn-replay-tour');
+
+    let onboardingStep = 0;
+
+    const getTourSlides = () => {
+        const slides = i18n?.t?.('tourSlides');
+        return Array.isArray(slides) ? slides : [];
+    };
+
+    const markTourSeen = () => {
+        try { localStorage.setItem(TOUR_STORAGE_KEY, '1'); } catch {}
+    };
+
+    const renderOnboardingSlide = () => {
+        const slides = getTourSlides();
+        if (!slides.length) return;
+        onboardingStep = Math.max(0, Math.min(slides.length - 1, onboardingStep));
+        const slide = slides[onboardingStep];
+
+        if (onboardingImg) {
+            onboardingImg.src = slide.image;
+            onboardingImg.alt = slide.alt || slide.title || '';
+        }
+        // Précharge discrètement la diapositive suivante
+        const nextSlide = slides[onboardingStep + 1];
+        if (nextSlide?.image) {
+            const preload = new Image();
+            preload.src = nextSlide.image;
+        }
+
+        if (onboardingTitle) onboardingTitle.textContent = slide.title || '';
+        if (onboardingBullets) {
+            onboardingBullets.innerHTML = (slide.bullets || []).map((b) => `<li>${b}</li>`).join('');
+        }
+        if (onboardingCounter) {
+            onboardingCounter.textContent = `${onboardingStep + 1} / ${slides.length}`;
+        }
+        if (btnOnboardingLang) {
+            btnOnboardingLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
+        }
+        if (btnOnboardingPrev) {
+            const hidePrev = onboardingStep === 0;
+            btnOnboardingPrev.hidden = hidePrev;
+            btnOnboardingPrev.classList.toggle('hidden', hidePrev);
+        }
+        if (btnOnboardingNext) {
+            const isLast = onboardingStep === slides.length - 1;
+            btnOnboardingNext.textContent = isLast ? t('tourFinishBtn') : t('tourNextBtn');
+        }
+        if (onboardingDots) {
+            onboardingDots.innerHTML = '';
+            slides.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = `onboarding-dot${idx === onboardingStep ? ' is-active' : ''}`;
+                dot.setAttribute('role', 'tab');
+                dot.setAttribute('aria-selected', idx === onboardingStep ? 'true' : 'false');
+                dot.setAttribute('aria-label', `${idx + 1} / ${slides.length}`);
+                dot.addEventListener('click', () => {
+                    onboardingStep = idx;
+                    renderOnboardingSlide();
+                });
+                onboardingDots.appendChild(dot);
+            });
+        }
+    };
+
+    const closeOnboarding = () => {
+        markTourSeen();
+        if (onboardingDialog?.open) onboardingDialog.close();
+        else onboardingDialog?.removeAttribute('open');
+    };
+
+    const openOnboarding = (startStep = 0) => {
+        if (!onboardingDialog) return;
+        onboardingStep = startStep;
+        renderOnboardingSlide();
+        if (typeof onboardingDialog.showModal === 'function') {
+            if (!onboardingDialog.open) onboardingDialog.showModal();
+        } else {
+            onboardingDialog.setAttribute('open', '');
+        }
+        btnOnboardingNext?.focus();
+    };
+
+    btnOnboardingPrev?.addEventListener('click', () => {
+        if (onboardingStep > 0) {
+            onboardingStep--;
+            renderOnboardingSlide();
+        }
+    });
+    btnOnboardingNext?.addEventListener('click', () => {
+        const slides = getTourSlides();
+        if (onboardingStep < slides.length - 1) {
+            onboardingStep++;
+            renderOnboardingSlide();
+        } else {
+            closeOnboarding();
+        }
+    });
+    btnOnboardingSkip?.addEventListener('click', closeOnboarding);
+    btnOnboardingLang?.addEventListener('click', () => {
+        if (!i18n) return;
+        i18n.setLang(i18n.getLang() === 'en' ? 'fr' : 'en');
+    });
+    onboardingDialog?.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        closeOnboarding();
+    });
+    onboardingDialog?.addEventListener('click', (e) => {
+        if (e.target === onboardingDialog) closeOnboarding();
+    });
+    onboardingDialog?.addEventListener('keydown', (e) => {
+        if (!onboardingDialog.open) return;
+        const slides = getTourSlides();
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            if (onboardingStep < slides.length - 1) {
+                onboardingStep++;
+                renderOnboardingSlide();
+            }
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            if (onboardingStep > 0) {
+                onboardingStep--;
+                renderOnboardingSlide();
+            }
+        }
+    });
+    btnReplayTour?.addEventListener('click', () => {
+        document.getElementById('tutorial-modal')?.classList.add('hidden');
+        openOnboarding(0);
+    });
+
+    AnkiApp.onboarding = { open: openOnboarding, close: closeOnboarding };
+
     window.addEventListener('anki-lang-changed', () => {
         syncStatusPopoverContent();
         updateOfflineStatusBanner();
         syncModelSummaryLabel();
         AnkiApp.stats?.render();
+        if (onboardingDialog?.open) renderOnboardingSlide();
     });
 
     // Initialisation i18n + export .apkg + chemins
@@ -723,6 +884,19 @@
 
     syncAppModeUi();
     syncStatusPopoverContent();
+
+    const forceTourParam = (() => {
+        try { return new URLSearchParams(window.location.search).get('tour') === '1'; } catch { return false; }
+    })();
+    if (forceTourParam || (!isReturningVisitor && state.appMode === 'apkg')) {
+        setTimeout(() => {
+            if (!forceTourParam && state.exportQueue.length > 0) {
+                markTourSeen();
+                return;
+            }
+            openOnboarding(0);
+        }, 350);
+    }
 
     setTimeout(() => {
         if (state.appMode === 'direct') anki.checkAnki();

@@ -1012,9 +1012,10 @@ details[open] > summary .details-chevron {
     opacity: 1;
 }
 
-/* Modale native de personnalisation des raccourcis Recto & mot de passe PDF */
+/* Modale native de personnalisation des raccourcis Recto, mot de passe PDF & tutoriel */
 dialog#recto-shortcuts-dialog,
-dialog#pdf-password-dialog {
+dialog#pdf-password-dialog,
+dialog#onboarding-dialog {
     padding: 0;
     border: none;
     background: transparent;
@@ -1031,19 +1032,28 @@ dialog#pdf-password-dialog {
     max-width: 24rem;
 }
 
+dialog#onboarding-dialog {
+    width: min(94vw, 44rem);
+    max-width: 44rem;
+    max-height: 90vh;
+}
+
 dialog#recto-shortcuts-dialog[open],
-dialog#pdf-password-dialog[open] {
+dialog#pdf-password-dialog[open],
+dialog#onboarding-dialog[open] {
     display: flex;
 }
 
 dialog#recto-shortcuts-dialog:modal,
-dialog#pdf-password-dialog:modal {
+dialog#pdf-password-dialog:modal,
+dialog#onboarding-dialog:modal {
     overscroll-behavior: contain;
 }
 
 dialog#recto-shortcuts-dialog::backdrop,
-dialog#pdf-password-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.6);
+dialog#pdf-password-dialog::backdrop,
+dialog#onboarding-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     overflow: hidden;
@@ -1052,6 +1062,77 @@ dialog#pdf-password-dialog::backdrop {
 
 .pdf-password-card {
     width: 100%;
+}
+
+.onboarding-card {
+    width: 100%;
+    max-height: 90vh;
+}
+
+.onboarding-media-frame {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    max-height: 44vh;
+    background: #0d1117;
+    border: 1px solid var(--c-border);
+    border-radius: 0.625rem;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.onboarding-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--c-text);
+    opacity: 0.28;
+    transition: width 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+    cursor: pointer;
+    padding: 0;
+    border: none;
+}
+
+.onboarding-dot:hover {
+    opacity: 0.65;
+}
+
+.onboarding-dot.is-active {
+    width: 24px;
+    background: var(--c-primary);
+    opacity: 1;
+}
+
+#btn-onboarding-prev.hidden,
+#btn-onboarding-prev[hidden] {
+    display: none !important;
+}
+
+.onboarding-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--c-text);
+}
+
+.onboarding-bullets li {
+    position: relative;
+    padding-left: 0.9rem;
+    opacity: 0.92;
+}
+
+.onboarding-bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.48em;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--c-primary);
 }
 
 .shortcut-editor-card {
