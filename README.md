@@ -33,11 +33,11 @@
 
 ## Use in the browser
 
-Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator/)** — nothing to install and no account needed. Language switches automatically to **English** or **French** based on your browser (and you can flip it anytime with the `EN`/`FR` pill in the top bar). Add it to your Home Screen to use it completely offline on the train, in class, or in airplane mode.
+Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator/)** — nothing to install and no account needed. First-time visitors get a quick **interactive guided tour** with a built-in sample PDF (re-playable anytime from `?`). Language switches automatically to **English** or **French** based on your browser (and you can flip it anytime with the `EN`/`FR` pill in the top bar). Add it to your Home Screen to use it completely offline on the train, in class, or in airplane mode.
 
-1. **Open your PDFs** — Drop one or several PDFs (textbooks, slides, or scanned handwritten notebooks) into tabs.
+1. **Open your PDFs** — Drop one or several PDFs (textbooks, slides, scanned handwritten notebooks, or password-protected PDFs) into tabs.
 2. **Drag to crop** — Draw a box over any theorem, formula, or diagram (or paste with `⌘/Ctrl + V`). Add red `?` occlusion masks or a LaTeX prompt if you want.
-3. **Send to Anki** — Push straight into **Anki Desktop** via AnkiConnect, or export a **Super `.apkg`** (a single `.apkg` file holding multiple nested decks, so one import files every card into the right sub-deck automatically).
+3. **Send to Anki** — Export a **Super `.apkg`** right away with zero setup (a single `.apkg` file holding multiple nested decks, so one import files every card into the right sub-deck automatically), or optionally switch to **Anki** mode to push straight into **Anki Desktop** via AnkiConnect.
 
 ---
 

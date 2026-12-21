@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fuyuu1201.github.io/AnkiCreator/sitemap.xml

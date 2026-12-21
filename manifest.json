@@ -1,7 +1,7 @@
 {
   "name": "AnkiCreator",
   "short_name": "AnkiCreator",
-  "description": "Création de cartes Anki (.apkg & AnkiConnect) depuis vos PDF, 100 % hors-ligne.",
+  "description": "Free, open-source offline web app to crop PDFs, slides & handwritten notes into Anki flashcards (.apkg or AnkiConnect).",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#171d18",
