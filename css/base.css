@@ -1012,18 +1012,24 @@ details[open] > summary .details-chevron {
     opacity: 1;
 }
 
-/* Modale native de personnalisation des raccourcis Recto & mot de passe PDF */
+/* Modale native de personnalisation des raccourcis Recto, clavier Math & mot de passe PDF */
 dialog#recto-shortcuts-dialog,
+dialog#math-shortcuts-dialog,
 dialog#pdf-password-dialog {
     padding: 0;
     border: none;
     background: transparent;
     color: inherit;
-    width: min(92vw, 36rem);
-    max-width: 36rem;
+    width: min(92vw, 38rem);
+    max-width: 38rem;
     max-height: 86vh;
     overflow: visible;
     margin: auto;
+}
+
+dialog#recto-shortcuts-dialog {
+    width: min(92vw, 36rem);
+    max-width: 36rem;
 }
 
 dialog#pdf-password-dialog {
@@ -1032,22 +1038,43 @@ dialog#pdf-password-dialog {
 }
 
 dialog#recto-shortcuts-dialog[open],
+dialog#math-shortcuts-dialog[open],
 dialog#pdf-password-dialog[open] {
     display: flex;
 }
 
 dialog#recto-shortcuts-dialog:modal,
+dialog#math-shortcuts-dialog:modal,
 dialog#pdf-password-dialog:modal {
     overscroll-behavior: contain;
 }
 
 dialog#recto-shortcuts-dialog::backdrop,
+dialog#math-shortcuts-dialog::backdrop,
 dialog#pdf-password-dialog::backdrop {
     background-color: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     overflow: hidden;
     overscroll-behavior: contain;
+}
+
+.math-drawer-toggle-btn {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    padding: 0 0.45rem !important;
+    gap: 0.2rem;
+    letter-spacing: 0.01em;
+    border-style: dashed !important;
+}
+
+.math-customize-btn {
+    opacity: 0.78;
+    padding: 0 0.4rem !important;
+}
+
+.math-customize-btn:hover {
+    opacity: 1;
 }
 
 .pdf-password-card {

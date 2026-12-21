@@ -1229,18 +1229,20 @@
         }
     });
 
-    const shortcutsDialog = document.getElementById('recto-shortcuts-dialog');
-    if (shortcutsDialog && 'MutationObserver' in window) {
-        new MutationObserver(() => {
-            if (!active) return;
-            const isOpen = shortcutsDialog.hasAttribute('open');
-            if (isOpen && !pausedForModalId) {
-                pauseTourForModal('recto-shortcuts-dialog');
-            } else if (!isOpen && pausedForModalId === 'recto-shortcuts-dialog') {
-                resumeTourFromModal('recto-shortcuts-dialog');
-            }
-        }).observe(shortcutsDialog, { attributes: true, attributeFilter: ['open'] });
-    }
+    ['recto-shortcuts-dialog', 'math-shortcuts-dialog'].forEach((dialogId) => {
+        const dlgEl = document.getElementById(dialogId);
+        if (dlgEl && 'MutationObserver' in window) {
+            new MutationObserver(() => {
+                if (!active) return;
+                const isOpen = dlgEl.hasAttribute('open');
+                if (isOpen && !pausedForModalId) {
+                    pauseTourForModal(dialogId);
+                } else if (!isOpen && pausedForModalId === dialogId) {
+                    resumeTourFromModal(dialogId);
+                }
+            }).observe(dlgEl, { attributes: true, attributeFilter: ['open'] });
+        }
+    });
 
     // --- Filtre d'interactions : autorise les clics dans TOUTES les zones lumineuses (cible + boutons colores) et bloque le fond assombri ---
     const isPointInAllowedRects = (x, y) => currentAllowedRects.some(

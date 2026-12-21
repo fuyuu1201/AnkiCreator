@@ -304,66 +304,10 @@
                     <span data-i18n="mathEnvExplain">Anki et MathJax n'affichent les symboles qu'à l'intérieur de \( … \) (en ligne) ou \[ … \] (bloc). Sinon, \frac reste du texte brut.</span>
                 </div>
 
-                <!-- Étape 2 : Symboles & opérateurs (à utiliser dans \( … \) ou \[ … \]) -->
+                <!-- Étape 2 : Symboles & opérateurs (à utiliser dans \( … \) ou \[ … \], 100 % personnalisable) -->
                 <div id="math-symbols-section" class="is-outside-math">
-                <!-- Ligne 1 : Structures & opérateurs essentiels -->
-                <div class="flex flex-wrap gap-1">
-                    <button type="button" class="math-btn math-op-btn" onmousedown="event.preventDefault()" onclick="insertMath('\\frac{', '}{}')" title="Fraction" data-i18n-title="mathFracTitle">Frac</button>
-                    <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('^{', '}')" title="Exposant" data-i18n-title="mathExpTitle">x²</button>
-                    <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('_{', '}')" title="Indice" data-i18n-title="mathSubTitle">x₂</button>
-                    <button type="button" class="math-btn math-op-btn" onmousedown="event.preventDefault()" onclick="insertMath('\\underline{', '}')" title="Complexe souligné" data-i18n-title="mathComplexTitle"><span class="underline">U</span></button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\vec{', '}')" title="Vecteur" data-i18n-title="mathVecTitle" aria-label="Vecteur"><span class="math-vec-glyph" aria-hidden="true"><span class="math-vec-arrow">→</span><span class="math-vec-letter">u</span></span></button>
-                    <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('|', '|')" title="Module / Valeur absolue" data-i18n-title="mathAbsTitle">| |</button>
-                    <button type="button" class="math-btn math-op-btn" onmousedown="event.preventDefault()" onclick="insertMath('\\sqrt{', '}')" title="Racine carrée" data-i18n-title="mathSqrtTitle">√</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\int_{', '}^{} ')" title="Intégrale" data-i18n-title="mathIntTitle">∫</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\sum_{', '}^{} ')" title="Somme" data-i18n-title="mathSumTitle">∑</button>
-                </div>
-
-                <!-- Ligne 2 : Logique, ensembles, grec fréquent + bouton (+) -->
-                <div class="flex flex-wrap gap-1 items-center">
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\forall ', '')" title="Pour tout" data-i18n-title="mathForallTitle">∀</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\exists ', '')" title="Il existe" data-i18n-title="mathExistsTitle">∃</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\in ', '')" title="Appartient à" data-i18n-title="mathInTitle">∈</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\subset ', '')" title="Inclus dans" data-i18n-title="mathSubsetTitle">⊂</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\implies ', '')" title="Implique" data-i18n-title="mathImpliesTitle">⇒</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\iff ', '')" title="Équivaut à" data-i18n-title="mathIffTitle">⇔</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\to ', '')" title="Tend vers" data-i18n-title="mathToTitle">→</button>
-                    <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\infty', '')" title="Infini" data-i18n-title="mathInftyTitle">∞</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\Delta ', '')" title="Delta majuscule (variation, discriminant)" data-i18n-title="mathDeltaCapTitle">Δ</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\varphi ', '')" title="phi" data-i18n-title="mathPhiTitle">φ</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\omega ', '')" title="oméga" data-i18n-title="mathOmegaTitle">ω</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\alpha ', '')" title="alpha" data-i18n-title="mathAlphaTitle">α</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\beta ', '')" title="bêta" data-i18n-title="mathBetaTitle">β</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\theta ', '')" title="thêta" data-i18n-title="mathThetaTitle">θ</button>
-                    <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\pi ', '')" title="pi" data-i18n-title="mathPiTitle">π</button>
-                    <button type="button" id="btn-toggle-extra-math" class="math-btn math-delim-btn font-mono font-bold px-2" onmousedown="event.preventDefault()" onclick="const p=document.getElementById('math-extra-panel'); p.classList.toggle('hidden'); p.classList.toggle('flex'); this.textContent=p.classList.contains('hidden')?'+':'−';" title="Plus de symboles" data-i18n-title="mathMoreTitle">+</button>
-                </div>
-
-                <!-- Tiroir repliable : Symboles secondaires -->
-                <div id="math-extra-panel" class="hidden flex-col gap-1 pt-1 border-t border-theme-border/50">
-                    <div class="flex flex-wrap gap-1">
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\nexists ', '')" title="Il n'existe pas" data-i18n-title="mathNexistsTitle">∄</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mathbb{R}', '')" title="Ensemble des réels" data-i18n-title="mathRealsTitle">ℝ</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mathbb{C}', '')" title="Ensemble des complexes" data-i18n-title="mathComplexSetTitle">ℂ</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mathbb{K}', '')" title="Corps K (R ou C)" data-i18n-title="mathFieldKTitle">𝕂</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\approx ', '')" title="Environ égal" data-i18n-title="mathApproxTitle">≈</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\neq ', '')" title="Différent" data-i18n-title="mathNeqTitle">≠</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\le ', '')" title="Inférieur ou égal" data-i18n-title="mathLeTitle">≤</button>
-                        <button type="button" class="math-btn math-op-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\ge ', '')" title="Supérieur ou égal" data-i18n-title="mathGeTitle">≥</button>
-                        <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('\\frac{\\mathrm{d}', '}{\\mathrm{d}t}')" title="Dérivée temporelle" data-i18n-title="mathDerivTitle">d/dt</button>
-                        <button type="button" class="math-btn math-op-btn font-mono" onmousedown="event.preventDefault()" onclick="insertMath('\\lim_{', ' \\to } ')" title="Limite" data-i18n-title="mathLimTitle">lim</button>
-                    </div>
-                    <div class="flex flex-wrap gap-1">
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\gamma ', '')" title="gamma" data-i18n-title="mathGammaTitle">γ</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\delta ', '')" title="delta" data-i18n-title="mathDeltaTitle">δ</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\epsilon ', '')" title="epsilon" data-i18n-title="mathEpsilonTitle">ε</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\lambda ', '')" title="lambda" data-i18n-title="mathLambdaTitle">λ</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\mu ', '')" title="mu" data-i18n-title="mathMuTitle">μ</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\rho ', '')" title="rhô" data-i18n-title="mathRhoTitle">ρ</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\sigma ', '')" title="sigma" data-i18n-title="mathSigmaTitle">σ</button>
-                        <button type="button" class="math-btn math-greek-btn font-serif" onmousedown="event.preventDefault()" onclick="insertMath('\\Omega ', '')" title="Oméga majuscule (ohm, rotation)" data-i18n-title="mathOmegaCapTitle">Ω</button>
-                    </div>
-                </div>
+                    <div id="math-main-grid" class="flex flex-wrap gap-1 items-center"></div>
+                    <div id="math-extra-panel" class="hidden flex-wrap gap-1 pt-1.5 mt-1 border-t border-theme-border/50"></div>
                 </div>
                 </div>
             </div>
@@ -1177,6 +1121,49 @@
             <div class="flex items-center justify-end gap-2 pt-1 shrink-0">
                 <button type="button" id="btn-shortcuts-cancel" class="prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" data-i18n="annCancelBtn">Annuler</button>
                 <button type="button" id="btn-shortcuts-save" class="bg-theme-accent text-black px-4 py-2 rounded-lg text-xs font-bold shadow transition-opacity hover:opacity-90" data-i18n="annSaveBtn">Enregistrer</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- MODALE PERSONNALISATION DU CLAVIER MATH LATEX -->
+    <dialog id="math-shortcuts-dialog" closedby="any" aria-labelledby="math-shortcuts-title">
+        <div class="shortcut-editor-card bg-theme-panel border border-theme-border rounded-xl p-5 shadow-2xl relative flex flex-col gap-3 overflow-hidden text-theme-text">
+            <button type="button" id="btn-close-math-shortcuts-dialog" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="shrink-0 pr-6">
+                <h2 id="math-shortcuts-title" class="text-lg font-bold text-theme-accent" data-i18n="mathEditTitle">Clavier Math LaTeX</h2>
+                <p class="text-xs text-gray-400 mt-0.5" data-i18n="mathEditSubtitle">Modifie, réordonne, déplace entre Principal / Plus ou ajoute tes propres raccourcis LaTeX.</p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0" role="tablist">
+                <button type="button" id="btn-math-tab-main" class="toggle-btn active text-xs font-bold px-3 py-1" data-i18n="mathTabMain">Principal</button>
+                <button type="button" id="btn-math-tab-extra" class="toggle-btn text-xs font-bold px-3 py-1" data-i18n="mathTabExtra">Tiroir « Plus »</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 px-1 shrink-0">
+                <span class="w-5 shrink-0"></span>
+                <span class="shortcut-label-input" data-i18n="shortcutsColBtn">Bouton</span>
+                <span class="shortcut-text-input" data-i18n="mathColLatex">Code LaTeX</span>
+                <span class="w-16 shrink-0 text-center" data-i18n="mathColSection">Section</span>
+                <span class="w-6 shrink-0"></span>
+            </div>
+
+            <div id="math-shortcuts-list" class="overflow-y-auto flex-1 min-h-[180px] flex flex-col gap-1.5 pr-1"></div>
+
+            <div id="math-shortcuts-feedback" class="hidden text-xs font-bold text-center p-1.5 rounded bg-red-500/20 text-red-400 shrink-0" role="alert"></div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-theme-border/50 shrink-0">
+                <button type="button" id="btn-math-shortcuts-add" class="prefix-btn text-xs font-bold px-2.5 py-1.5" data-i18n="shortcutsAddBtn">+ Ajouter</button>
+                <button type="button" id="btn-math-shortcuts-reset" class="text-xs text-gray-400 hover:text-theme-accent underline" data-i18n="shortcutsResetBtn">Réinitialiser</button>
+            </div>
+
+            <p class="text-[11px] text-gray-400 leading-snug shrink-0" data-i18n="mathEditTip">Astuce : le curseur se place automatiquement dans les premières accolades <code>{}</code> (ou mets <code>#</code> pour choisir l'endroit exact, ex : <code>|#|</code>).</p>
+
+            <div class="flex items-center justify-end gap-2 pt-1 shrink-0">
+                <button type="button" id="btn-math-shortcuts-cancel" class="prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" data-i18n="annCancelBtn">Annuler</button>
+                <button type="button" id="btn-math-shortcuts-save" class="bg-theme-accent text-black px-4 py-2 rounded-lg text-xs font-bold shadow transition-opacity hover:opacity-90" data-i18n="annSaveBtn">Enregistrer</button>
             </div>
         </div>
     </dialog>

@@ -558,6 +558,424 @@
     }
 
     renderRectoPrefixesBar();
+
+    // --- Clavier Math LaTeX entièrement personnalisable (Principal + Tiroir « Plus ») ---
+    const MATH_SHORTCUTS_KEY = 'anki_creator_math_shortcuts_v1';
+    const DEFAULT_MATH_SHORTCUTS = [
+        // Principal : structures & opérateurs essentiels
+        { label: 'Frac', snippet: '\\frac{}{}', group: 'main', style: 'op', titleKey: 'mathFracTitle' },
+        { label: 'x²', snippet: '^{}', group: 'main', style: 'op', font: 'mono', titleKey: 'mathExpTitle' },
+        { label: 'x₂', snippet: '_{}', group: 'main', style: 'op', font: 'mono', titleKey: 'mathSubTitle' },
+        { label: 'U', snippet: '\\underline{}', group: 'main', style: 'op', glyph: 'underline', titleKey: 'mathComplexTitle' },
+        { label: 'u', snippet: '\\vec{}', group: 'main', style: 'op', font: 'serif', glyph: 'vec', titleKey: 'mathVecTitle' },
+        { label: '| |', snippet: '|#|', group: 'main', style: 'op', font: 'mono', titleKey: 'mathAbsTitle' },
+        { label: '√', snippet: '\\sqrt{}', group: 'main', style: 'op', titleKey: 'mathSqrtTitle' },
+        { label: '∫', snippet: '\\int_{}^{} ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathIntTitle' },
+        { label: '∑', snippet: '\\sum_{}^{} ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathSumTitle' },
+        // Principal : logique, ensembles & grec fréquent
+        { label: '∀', snippet: '\\forall ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathForallTitle' },
+        { label: '∃', snippet: '\\exists ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathExistsTitle' },
+        { label: '∈', snippet: '\\in ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathInTitle' },
+        { label: '⊂', snippet: '\\subset ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathSubsetTitle' },
+        { label: '⇒', snippet: '\\implies ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathImpliesTitle' },
+        { label: '⇔', snippet: '\\iff ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathIffTitle' },
+        { label: '→', snippet: '\\to ', group: 'main', style: 'op', font: 'serif', titleKey: 'mathToTitle' },
+        { label: '∞', snippet: '\\infty', group: 'main', style: 'op', font: 'serif', titleKey: 'mathInftyTitle' },
+        { label: 'Δ', snippet: '\\Delta ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathDeltaCapTitle' },
+        { label: 'φ', snippet: '\\varphi ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathPhiTitle' },
+        { label: 'ω', snippet: '\\omega ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathOmegaTitle' },
+        { label: 'α', snippet: '\\alpha ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathAlphaTitle' },
+        { label: 'β', snippet: '\\beta ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathBetaTitle' },
+        { label: 'θ', snippet: '\\theta ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathThetaTitle' },
+        { label: 'π', snippet: '\\pi ', group: 'main', style: 'greek', font: 'serif', titleKey: 'mathPiTitle' },
+        // Tiroir « Plus » : symboles secondaires
+        { label: '∄', snippet: '\\nexists ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathNexistsTitle' },
+        { label: 'ℝ', snippet: '\\mathbb{R}', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathRealsTitle' },
+        { label: 'ℂ', snippet: '\\mathbb{C}', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathComplexSetTitle' },
+        { label: '𝕂', snippet: '\\mathbb{K}', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathFieldKTitle' },
+        { label: '≈', snippet: '\\approx ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathApproxTitle' },
+        { label: '≠', snippet: '\\neq ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathNeqTitle' },
+        { label: '≤', snippet: '\\le ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathLeTitle' },
+        { label: '≥', snippet: '\\ge ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathGeTitle' },
+        { label: 'd/dt', snippet: '\\frac{\\mathrm{d}#}{\\mathrm{d}t}', group: 'extra', style: 'op', font: 'mono', titleKey: 'mathDerivTitle' },
+        { label: 'lim', snippet: '\\lim_{# \\to } ', group: 'extra', style: 'op', font: 'mono', titleKey: 'mathLimTitle' },
+        { label: 'γ', snippet: '\\gamma ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathGammaTitle' },
+        { label: 'δ', snippet: '\\delta ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathDeltaTitle' },
+        { label: 'ε', snippet: '\\epsilon ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathEpsilonTitle' },
+        { label: 'λ', snippet: '\\lambda ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathLambdaTitle' },
+        { label: 'μ', snippet: '\\mu ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathMuTitle' },
+        { label: 'ρ', snippet: '\\rho ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathRhoTitle' },
+        { label: 'σ', snippet: '\\sigma ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathSigmaTitle' },
+        { label: 'Ω', snippet: '\\Omega ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathOmegaCapTitle' }
+    ];
+
+    const cloneMathShortcuts = (list) => list.map((s) => ({
+        label: String(s.label || ''),
+        snippet: String(s.snippet || ''),
+        group: s.group === 'extra' ? 'extra' : 'main',
+        style: s.style === 'greek' ? 'greek' : 'op',
+        font: s.font || '',
+        glyph: s.glyph || '',
+        titleKey: s.titleKey || ''
+    }));
+
+    const loadMathShortcuts = () => {
+        try {
+            const raw = localStorage.getItem(MATH_SHORTCUTS_KEY);
+            if (!raw) return cloneMathShortcuts(DEFAULT_MATH_SHORTCUTS);
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return cloneMathShortcuts(DEFAULT_MATH_SHORTCUTS);
+            return parsed
+                .filter((s) => s && typeof s.label === 'string' && typeof s.snippet === 'string' && s.label.trim() && s.snippet.trim())
+                .map((s) => ({
+                    label: s.label.trim(),
+                    snippet: s.snippet,
+                    group: s.group === 'extra' ? 'extra' : 'main',
+                    style: s.style === 'greek' ? 'greek' : 'op',
+                    font: s.font || '',
+                    glyph: s.glyph || '',
+                    titleKey: s.titleKey || ''
+                }));
+        } catch {
+            return cloneMathShortcuts(DEFAULT_MATH_SHORTCUTS);
+        }
+    };
+
+    const saveMathShortcuts = (list) => {
+        try { localStorage.setItem(MATH_SHORTCUTS_KEY, JSON.stringify(list)); } catch {}
+    };
+
+    const splitMathSnippet = (snippet) => {
+        const s = String(snippet || '');
+        const hashIdx = s.indexOf('#');
+        if (hashIdx !== -1) {
+            return [s.slice(0, hashIdx), s.slice(hashIdx + 1)];
+        }
+        const braceIdx = s.indexOf('{}');
+        if (braceIdx !== -1) {
+            return [s.slice(0, braceIdx + 1), s.slice(braceIdx + 1)];
+        }
+        return [s, ''];
+    };
+
+    let mathShortcuts = loadMathShortcuts();
+    let mathExtraExpanded = false;
+    let draftMathShortcuts = [];
+    let mathEditorTab = 'main';
+
+    const mathMainGridEl = document.getElementById('math-main-grid');
+    const mathExtraPanelEl = document.getElementById('math-extra-panel');
+    const mathShortcutsDialog = document.getElementById('math-shortcuts-dialog');
+    const mathShortcutsListEl = document.getElementById('math-shortcuts-list');
+    const mathShortcutsFeedbackEl = document.getElementById('math-shortcuts-feedback');
+    const btnMathTabMain = document.getElementById('btn-math-tab-main');
+    const btnMathTabExtra = document.getElementById('btn-math-tab-extra');
+
+    const setMathShortcutsFeedback = (msg = '') => {
+        if (!mathShortcutsFeedbackEl) return;
+        if (!msg) {
+            mathShortcutsFeedbackEl.textContent = '';
+            mathShortcutsFeedbackEl.classList.add('hidden');
+        } else {
+            mathShortcutsFeedbackEl.textContent = msg;
+            mathShortcutsFeedbackEl.classList.remove('hidden');
+        }
+    };
+
+    const createMathKeyButton = (item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const fontCls = item.font === 'mono' ? ' font-mono' : (item.font === 'serif' ? ' font-serif' : '');
+        btn.className = `math-btn ${item.style === 'greek' ? 'math-greek-btn' : 'math-op-btn'}${fontCls}`;
+        const tooltip = item.titleKey ? t(item.titleKey) : item.snippet.replace('#', '');
+        btn.title = tooltip;
+        if (item.glyph === 'underline' && item.label === 'U') {
+            btn.innerHTML = '<span class="underline">U</span>';
+        } else if (item.glyph === 'vec' && item.label === 'u') {
+            btn.setAttribute('aria-label', tooltip);
+            btn.innerHTML = '<span class="math-vec-glyph" aria-hidden="true"><span class="math-vec-arrow">→</span><span class="math-vec-letter">u</span></span>';
+        } else {
+            btn.textContent = item.label;
+        }
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+            const [startStr, endStr] = splitMathSnippet(item.snippet);
+            insertMath(startStr, endStr);
+        });
+        return btn;
+    };
+
+    const renderMathKeyboard = () => {
+        if (!mathMainGridEl || !mathExtraPanelEl) return;
+        mathMainGridEl.innerHTML = '';
+        mathExtraPanelEl.innerHTML = '';
+
+        const mainItems = mathShortcuts.filter((s) => s.group !== 'extra');
+        const extraItems = mathShortcuts.filter((s) => s.group === 'extra');
+
+        mainItems.forEach((item) => mathMainGridEl.appendChild(createMathKeyButton(item)));
+        extraItems.forEach((item) => mathExtraPanelEl.appendChild(createMathKeyButton(item)));
+
+        if (extraItems.length === 0) {
+            mathExtraExpanded = false;
+        } else {
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.id = 'btn-toggle-extra-math';
+            toggleBtn.className = 'math-btn math-delim-btn math-drawer-toggle-btn';
+            toggleBtn.textContent = mathExtraExpanded ? t('mathLessBtn') : t('mathMoreBtn');
+            toggleBtn.title = t('mathMoreTitle');
+            toggleBtn.setAttribute('aria-expanded', mathExtraExpanded ? 'true' : 'false');
+            toggleBtn.addEventListener('mousedown', (e) => e.preventDefault());
+            toggleBtn.addEventListener('click', () => {
+                mathExtraExpanded = !mathExtraExpanded;
+                mathExtraPanelEl.classList.toggle('hidden', !mathExtraExpanded);
+                mathExtraPanelEl.classList.toggle('flex', mathExtraExpanded);
+                toggleBtn.textContent = mathExtraExpanded ? t('mathLessBtn') : t('mathMoreBtn');
+                toggleBtn.setAttribute('aria-expanded', mathExtraExpanded ? 'true' : 'false');
+            });
+            mathMainGridEl.appendChild(toggleBtn);
+        }
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.id = 'btn-customize-math-shortcuts';
+        editBtn.className = 'math-btn math-delim-btn math-customize-btn';
+        editBtn.title = t('mathCustomizeTitle');
+        editBtn.setAttribute('aria-label', t('mathCustomizeAria'));
+        editBtn.innerHTML = `${AnkiApp.icons?.edit || '✎'}`;
+        editBtn.addEventListener('mousedown', (e) => e.preventDefault());
+        editBtn.addEventListener('click', openMathShortcutsDialog);
+        mathMainGridEl.appendChild(editBtn);
+
+        mathExtraPanelEl.classList.toggle('hidden', !mathExtraExpanded || extraItems.length === 0);
+        mathExtraPanelEl.classList.toggle('flex', mathExtraExpanded && extraItems.length > 0);
+    };
+
+    const syncMathEditorTabs = () => {
+        const mainCount = draftMathShortcuts.filter((s) => s.group !== 'extra').length;
+        const extraCount = draftMathShortcuts.filter((s) => s.group === 'extra').length;
+        if (btnMathTabMain) {
+            btnMathTabMain.classList.toggle('active', mathEditorTab === 'main');
+            btnMathTabMain.textContent = `${t('mathTabMain')} (${mainCount})`;
+        }
+        if (btnMathTabExtra) {
+            btnMathTabExtra.classList.toggle('active', mathEditorTab === 'extra');
+            btnMathTabExtra.textContent = `${t('mathTabExtra')} (${extraCount})`;
+        }
+    };
+
+    const renderMathShortcutsEditorRows = (focusDraftIdx = null) => {
+        if (!mathShortcutsListEl) return;
+        syncMathEditorTabs();
+        mathShortcutsListEl.innerHTML = '';
+
+        const visibleIndices = [];
+        draftMathShortcuts.forEach((item, idx) => {
+            if ((item.group === 'extra' ? 'extra' : 'main') === mathEditorTab) {
+                visibleIndices.push(idx);
+            }
+        });
+
+        if (visibleIndices.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-xs text-gray-500 text-center py-6';
+            empty.textContent = t('mathEditEmpty');
+            mathShortcutsListEl.appendChild(empty);
+            return;
+        }
+
+        visibleIndices.forEach((draftIdx, pos) => {
+            const item = draftMathShortcuts[draftIdx];
+            const row = document.createElement('div');
+            row.className = 'shortcut-editor-row bg-theme-dark border border-theme-border rounded-lg p-1.5';
+
+            const moveGroup = document.createElement('div');
+            moveGroup.className = 'shortcut-move-group';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.className = 'prefix-btn shortcut-move-btn disabled:opacity-35 disabled:pointer-events-none';
+            upBtn.textContent = '▲';
+            upBtn.title = t('shortcutsMoveUp');
+            upBtn.disabled = pos === 0;
+            upBtn.addEventListener('click', () => {
+                if (pos === 0) return;
+                const prevDraftIdx = visibleIndices[pos - 1];
+                const tmp = draftMathShortcuts[prevDraftIdx];
+                draftMathShortcuts[prevDraftIdx] = draftMathShortcuts[draftIdx];
+                draftMathShortcuts[draftIdx] = tmp;
+                renderMathShortcutsEditorRows();
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.className = 'prefix-btn shortcut-move-btn disabled:opacity-35 disabled:pointer-events-none';
+            downBtn.textContent = '▼';
+            downBtn.title = t('shortcutsMoveDown');
+            downBtn.disabled = pos === visibleIndices.length - 1;
+            downBtn.addEventListener('click', () => {
+                if (pos >= visibleIndices.length - 1) return;
+                const nextDraftIdx = visibleIndices[pos + 1];
+                const tmp = draftMathShortcuts[nextDraftIdx];
+                draftMathShortcuts[nextDraftIdx] = draftMathShortcuts[draftIdx];
+                draftMathShortcuts[draftIdx] = tmp;
+                renderMathShortcutsEditorRows();
+            });
+
+            moveGroup.appendChild(upBtn);
+            moveGroup.appendChild(downBtn);
+
+            const labelInput = document.createElement('input');
+            labelInput.type = 'text';
+            labelInput.value = item.label;
+            labelInput.placeholder = t('shortcutsLabelPlaceholder');
+            labelInput.maxLength = 16;
+            labelInput.autocomplete = 'off';
+            labelInput.className = 'shortcut-label-input rounded px-2 py-1.5 text-xs';
+            labelInput.addEventListener('input', (e) => {
+                draftMathShortcuts[draftIdx].label = e.target.value;
+                // Efface le glyph special si l'utilisateur change le texte
+                if (draftMathShortcuts[draftIdx].glyph && e.target.value !== 'U' && e.target.value !== 'u') {
+                    draftMathShortcuts[draftIdx].glyph = '';
+                }
+                draftMathShortcuts[draftIdx].titleKey = '';
+                setMathShortcutsFeedback('');
+            });
+
+            const snippetInput = document.createElement('input');
+            snippetInput.type = 'text';
+            snippetInput.value = item.snippet;
+            snippetInput.placeholder = t('mathLatexPlaceholder');
+            snippetInput.autocomplete = 'off';
+            snippetInput.autocorrect = 'off';
+            snippetInput.autocapitalize = 'off';
+            snippetInput.spellcheck = false;
+            snippetInput.className = 'shortcut-text-input font-mono rounded px-2 py-1.5 text-xs';
+            snippetInput.addEventListener('input', (e) => {
+                draftMathShortcuts[draftIdx].snippet = e.target.value;
+                draftMathShortcuts[draftIdx].titleKey = '';
+                setMathShortcutsFeedback('');
+            });
+
+            const moveSecBtn = document.createElement('button');
+            moveSecBtn.type = 'button';
+            moveSecBtn.className = 'prefix-btn text-[10px] font-semibold px-1.5 py-1 w-16 justify-center shrink-0';
+            moveSecBtn.textContent = mathEditorTab === 'main' ? t('mathMoveToExtra') : t('mathMoveToMain');
+            moveSecBtn.title = mathEditorTab === 'main' ? t('mathMoveToExtraTitle') : t('mathMoveToMainTitle');
+            moveSecBtn.addEventListener('click', () => {
+                draftMathShortcuts[draftIdx].group = mathEditorTab === 'main' ? 'extra' : 'main';
+                renderMathShortcutsEditorRows();
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'text-gray-400 hover:text-red-400 w-6 h-6 flex items-center justify-center rounded text-sm font-bold shrink-0';
+            delBtn.title = t('shortcutsDelete');
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+                draftMathShortcuts.splice(draftIdx, 1);
+                setMathShortcutsFeedback('');
+                renderMathShortcutsEditorRows();
+            });
+
+            row.appendChild(moveGroup);
+            row.appendChild(labelInput);
+            row.appendChild(snippetInput);
+            row.appendChild(moveSecBtn);
+            row.appendChild(delBtn);
+            mathShortcutsListEl.appendChild(row);
+
+            if (focusDraftIdx === draftIdx) {
+                requestAnimationFrame(() => {
+                    labelInput.focus();
+                    labelInput.scrollIntoView({ block: 'nearest' });
+                });
+            }
+        });
+    };
+
+    const openMathShortcutsDialog = () => {
+        if (!mathShortcutsDialog) return;
+        draftMathShortcuts = cloneMathShortcuts(mathShortcuts);
+        mathEditorTab = 'main';
+        setMathShortcutsFeedback('');
+        renderMathShortcutsEditorRows();
+        if (typeof mathShortcutsDialog.showModal === 'function') {
+            mathShortcutsDialog.showModal();
+        } else {
+            mathShortcutsDialog.setAttribute('open', '');
+        }
+    };
+
+    const closeMathShortcutsDialog = () => {
+        if (!mathShortcutsDialog) return;
+        if (typeof mathShortcutsDialog.close === 'function' && mathShortcutsDialog.open) {
+            mathShortcutsDialog.close();
+        } else {
+            mathShortcutsDialog.removeAttribute('open');
+        }
+    };
+
+    const saveMathShortcutsFromDialog = () => {
+        const cleaned = [];
+        for (let i = 0; i < draftMathShortcuts.length; i++) {
+            const item = draftMathShortcuts[i];
+            const lbl = item.label.trim();
+            const snip = item.snippet;
+            if (!lbl && !snip.trim()) continue;
+            if (!lbl || !snip.trim()) {
+                mathEditorTab = item.group === 'extra' ? 'extra' : 'main';
+                renderMathShortcutsEditorRows();
+                setMathShortcutsFeedback(t('mathEditIncompleteErr', { num: i + 1 }));
+                return;
+            }
+            cleaned.push({ ...item, label: lbl, snippet: snip });
+        }
+
+        mathShortcuts = cleaned;
+        saveMathShortcuts(mathShortcuts);
+        renderMathKeyboard();
+        closeMathShortcutsDialog();
+        utils.showMessage(t('mathEditSavedMsg'));
+    };
+
+    btnMathTabMain?.addEventListener('click', () => {
+        mathEditorTab = 'main';
+        renderMathShortcutsEditorRows();
+    });
+    btnMathTabExtra?.addEventListener('click', () => {
+        mathEditorTab = 'extra';
+        renderMathShortcutsEditorRows();
+    });
+    document.getElementById('btn-close-math-shortcuts-dialog')?.addEventListener('click', closeMathShortcutsDialog);
+    document.getElementById('btn-math-shortcuts-cancel')?.addEventListener('click', closeMathShortcutsDialog);
+    document.getElementById('btn-math-shortcuts-save')?.addEventListener('click', saveMathShortcutsFromDialog);
+    document.getElementById('btn-math-shortcuts-add')?.addEventListener('click', () => {
+        setMathShortcutsFeedback('');
+        draftMathShortcuts.push({ label: '', snippet: '', group: mathEditorTab, style: 'op', font: '', glyph: '', titleKey: '' });
+        renderMathShortcutsEditorRows(draftMathShortcuts.length - 1);
+    });
+    document.getElementById('btn-math-shortcuts-reset')?.addEventListener('click', () => {
+        setMathShortcutsFeedback('');
+        draftMathShortcuts = cloneMathShortcuts(DEFAULT_MATH_SHORTCUTS);
+        renderMathShortcutsEditorRows();
+    });
+
+    if (mathShortcutsDialog && !('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutsideMathDlg = (e) => {
+            const r = mathShortcutsDialog.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutsideMath = false;
+        mathShortcutsDialog.addEventListener('pointerdown', (e) => { pressedOutsideMath = isOutsideMathDlg(e); });
+        mathShortcutsDialog.addEventListener('pointerup', (e) => {
+            if (pressedOutsideMath && isOutsideMathDlg(e)) closeMathShortcutsDialog();
+            pressedOutsideMath = false;
+        });
+    }
+
+    renderMathKeyboard();
     utils.setMathTarget(state.activeMathTarget || dom.frontInput, sideLabel((state.activeMathTarget === dom.backInput) ? 'verso' : 'recto'));
 
     // Gestion des captures d'images
@@ -750,6 +1168,7 @@
             rectoShortcuts = cloneShortcuts(getDefaultRectoShortcuts());
         }
         renderRectoPrefixesBar();
+        renderMathKeyboard();
         renderCaptures();
         const activeTarget = state.activeMathTarget || dom.frontInput;
         utils.setMathTarget(activeTarget, sideLabel(activeTarget === dom.backInput ? 'verso' : 'recto'));
@@ -760,6 +1179,7 @@
         getDefaultRectoShortcuts,
         getRectoShortcuts: () => cloneShortcuts(rectoShortcuts),
         openShortcutsDialog,
+        openMathShortcutsDialog,
         focusCardField,
         insertPrefix,
         renderCaptures,
