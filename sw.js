@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ankicreator-v49-offline-1';
+const CACHE_NAME = 'ankicreator-v52-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',

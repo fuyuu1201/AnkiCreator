@@ -293,7 +293,8 @@ textarea::placeholder {
     font-weight: 700;
 }
 
-#btn-quick-edit.active {
+#btn-quick-edit.active,
+#btn-text-select-mode.active {
     background-color: color-mix(in srgb, var(--c-secondary) 18%, var(--c-well)) !important;
     color: var(--c-secondary) !important;
     border-color: var(--c-secondary) !important;
@@ -1006,7 +1007,8 @@ html[data-theme="minimal"] .toggle-btn.active {
     box-shadow: 0 1px 3px var(--c-shadow);
 }
 
-html[data-theme="minimal"] #btn-quick-edit.active {
+html[data-theme="minimal"] #btn-quick-edit.active,
+html[data-theme="minimal"] #btn-text-select-mode.active {
     background-color: var(--m-surface-active) !important;
     color: var(--c-text) !important;
     border-color: var(--c-primary) !important;
@@ -1440,7 +1442,8 @@ html[data-theme="pastel"] .toggle-btn.active {
     box-shadow: 0 2px 0 #c9467c !important;
 }
 
-html[data-theme="pastel"] #btn-quick-edit.active {
+html[data-theme="pastel"] #btn-quick-edit.active,
+html[data-theme="pastel"] #btn-text-select-mode.active {
     background: #eef8e8 !important;
     border-color: #79bf63 !important;
     color: #2f6c25 !important;

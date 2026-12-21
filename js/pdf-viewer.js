@@ -45,6 +45,22 @@
     const touchModeIcon = document.getElementById('touch-mode-icon');
     const touchModeLabel = document.getElementById('touch-mode-label');
 
+    // --- Mode Sélection de texte PDF (sans OCR, zéro conflit avec la capture) ---
+    const btnTextSelectMode = document.getElementById('btn-text-select-mode');
+    const pdfTextPopover = document.getElementById('pdf-text-popover');
+    const btnPdfTextFront = document.getElementById('btn-pdf-text-front');
+    const btnPdfTextBack = document.getElementById('btn-pdf-text-back');
+    const btnPdfTextCopy = document.getElementById('btn-pdf-text-copy');
+
+    // --- Sélecteur compact des PDF chargés (popover) ---
+    const pdfToolbarEl = document.getElementById('pdf-toolbar');
+    const btnPdfSwitcher = document.getElementById('btn-pdf-switcher');
+    const pdfSwitcherCount = document.getElementById('pdf-switcher-count');
+    const pdfTabsPopover = document.getElementById('pdf-tabs-popover');
+    const pdfTabsPopoverTitle = document.getElementById('pdf-tabs-popover-title');
+    const pdfTabsPopoverList = document.getElementById('pdf-tabs-popover-list');
+    const btnPdfPopoverAdd = document.getElementById('btn-pdf-popover-add');
+
     const ICON_SCROLL = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>';
     const ICON_CAPTURE = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 2v4M2 6h4M18 22v-4M22 18h-4M6 6h12v12H6z"/></svg>';
 
@@ -169,11 +185,225 @@
         state.touchCaptureMode = mode === 'draw' ? 'draw' : 'scroll';
         const isDraw = state.touchCaptureMode === 'draw';
 
+        if (isDraw && state.pdfTextMode) {
+            setPdfTextMode(false, false);
+        }
+
         dom.pdfContainer.classList.toggle('capture-mode-draw', isDraw);
         if (btnTouchMode) btnTouchMode.classList.toggle('active', isDraw);
         if (touchModeIcon) touchModeIcon.innerHTML = isDraw ? ICON_CAPTURE : ICON_SCROLL;
         if (touchModeLabel) touchModeLabel.textContent = isDraw ? t('touchModeCapture') : t('touchModeScroll');
     };
+
+    const hidePdfTextPopover = () => {
+        if (!pdfTextPopover) return;
+        pdfTextPopover.classList.add('hidden');
+        pdfTextPopover.classList.remove('flex');
+    };
+
+    const cleanSelectedPdfText = (raw = '') => {
+        return String(raw)
+            .replace(/\r\n?/g, '\n')
+            .replace(/-\n(?=[a-zà-öø-ÿ])/g, '')
+            .replace(/\n{3,}/g, '\n\n')
+            .split('\n\n')
+            .map((para) => para.replace(/[ \t]*\n[ \t]*/g, ' ').replace(/[ \t]{2,}/g, ' ').trim())
+            .filter(Boolean)
+            .join('\n\n');
+    };
+
+    const getActivePdfSelection = () => {
+        if (!state.pdfTextMode) return null;
+        const sel = window.getSelection?.();
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+        const anchorEl = sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement;
+        const focusEl = sel.focusNode?.nodeType === 1 ? sel.focusNode : sel.focusNode?.parentElement;
+        if (!anchorEl?.closest?.('.pdf-text-layer') && !focusEl?.closest?.('.pdf-text-layer')) return null;
+        const text = cleanSelectedPdfText(sel.toString());
+        if (!text) return null;
+        return { sel, text, range: sel.getRangeAt(0) };
+    };
+
+    let textPopoverRaf = 0;
+    const syncPdfTextPopover = () => {
+        textPopoverRaf = 0;
+        const info = getActivePdfSelection();
+        if (!info || !pdfTextPopover) {
+            hidePdfTextPopover();
+            return;
+        }
+        const rect = info.range.getBoundingClientRect();
+        if (!rect || (rect.width === 0 && rect.height === 0)) {
+            hidePdfTextPopover();
+            return;
+        }
+        const containerRect = dom.pdfContainer.getBoundingClientRect();
+        if (rect.bottom < containerRect.top || rect.top > containerRect.bottom) {
+            hidePdfTextPopover();
+            return;
+        }
+
+        pdfTextPopover.classList.remove('hidden');
+        pdfTextPopover.classList.add('flex');
+
+        const popW = pdfTextPopover.offsetWidth || 180;
+        const popH = pdfTextPopover.offsetHeight || 34;
+        const centerX = Math.max(popW / 2 + 8, Math.min(window.innerWidth - popW / 2 - 8, rect.left + rect.width / 2));
+        const aboveTop = rect.top - 8;
+        const top = aboveTop - popH < containerRect.top + 4 ? (rect.bottom + popH + 10) : aboveTop;
+
+        pdfTextPopover.style.left = `${Math.round(centerX)}px`;
+        pdfTextPopover.style.top = `${Math.round(top)}px`;
+    };
+
+    const schedulePdfTextPopover = () => {
+        if (!state.pdfTextMode) {
+            hidePdfTextPopover();
+            return;
+        }
+        if (!textPopoverRaf) {
+            textPopoverRaf = requestAnimationFrame(syncPdfTextPopover);
+        }
+    };
+
+    const sendSelectedPdfTextTo = (side) => {
+        const info = getActivePdfSelection();
+        if (!info) return;
+        const targetEl = side === 'verso' ? dom.backInput : dom.frontInput;
+        if (!targetEl) return;
+
+        const sideLbl = i18n ? i18n.sideLabel(side) : (side === 'verso' ? 'Verso' : 'Recto');
+        AnkiApp.undo?.push?.(t('undoInsertPdfText', { side: sideLbl }));
+
+        const existing = targetEl.value || '';
+        const sep = existing.length === 0 ? '' : (/\s$/.test(existing) ? '' : '\n');
+        targetEl.value = existing + sep + info.text;
+        utils.updateMathPreview(side);
+        AnkiApp.editor?.updateMathEnvState?.();
+        AnkiApp.editor?.saveDraft?.();
+
+        try { info.sel.removeAllRanges(); } catch {}
+        hidePdfTextPopover();
+        utils.showMessage(t('pdfTextAddedMsg', { side: sideLbl }));
+    };
+
+    const copySelectedPdfText = async () => {
+        const info = getActivePdfSelection();
+        if (!info) return;
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(info.text);
+            } else {
+                document.execCommand('copy');
+            }
+            utils.showMessage(t('pdfTextCopiedMsg'));
+        } catch {
+            try { document.execCommand('copy'); } catch {}
+        }
+        hidePdfTextPopover();
+    };
+
+    [btnPdfTextFront, btnPdfTextBack, btnPdfTextCopy].forEach((btn) => {
+        btn?.addEventListener('mousedown', (e) => e.preventDefault());
+    });
+    btnPdfTextFront?.addEventListener('click', () => sendSelectedPdfTextTo('recto'));
+    btnPdfTextBack?.addEventListener('click', () => sendSelectedPdfTextTo('verso'));
+    btnPdfTextCopy?.addEventListener('click', copySelectedPdfText);
+
+    document.addEventListener('selectionchange', schedulePdfTextPopover);
+    dom.pdfContainer?.addEventListener('mouseup', schedulePdfTextPopover);
+    dom.pdfContainer?.addEventListener('touchend', () => setTimeout(schedulePdfTextPopover, 60));
+    dom.pdfContainer?.addEventListener('scroll', hidePdfTextPopover, { passive: true });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hidePdfTextPopover();
+    });
+
+    const releasePageTextLayer = (entry) => {
+        if (!entry) return;
+        if (entry.textLayerTask) {
+            try { entry.textLayerTask.cancel(); } catch {}
+            entry.textLayerTask = null;
+        }
+        if (entry.textLayerEl) {
+            entry.textLayerEl.remove();
+            entry.textLayerEl = null;
+        }
+        entry.textLayerScale = null;
+    };
+
+    const renderPageTextLayer = async (entry, targetScale, sessionId) => {
+        if (!state.pdfTextMode || !state.pdfDoc || sessionId !== activeSessionId || !entry?.pdfCanvas) return;
+        if (typeof pdfjsLib?.renderTextLayer !== 'function') return;
+        if (entry.textLayerEl && entry.textLayerScale === targetScale) return;
+
+        releasePageTextLayer(entry);
+        try {
+            const page = await state.pdfDoc.getPage(entry.pageNum);
+            if (!state.pdfTextMode || sessionId !== activeSessionId || !entry.pdfCanvas) return;
+
+            const textContent = await page.getTextContent();
+            if (!state.pdfTextMode || sessionId !== activeSessionId || !entry.pdfCanvas) return;
+            if (!textContent?.items?.length) return;
+
+            const viewport = page.getViewport({ scale: targetScale });
+            const layerDiv = document.createElement('div');
+            layerDiv.className = 'pdf-text-layer';
+            layerDiv.style.width = `${Math.floor(viewport.width)}px`;
+            layerDiv.style.height = `${Math.floor(viewport.height)}px`;
+            entry.wrapper.appendChild(layerDiv);
+            entry.textLayerEl = layerDiv;
+            entry.textLayerScale = targetScale;
+
+            const task = pdfjsLib.renderTextLayer({
+                textContent,
+                container: layerDiv,
+                viewport,
+                textDivs: []
+            });
+            entry.textLayerTask = task;
+            await task.promise;
+            if (entry.textLayerTask === task) entry.textLayerTask = null;
+        } catch (err) {
+            if (err?.name !== 'RenderingCancelledException' && err?.name !== 'AbortException') {
+                // Ignorer silencieusement si la page a été évincée
+            }
+        }
+    };
+
+    const setPdfTextMode = (enabled, announce = false) => {
+        const next = Boolean(enabled);
+        state.pdfTextMode = next;
+        dom.pdfContainer.classList.toggle('pdf-text-mode', next);
+        if (btnTextSelectMode) {
+            btnTextSelectMode.classList.toggle('active', next);
+            btnTextSelectMode.setAttribute('aria-pressed', next ? 'true' : 'false');
+        }
+
+        if (next) {
+            if (state.touchCaptureMode === 'draw') {
+                setTouchCaptureMode('scroll');
+            }
+            const sess = activeSessionId;
+            pageEntries.forEach((entry) => {
+                if (entry.pdfCanvas && entry.renderedScale) {
+                    renderPageTextLayer(entry, entry.renderedScale, sess);
+                }
+            });
+            if (announce) utils.showMessage(t('textModeOnMsg'));
+        } else {
+            hidePdfTextPopover();
+            const info = getActivePdfSelection();
+            if (info) {
+                try { info.sel.removeAllRanges(); } catch {}
+            }
+            pageEntries.forEach(releasePageTextLayer);
+            if (announce) utils.showMessage(t('textModeOffMsg'));
+        }
+    };
+
+    btnTextSelectMode?.addEventListener('click', () => {
+        setPdfTextMode(!state.pdfTextMode, true);
+    });
 
     btnTouchMode?.addEventListener('click', () => {
         const nextMode = state.touchCaptureMode === 'scroll' ? 'draw' : 'scroll';
@@ -568,6 +798,7 @@
             try { entry.renderTask.cancel(); } catch { /* ignore */ }
             entry.renderTask = null;
         }
+        releasePageTextLayer(entry);
         disposeCanvas(entry.pdfCanvas);
         entry.pdfCanvas = null;
         disposeCanvas(entry.overlayCanvas);
@@ -693,6 +924,10 @@
 
                     disposeCanvas(oldPdfCanvas);
                     disposeCanvas(oldOverlayCanvas);
+
+                    if (state.pdfTextMode) {
+                        renderPageTextLayer(entry, targetScale, sessionId);
+                    }
                 }
             } catch (err) {
                 if (err?.name !== 'RenderingCancelledException') {
@@ -741,7 +976,7 @@
 
         if (dom.pdfPageInput) {
             const digits = Math.max(2, String(totalPages).length);
-            dom.pdfPageInput.style.width = `${Math.max(2.1, digits * 0.65 + 0.7)}rem`;
+            dom.pdfPageInput.style.width = `${Math.max(1.45, digits * 0.48 + 0.32)}rem`;
             if (forceInputSync || document.activeElement !== dom.pdfPageInput) {
                 dom.pdfPageInput.value = String(currentVisiblePage);
             }
@@ -1119,13 +1354,133 @@
 
     const formatTabDisplayName = (filename) => filename.replace(/\.pdf$/i, '');
 
+    const closePdfTabsPopover = () => {
+        if (!pdfTabsPopover || pdfTabsPopover.classList.contains('hidden')) return;
+        pdfTabsPopover.classList.add('hidden');
+        pdfTabsPopover.classList.remove('flex');
+        btnPdfSwitcher?.setAttribute('aria-expanded', 'false');
+    };
+
+    const positionPdfTabsPopover = () => {
+        if (!btnPdfSwitcher || !pdfTabsPopover || pdfTabsPopover.classList.contains('hidden')) return;
+        const rect = btnPdfSwitcher.getBoundingClientRect();
+        const popW = pdfTabsPopover.offsetWidth || 288;
+        const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+        const top = rect.bottom + 6;
+        pdfTabsPopover.style.left = `${Math.round(left)}px`;
+        pdfTabsPopover.style.top = `${Math.round(top)}px`;
+    };
+
+    const renderPdfTabsPopoverList = () => {
+        if (!pdfTabsPopoverList) return;
+        if (pdfTabsPopoverTitle) {
+            pdfTabsPopoverTitle.textContent = t('loadedPdfsHeading', { count: state.pdfTabs.length });
+        }
+        pdfTabsPopoverList.innerHTML = '';
+
+        state.pdfTabs.forEach((tab) => {
+            const isActive = tab.id === state.activePdfTabId;
+            const pageCount = tab.pdfDoc?.numPages || tab.numPages || tab.pageMetrics?.length || 0;
+            const row = document.createElement('div');
+            row.className = `pdf-popover-item${isActive ? ' active' : ''}`;
+            row.title = tab.name;
+
+            const icon = document.createElement('span');
+            icon.className = 'shrink-0 opacity-75 flex items-center';
+            icon.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
+
+            const infoWrap = document.createElement('div');
+            infoWrap.className = 'min-w-0 flex-1 flex flex-col';
+            const nameEl = document.createElement('span');
+            nameEl.className = `text-xs truncate ${isActive ? 'font-bold' : 'font-medium text-theme-text'}`;
+            nameEl.textContent = formatTabDisplayName(tab.name);
+            infoWrap.appendChild(nameEl);
+            if (pageCount > 0) {
+                const subEl = document.createElement('span');
+                subEl.className = 'text-[10px] font-mono text-gray-500';
+                const curP = isActive ? currentVisiblePage : (tab.currentPage || 1);
+                subEl.textContent = `${curP} / ${pageCount} p.`;
+                infoWrap.appendChild(subEl);
+            }
+
+            const rightWrap = document.createElement('div');
+            rightWrap.className = 'flex items-center gap-1 shrink-0';
+            if (isActive) {
+                const check = document.createElement('span');
+                check.className = 'text-xs font-bold text-theme-accent';
+                check.textContent = '✓';
+                rightWrap.appendChild(check);
+            }
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'pdf-tab-close';
+            closeBtn.title = t('closeTabTitle');
+            closeBtn.setAttribute('aria-label', t('closeTabAria', { name: tab.name }));
+            closeBtn.textContent = '×';
+            closeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeTab(tab.id);
+            });
+            rightWrap.appendChild(closeBtn);
+
+            row.addEventListener('click', () => {
+                closePdfTabsPopover();
+                if (tab.id !== state.activePdfTabId) switchToTab(tab.id);
+            });
+
+            row.appendChild(icon);
+            row.appendChild(infoWrap);
+            row.appendChild(rightWrap);
+            pdfTabsPopoverList.appendChild(row);
+        });
+    };
+
+    const togglePdfTabsPopover = () => {
+        if (!pdfTabsPopover || state.pdfTabs.length === 0) return;
+        if (!pdfTabsPopover.classList.contains('hidden')) {
+            closePdfTabsPopover();
+            return;
+        }
+        renderPdfTabsPopoverList();
+        pdfTabsPopover.classList.remove('hidden');
+        pdfTabsPopover.classList.add('flex');
+        btnPdfSwitcher?.setAttribute('aria-expanded', 'true');
+        positionPdfTabsPopover();
+    };
+
+    btnPdfSwitcher?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePdfTabsPopover();
+    });
+    btnPdfPopoverAdd?.addEventListener('click', () => {
+        closePdfTabsPopover();
+        document.getElementById('file-input')?.click();
+    });
+    document.addEventListener('click', (e) => {
+        if (!pdfTabsPopover || pdfTabsPopover.classList.contains('hidden')) return;
+        if (!pdfTabsPopover.contains(e.target) && !btnPdfSwitcher?.contains(e.target)) {
+            closePdfTabsPopover();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePdfTabsPopover();
+    });
+    window.addEventListener('resize', positionPdfTabsPopover, { passive: true });
+
     const renderPdfTabs = () => {
         const tabsBar = dom.pdfTabsBar;
         const fileNameLabel = dom.fileNameLabel;
         const openPdfLabel = dom.openPdfLabel;
         if (!tabsBar) return;
 
-        if (state.pdfTabs.length === 0) {
+        const count = state.pdfTabs.length;
+        pdfToolbarEl?.classList.toggle('has-pdfs', count > 0);
+        pdfToolbarEl?.classList.toggle('has-multi-pdfs', count > 1);
+        if (pdfSwitcherCount) pdfSwitcherCount.textContent = String(count);
+
+        if (count === 0) {
+            closePdfTabsPopover();
             tabsBar.classList.add('hidden');
             tabsBar.classList.remove('flex');
             tabsBar.innerHTML = '';
@@ -1146,6 +1501,9 @@
         tabsBar.classList.remove('hidden');
         tabsBar.classList.add('flex');
         tabsBar.innerHTML = '';
+        if (pdfTabsPopover && !pdfTabsPopover.classList.contains('hidden')) {
+            renderPdfTabsPopoverList();
+        }
 
         state.pdfTabs.forEach((tab) => {
             const isActive = tab.id === state.activePdfTabId;
@@ -1493,7 +1851,7 @@
             pinchStartDist = m.dist || 1;
             pinchStartScale = state.currentScale;
             lastPinchMid = { x: m.midX, y: m.midY };
-        } else if (e.touches.length === 1 && state.pdfDoc && state.touchCaptureMode !== 'draw') {
+        } else if (e.touches.length === 1 && state.pdfDoc && state.touchCaptureMode !== 'draw' && !state.pdfTextMode) {
             const t = e.touches[0];
             if (t.touchType === 'stylus') { singleTouchAxis = null; return; }
             singleTouchAxis = null;
@@ -1519,7 +1877,7 @@
             return;
         }
 
-        if (e.touches.length === 1 && state.pdfDoc && state.touchCaptureMode !== 'draw' && !isPdfCapturingTouch) {
+        if (e.touches.length === 1 && state.pdfDoc && state.touchCaptureMode !== 'draw' && !isPdfCapturingTouch && !state.pdfTextMode) {
             const t = e.touches[0];
             if (t.touchType === 'stylus') return;
             const dx = t.clientX - axisStartX;

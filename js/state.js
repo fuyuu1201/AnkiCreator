@@ -91,6 +91,7 @@ AnkiApp.state = {
     pathFavorites: safeReadFavorites(),
     editingCardId: null,
     touchCaptureMode: 'scroll', // 'scroll' (défilement 1 doigt + appui long) ou 'draw' (capture directe 1 doigt)
+    pdfTextMode: false, // Sélection de texte PDF (couche texte PDF.js sans OCR)
     mobilePane: 'card' // 'card' | 'pdf' sur écran < 768px
 };
 

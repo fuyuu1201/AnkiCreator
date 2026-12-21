@@ -43,12 +43,12 @@ Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator
 
 ## Features
 
-### Crop anything — including scanned & handwritten notes (no OCR)
-Because AnkiCreator crops straight from the page image, selectable text is never needed. Open several heavy PDFs in tabs at once — inactive tabs sleep in the background so it stays fast on iPads and laptops.
+### Crop anything — or select text on real PDFs
+Because AnkiCreator crops straight from the page image, selectable text is never needed for scanned sheets or handwritten notes. Working with a digital PDF? Toggle **`Text`** in the PDF toolbar to highlight prose and drop it straight into **→ Front** or **→ Back** in one click — with zero conflict with cropping.
 
-<p align="center">
-  <img src="docs/screenshots/scanned-notes-space.png" alt="Scanned handwritten notes cropped directly into the Back field without OCR" width="90%" />
-</p>
+| Scanned & handwritten notes (crop, no OCR) | Digital PDFs (`Text` mode → 1-click Front / Back) |
+| :---: | :---: |
+| <img src="docs/screenshots/scanned-notes-space.png" alt="Scanned handwritten notes cropped directly into the Back field without OCR" width="100%" /> | <img src="docs/screenshots/text-selection-mode.png" alt="PDF Text selection mode highlighting a theorem title with the floating Send to Front, Send to Back, and Copy pill" width="100%" /> |
 
 ### 1-click image occlusion & Quick edit
 Click any capture to draw, point with arrows, add labels, or place movable red **`?` occlusion masks** — or turn on **Quick edit** next to Back so the editor pops open automatically right after every crop. Your original crop is always kept, and **Masked Front + Revealed Back** (`⌘/Ctrl + Enter`) splits an occluded recall card in one step.
