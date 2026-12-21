@@ -479,7 +479,7 @@
             ankiConnectedTitle: "AnkiConnect : Connecté",
             ankiDisconnectedTitle: "AnkiConnect : Déconnecté",
             ankiConnectedDesc: "Connexion directe active avec l'application Anki. Les cartes créées sont envoyées instantanément dans le paquet choisi.",
-            ankiDisconnectedDesc: "Ce point indique le lien direct avec Anki sur ordinateur (greffon AnkiConnect). Ouvre Anki sur Mac pour envoyer en direct, ou bascule en mode .apkg.",
+            ankiDisconnectedDesc: "Ce point indique le lien direct avec Anki Desktop (greffon AnkiConnect). Consulte le GitHub pour l'installer/configurer, ou bascule en mode .apkg pour exporter sans configuration.",
             ankiPillConnectedTitle: "Connecté à Anki (cliquer pour infos)",
             ankiPillDisconnectedTitle: "Déconnecté d'Anki (cliquer pour infos)",
             ankiRecheckBtn: "Retester la connexion",
@@ -488,6 +488,9 @@
             sendingBtn: "Envoi...",
             cardCreatedMsg: "Carte créée !",
             genericError: "Erreur : {msg}",
+            ankiConnectUnreachableHtml: '<div class="font-bold text-red-400">AnkiConnect non détecté</div><div class="font-normal mt-1">Anki Desktop n\'est pas ouvert ou le greffon AnkiConnect n\'est pas encore installé/configuré — voir le <a href="https://github.com/fuyuu1201/AnkiCreator#optional-connect-anki-desktop-ankiconnect" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-theme-accent">guide GitHub ↗</a>.</div><div class="font-normal mt-1 flex flex-wrap items-center justify-between gap-1.5"><span>Tu veux juste créer des fichiers .apkg sans config ?</span><button type="button" id="btn-err-switch-apkg" class="px-2 py-1 rounded bg-theme-accent text-black font-bold text-[11px] shrink-0">Passer en mode .apkg</button></div>',
+            ankiConnectUnreachablePlain: "AnkiConnect non détecté. Voir le GitHub pour l'installer, ou passe en mode .apkg en haut à gauche.",
+            switchedToApkgMsg: "Mode .apkg activé — ta carte est conservée, clique pour l'ajouter au lot !",
 
             // Undo labels & messages
             undoCardRemovedAnki: "Carte annulée et retirée d'Anki !",
@@ -959,7 +962,7 @@
             ankiConnectedTitle: "AnkiConnect: Connected",
             ankiDisconnectedTitle: "AnkiConnect: Disconnected",
             ankiConnectedDesc: "Direct connection active with the Anki app. Created cards are sent instantly to the selected deck.",
-            ankiDisconnectedDesc: "Shows the direct link to desktop Anki (AnkiConnect add-on). Open Anki on your computer for direct sending, or switch to .apkg mode.",
+            ankiDisconnectedDesc: "Shows the direct link to desktop Anki (AnkiConnect add-on). Check the GitHub README to install & configure it, or switch to .apkg mode to export with no setup.",
             ankiPillConnectedTitle: "Connected to Anki (click for details)",
             ankiPillDisconnectedTitle: "Disconnected from Anki (click for details)",
             ankiRecheckBtn: "Retry connection",
@@ -968,6 +971,9 @@
             sendingBtn: "Sending...",
             cardCreatedMsg: "Card created!",
             genericError: "Error: {msg}",
+            ankiConnectUnreachableHtml: '<div class="font-bold text-red-400">AnkiConnect not connected</div><div class="font-normal mt-1">Anki Desktop is closed or the AnkiConnect add-on isn\'t installed/configured yet — check the <a href="https://github.com/fuyuu1201/AnkiCreator#optional-connect-anki-desktop-ankiconnect" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-theme-accent">GitHub setup guide ↗</a>.</div><div class="font-normal mt-1 flex flex-wrap items-center justify-between gap-1.5"><span>Just want to create .apkg files with no setup?</span><button type="button" id="btn-err-switch-apkg" class="px-2 py-1 rounded bg-theme-accent text-black font-bold text-[11px] shrink-0">Switch to .apkg mode</button></div>',
+            ankiConnectUnreachablePlain: "AnkiConnect isn't installed or connected. Check the GitHub guide to set it up, or switch to .apkg mode at the top-left.",
+            switchedToApkgMsg: "Switched to .apkg mode — your card is still here, click to add it to the batch!",
 
             // Undo labels & messages
             undoCardRemovedAnki: "Card undone and removed from Anki!",

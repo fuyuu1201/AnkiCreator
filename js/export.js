@@ -795,6 +795,10 @@ img {
         }
 
         if (isApkg) {
+            if (dom.msgBox?.dataset?.ankiError === '1') {
+                dom.msgBox.classList.add('hidden');
+                dom.msgBox.dataset.ankiError = '';
+            }
             if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_5px_#fbbf24]';
             if (statusText) statusText.textContent = t('statusApkgMode');
             syncAllPathBuilders();

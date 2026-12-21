@@ -160,12 +160,19 @@
         const controller = 'AbortController' in window ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
         try {
-            const res = await fetch('http://127.0.0.1:8765', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, version: 6, params }),
-                signal: controller ? controller.signal : undefined
-            });
+            let res;
+            try {
+                res = await fetch('http://127.0.0.1:8765', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, version: 6, params }),
+                    signal: controller ? controller.signal : undefined
+                });
+            } catch (networkErr) {
+                const err = new Error(networkErr?.message || 'AnkiConnect unreachable');
+                err.isAnkiConnectUnreachable = true;
+                throw err;
+            }
             const result = await res.json();
             if (result.error) throw new Error(result.error);
             return result.result;
@@ -278,7 +285,24 @@
             utils.setMathTarget(dom.frontInput, t('frontLabel'));
             checkAnki();
         } catch (err) {
-            utils.showMessage(t('genericError', { msg: err.message }), true);
+            if (err?.isAnkiConnectUnreachable) {
+                utils.showMessage(t('ankiConnectUnreachableHtml'), true, {
+                    html: true,
+                    durationMs: 15000,
+                    ankiError: true,
+                    plainText: t('ankiConnectUnreachablePlain')
+                });
+                const switchBtn = dom.msgBox?.querySelector('#btn-err-switch-apkg');
+                if (switchBtn) {
+                    switchBtn.addEventListener('click', () => {
+                        AnkiApp.exporter?.setMode('apkg');
+                        utils.showMessage(t('switchedToApkgMsg'));
+                    }, { once: true });
+                }
+                checkAnki();
+            } else {
+                utils.showMessage(t('genericError', { msg: err.message }), true);
+            }
         } finally {
             btn.innerHTML = originalTxt;
             btn.disabled = false;

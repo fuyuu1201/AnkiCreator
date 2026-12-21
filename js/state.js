@@ -84,7 +84,7 @@ AnkiApp.state = {
     lastTypingPushTime: 0,
     lastTypingField: null,
     isRestoringUndo: false,
-    appMode: safeGetItem('anki_creator_mode', 'direct'),
+    appMode: safeGetItem('anki_creator_mode', 'apkg'),
     exportQueue: [],
     exportPathSegments: safeReadSegments(),
     savedDeckPaths: safeReadSavedDecks(),
@@ -167,22 +167,30 @@ AnkiApp.utils = {
         };
     },
 
-    showMessage(msg, isError = false) {
+    showMessage(msg, isError = false, options = {}) {
         const { msgBox } = AnkiApp.dom;
-        msgBox.textContent = msg;
-        msgBox.className = `p-2 mb-2 rounded text-xs font-bold ${isError ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`;
+        const isHtml = Boolean(options?.html);
+        const durationMs = Number(options?.durationMs) > 0 ? Number(options.durationMs) : 4000;
+        if (isHtml) {
+            msgBox.innerHTML = msg;
+            msgBox.className = `p-2.5 mb-2 rounded text-xs text-left leading-snug border ${isError ? 'bg-red-500/20 border-red-500/60 text-theme-text' : 'bg-green-500/20 border-theme-border text-green-400'}`;
+        } else {
+            msgBox.textContent = msg;
+            msgBox.className = `p-2 mb-2 rounded text-xs font-bold ${isError ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`;
+        }
+        msgBox.dataset.ankiError = options?.ankiError ? '1' : '';
         msgBox.classList.remove('hidden');
         clearTimeout(msgBox._hideTimer);
-        msgBox._hideTimer = setTimeout(() => msgBox.classList.add('hidden'), 4000);
+        msgBox._hideTimer = setTimeout(() => msgBox.classList.add('hidden'), durationMs);
 
         const mobileToast = document.getElementById('mobile-toast');
         if (mobileToast && window.innerWidth < 768 && AnkiApp.state.mobilePane === 'pdf') {
-            mobileToast.textContent = msg;
+            mobileToast.textContent = isHtml ? (options?.plainText || msgBox.textContent || '') : msg;
             mobileToast.className = `md:hidden fixed top-3 left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-lg border bg-theme-panel/95 backdrop-blur shadow-xl text-xs font-bold pointer-events-none whitespace-normal break-words text-center leading-snug ${
                 isError ? 'border-red-500/60 text-red-400' : 'border-theme-border text-theme-accent'
             }`;
             clearTimeout(mobileToast._hideTimer);
-            mobileToast._hideTimer = setTimeout(() => mobileToast.classList.add('hidden'), 2600);
+            mobileToast._hideTimer = setTimeout(() => mobileToast.classList.add('hidden'), Math.min(durationMs, 5000));
         }
     },
 
