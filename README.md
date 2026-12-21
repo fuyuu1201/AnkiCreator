@@ -112,7 +112,7 @@ Prefer running from a local folder instead of the hosted browser app?
 3. **Android:** Open the unzipped folder with any local HTML viewer app, then open exported `.apkg` files in **AnkiDroid**.
 4. **iOS / iPadOS:**
    > [!IMPORTANT]
-   > Safari doesn't let multi-file web apps run directly from the **Files** app. To use the ZIP locally offline instead of the browser app above, import the unzipped folder into an App Store HTML viewer (e.g. **HTML Local Library**) and open `index.html`. Exported `.apkg` files open in **AnkiMobile** via **Share → Open in AnkiMobile**.
+   > Safari doesn't let multi-file web apps run directly from the **Files** app. To use the ZIP locally offline instead of the browser app above, import the unzipped folder into an App Store HTML viewer (personally, on iPad I use [**HTML Local Library**](https://apps.apple.com/fr/app/html-local-library-for-safari/id6785046088)) and open `index.html`. Exported `.apkg` files open in **AnkiMobile** via **Share → Open in AnkiMobile**.
 
 ### Optional: Connect Anki Desktop (AnkiConnect)
 1. Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) (`2055492159`) in Anki Desktop.
