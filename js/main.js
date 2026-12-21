@@ -558,6 +558,8 @@
     dom.modelInput?.addEventListener('input', syncModelSummaryLabel);
     syncModelSummaryLabel();
 
+    AnkiApp.ui = { setMathKeyboardOpen, syncModelSummaryLabel };
+
     const modal = document.getElementById('tutorial-modal');
     document.getElementById('btn-help').addEventListener('click', () => modal.classList.remove('hidden'));
     document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.add('hidden'));

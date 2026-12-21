@@ -415,6 +415,20 @@ AnkiApp.favorites = {
         if (this.has(clean)) { this.remove(clean); return false; }
         this.add(clean);
         return true;
+    },
+    setAll(rawList) {
+        if (!Array.isArray(rawList)) return;
+        const seen = new Set();
+        const cleanList = [];
+        rawList.forEach((item) => {
+            const clean = normalizePathStr(item);
+            if (!clean || seen.has(clean)) return;
+            seen.add(clean);
+            cleanList.push(clean);
+        });
+        if (rawList.length > 0 && cleanList.length === 0) return;
+        AnkiApp.state.pathFavorites = cleanList;
+        saveFavorites();
     }
 };
 

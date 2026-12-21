@@ -1843,9 +1843,38 @@ img {
         setMode(state.appMode);
     };
 
+    const setPathSegments = (segments) => {
+        if (!Array.isArray(segments)) return;
+        const cleaned = segments
+            .flatMap((s) => String(s ?? '').split('::'))
+            .map((s) => s.trim())
+            .filter(Boolean);
+        if (cleaned.length === 0) return;
+        state.exportPathSegments = cleaned;
+        savePathSegments();
+        syncAllPathBuilders();
+    };
+
+    const setSavedDeckPaths = (paths) => {
+        if (!Array.isArray(paths)) return;
+        const seen = new Set();
+        const cleaned = [];
+        paths.forEach((p) => {
+            const norm = AnkiApp.favorites?.normalize(p) || String(p ?? '').trim();
+            if (!norm || norm === 'Default' || seen.has(norm)) return;
+            seen.add(norm);
+            cleaned.push(norm);
+        });
+        if (paths.length > 0 && cleaned.length === 0) return;
+        state.savedDeckPaths = cleaned;
+        saveDeckPathsMemory();
+        updateQueueUI();
+    };
+
     AnkiApp.exporter = {
         init, setMode, addCurrentCard, removeCardById, clearQueue,
         getDeckPath, getSqlJs, ensureApkgEngine, deterministicAnkiId,
-        startNewDeck, cancelEditingCard, triggerBlobDownload
+        startNewDeck, cancelEditingCard, triggerBlobDownload,
+        setPathSegments, setSavedDeckPaths
     };
 })();

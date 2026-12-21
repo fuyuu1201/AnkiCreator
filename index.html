@@ -785,6 +785,21 @@
 
             <div id="offline-status-banner" class="flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-theme-dark text-gray-300 px-3 py-2 shrink-0"></div>
 
+            <div id="config-sync-bar" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-theme-accent" data-i18n="configSyncTitle">Configuration multi-appareils (.json)</div>
+                        <p class="text-[11px] text-gray-400 leading-snug" data-i18n="configSyncDesc">Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto &amp; Math).</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="btn-export-config" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="configExportBtn">Exporter config</button>
+                        <button type="button" id="btn-import-config" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="configImportBtn">Importer config</button>
+                        <input type="file" id="config-import-input" accept=".json,application/json" class="hidden">
+                    </div>
+                </div>
+                <div id="config-sync-feedback" class="hidden text-[11px] font-semibold"></div>
+            </div>
+
             <div class="overflow-y-auto flex-1 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-300">
                 <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec1Title">1. PDF, Captures & Annotations</h3>

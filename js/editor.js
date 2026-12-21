@@ -101,10 +101,13 @@
         dom.btnQuickEdit.classList.toggle('active', on);
         dom.btnQuickEdit.setAttribute('aria-pressed', on ? 'true' : 'false');
     };
-    dom.btnQuickEdit?.addEventListener('click', () => {
-        state.quickEditMode = !state.quickEditMode;
+    const setQuickEditMode = (on) => {
+        state.quickEditMode = Boolean(on);
         try { localStorage.setItem(QUICK_EDIT_STORAGE_KEY, state.quickEditMode ? '1' : '0'); } catch {}
         syncQuickEditBtn();
+    };
+    dom.btnQuickEdit?.addEventListener('click', () => {
+        setQuickEditMode(!state.quickEditMode);
     });
     syncQuickEditBtn();
 
@@ -1165,9 +1168,43 @@
         updateMathEnvState();
     });
 
+    const setRectoShortcuts = (list) => {
+        if (!Array.isArray(list)) return;
+        const cleaned = list
+            .filter((item) => item && typeof item.label === 'string' && typeof item.text === 'string' && item.label.trim() && item.text.trim())
+            .map((item) => ({ label: item.label.trim(), text: item.text }));
+        if (list.length > 0 && cleaned.length === 0) return;
+        rectoShortcuts = cleaned;
+        saveRectoShortcuts(rectoShortcuts);
+        renderRectoPrefixesBar();
+    };
+
+    const setMathShortcuts = (list) => {
+        if (!Array.isArray(list)) return;
+        const cleaned = list
+            .filter((s) => s && typeof s.label === 'string' && typeof s.snippet === 'string' && s.label.trim() && s.snippet.trim())
+            .map((s) => ({
+                label: s.label.trim(),
+                snippet: s.snippet,
+                group: s.group === 'extra' ? 'extra' : 'main',
+                style: s.style === 'greek' ? 'greek' : 'op',
+                font: s.font || '',
+                glyph: s.glyph || '',
+                titleKey: s.titleKey || ''
+            }));
+        if (list.length > 0 && cleaned.length === 0) return;
+        mathShortcuts = cleaned;
+        saveMathShortcuts(mathShortcuts);
+        renderMathKeyboard();
+    };
+
     AnkiApp.editor = {
         getDefaultRectoShortcuts,
         getRectoShortcuts: () => cloneShortcuts(rectoShortcuts),
+        setRectoShortcuts,
+        getMathShortcuts: () => cloneMathShortcuts(mathShortcuts),
+        setMathShortcuts,
+        setQuickEditMode,
         openShortcutsDialog,
         openMathShortcutsDialog,
         focusCardField,

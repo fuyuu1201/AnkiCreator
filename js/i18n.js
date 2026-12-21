@@ -361,6 +361,21 @@
             topicThemesS1Body: '<p>Clique sur ce bouton (tu peux tester maintenant !) pour passer entre <strong>Forêt</strong>, <strong>Espace</strong>, <strong>Minimal</strong> (sombre / clair), <strong>Scrapbook</strong> et <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Les animations d\'ambiance se mettent en pause dès qu\'un PDF est ouvert pour préserver la batterie.</p>',
             topicThemesS2Title: "100 % Hors-ligne & Mode AnkiConnect",
             topicThemesS2Body: '<ul><li><span class="tour-key tour-key-primary">Mode .apkg</span> (recommandé) : Zéro installation et <strong>100 % hors-ligne</strong> (ajoute la page à ton écran d\'accueil ou télécharge le ZIP hors-ligne sur GitHub).</li><li><span class="tour-key tour-key-c1">Mode Anki</span> (optionnel) : Envoie tes cartes en direct vers Anki Desktop via le greffon <strong>AnkiConnect</strong> (guide de config sur GitHub).</li></ul>',
+
+            topicConfigTitle: "Sauvegarder & transférer ma configuration",
+            topicConfigDesc: "Exporte ou importe un fichier .json avec ton thème, ta langue, tes favoris et tes raccourcis Recto & Math sur un autre appareil.",
+            topicConfigS1Title: "Synchronise tes réglages via le bouton ?",
+            topicConfigS1Body: '<p>Ouvre le menu <strong>?</strong> pour exporter ou importer ta configuration (<span class="font-mono">.json</span> versionné) :</p><ul><li>Langue, thème (et mode Minimal), mode <span class="font-mono">.apkg</span> / AnkiConnect, Édition auto et clavier Math.</li><li>Favoris, chemins de paquets, raccourcis Recto et boutons LaTeX personnalisés.</li></ul>',
+            topicConfigOpenBtn: "Ouvrir le menu ? maintenant",
+
+            configSyncTitle: "Configuration multi-appareils (.json)",
+            configSyncDesc: "Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto & Math).",
+            configExportBtn: "Exporter config",
+            configImportBtn: "Importer config",
+            configExportSuccess: "Configuration exportée ({filename}).",
+            configImportSuccess: "Configuration importée et appliquée !",
+            configImportInvalidErr: "Fichier de configuration invalide ou corrompu.",
+            configImportFutureWarn: "Configuration importée (format v{version}, plus récent que cette version).",
             helpSec1Title: "1. PDF, Captures & Annotations",
             helpSec1Items: [
                 '<strong class="text-white">Multi-PDF en onglets :</strong> Ouvrez ou glissez plusieurs PDF scannés (même de 100 Mo+). Seules les pages affichées sont lues sur disque et les onglets inactifs hibernent automatiquement pour préserver la RAM sur iPad.',
@@ -388,6 +403,7 @@
             helpSec4Items: [
                 '<strong class="text-white">100 % hors-ligne inclus :</strong> Toutes les bibliothèques sont déjà intégrées dans <span class="font-mono text-theme-accent">lib/</span>. Ajoutez la web app à l\'écran d\'accueil ou dézippez le dossier complet en local : tout fonctionne sans Internet.',
                 '<strong class="text-white">Raccourcis Recto personnalisables :</strong> Cliquez sur l\'icône crayon au bout de la barre Recto pour modifier, réordonner ou créer vos propres boutons d\'insertion rapide.',
+                '<strong class="text-white">Configuration multi-appareils (.json) :</strong> Utilisez les boutons ci-dessus pour exporter ou importer tous vos réglages (thème, langue, favoris, raccourcis Recto &amp; Math) entre vos appareils.',
                 '<strong class="text-white">Valider la carte :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>',
                 '<strong class="text-white">Annuler :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>',
                 '<strong class="text-white">Zoom PDF :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + +</kbd> / <kbd class="bg-theme-bg px-1 rounded border border-theme-border">-</kbd> (ou pincement 2 doigts)',
@@ -966,6 +982,21 @@
             topicThemesS1Body: '<p>Click this button (try it right now!) to cycle through <strong>Forest</strong>, <strong>Space</strong>, <strong>Minimal</strong> (Dark / Light), <strong>Scrapbook</strong>, and <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Ambient background effects auto-pause while a PDF is open to keep battery &amp; GPU light.</p>',
             topicThemesS2Title: "100% Offline & Optional AnkiConnect",
             topicThemesS2Body: '<ul><li><span class="tour-key tour-key-primary">.apkg mode</span> (default): Works everywhere with zero setup &amp; <strong>100% offline</strong> (Add to Home Screen or download the Offline ZIP on GitHub).</li><li><span class="tour-key tour-key-c1">Anki mode</span> (optional): Push cards live into Anki Desktop via the <strong>AnkiConnect</strong> add-on (setup steps in GitHub README).</li></ul>',
+
+            topicConfigTitle: "Backup & Transfer Your Configuration",
+            topicConfigDesc: "Export or import a .json file with your theme, language, favorites, and custom Front & Math shortcuts across devices.",
+            topicConfigS1Title: "Sync your setup from the ? menu",
+            topicConfigS1Body: '<p>Open the <strong>?</strong> menu to export or import your versioned <span class="font-mono">.json</span> configuration:</p><ul><li>Language, theme (and Minimal mode), <span class="font-mono">.apkg</span> / AnkiConnect mode, Quick edit, and Math keyboard state.</li><li>Favorites, saved deck paths, custom Front shortcuts, and LaTeX keyboard buttons.</li></ul>',
+            topicConfigOpenBtn: "Open the ? menu now",
+
+            configSyncTitle: "Cross-device configuration (.json)",
+            configSyncDesc: "Export or import your settings (theme, language, favorites, Front & Math shortcuts).",
+            configExportBtn: "Export config",
+            configImportBtn: "Import config",
+            configExportSuccess: "Configuration exported ({filename}).",
+            configImportSuccess: "Configuration imported and applied!",
+            configImportInvalidErr: "Invalid or corrupted configuration file.",
+            configImportFutureWarn: "Configuration imported (schema v{version}, newer than this app version).",
             helpSec1Title: "1. PDF, Captures & Annotations",
             helpSec1Items: [
                 '<strong class="text-white">Multi-PDF tabs:</strong> Open or drag multiple scanned PDFs (even 100 MB+). Only visible pages are read from disk and inactive tabs hibernate automatically to save RAM on iPad.',
@@ -993,6 +1024,7 @@
             helpSec4Items: [
                 '<strong class="text-white">100% offline built-in:</strong> All libraries are already bundled in <span class="font-mono text-theme-accent">lib/</span>. Add the web app to your Home Screen or unzip the complete folder locally — everything works without Internet.',
                 '<strong class="text-white">Customizable Front shortcuts:</strong> Click the pencil button at the end of the Front shortcut bar to edit, reorder, or create your own quick-insert buttons.',
+                '<strong class="text-white">Cross-device config (.json):</strong> Use the buttons above to export or import all your settings (theme, language, favorites, Front &amp; Math shortcuts) between devices.',
                 '<strong class="text-white">Submit card:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>',
                 '<strong class="text-white">Undo:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>',
                 '<strong class="text-white">PDF zoom:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + +</kbd> / <kbd class="bg-theme-bg px-1 rounded border border-theme-border">-</kbd> (or 2-finger pinch)',

@@ -21,6 +21,7 @@ Desktop.ini
 # Local private / ignored scratch folders
 ignore ignore/
 temppdf/
+AnkiCreator-*-offline.zip
 
 # Uncomment below if you prefer not to track vendored offline libraries
 # (offline-loader.js falls back to CDNs)

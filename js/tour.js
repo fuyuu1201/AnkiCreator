@@ -741,6 +741,31 @@
                     bodyKey: 'topicThemesS2Body'
                 }
             ]
+        },
+        {
+            id: 'config',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h10M18 7h2M14 7a2 2 0 114 0 2 2 0 01-4 0zM4 17h4M12 17h8M8 17a2 2 0 114 0 2 2 0 01-4 0z"/></svg>',
+            titleKey: 'topicConfigTitle',
+            descKey: 'topicConfigDesc',
+            steps: [
+                {
+                    id: 'config-btn',
+                    mobilePane: 'card',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    getRect: () => document.getElementById('btn-help')?.getBoundingClientRect(),
+                    titleKey: 'topicConfigS1Title',
+                    bodyKey: 'topicConfigS1Body',
+                    extraAction: () => ({
+                        labelKey: 'topicConfigOpenBtn',
+                        onClick: () => {
+                            pausedForModalId = 'tutorial-modal';
+                            overlay?.classList.add('hidden');
+                            document.getElementById('btn-help')?.click();
+                        }
+                    })
+                }
+            ]
         }
     ];
 

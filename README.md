@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Open%20Web%20App-GitHub%20Pages-0969da?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Web App" />
   </a>
   &nbsp;
-  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.0.0-offline.zip">
+  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.1.0-offline.zip">
     <img src="https://img.shields.io/badge/Download%20Offline%20ZIP-Ready%20to%20Use-2ea043?style=for-the-badge&logo=github" alt="Download Offline ZIP" />
   </a>
 </p>
@@ -107,7 +107,7 @@ Switch themes anytime from the toolbar icon (**Space** is shown at the top, plus
 
 Prefer running from a local folder instead of the hosted browser app?
 
-1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.0.0-offline.zip)** and unzip it.
+1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.1.0-offline.zip)** and unzip it.
 2. **Desktop (macOS / Windows / Linux):** Open `index.html` in your browser (or run `python3 -m http.server 8000` and open `http://localhost:8000`).
 3. **Android:** Open the unzipped folder with any local HTML viewer app, then open exported `.apkg` files in **AnkiDroid**.
 4. **iOS / iPadOS:**
