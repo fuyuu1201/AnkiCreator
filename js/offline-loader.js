@@ -197,8 +197,7 @@
         'js/apkg-paths.js',
         'js/tour.js',
         'js/main.js',
-        'js/config.js',
-        'js/perf-monitor.js'
+        'js/config.js'
     ];
 
     const boot = async () => {

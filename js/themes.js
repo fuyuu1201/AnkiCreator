@@ -328,13 +328,6 @@
             desktopToggle.title = toggleTitle;
             desktopToggle.setAttribute('aria-label', toggleTitle);
         }
-
-        const mobileToggle = document.getElementById('btn-minimal-mode-toggle-mobile');
-        if (mobileToggle) {
-            mobileToggle.innerHTML = isLight ? MOON_SVG : SUN_SVG;
-            mobileToggle.title = toggleTitle;
-            mobileToggle.setAttribute('aria-label', toggleTitle);
-        }
     };
 
     const setMinimalMode = (mode, { animate = false } = {}) => {
@@ -365,8 +358,8 @@
     };
 
     const ensureMinimalModeToggles = () => {
-        const desktopThemeBtn = document.getElementById('btn-theme-toggle');
-        if (desktopThemeBtn && !document.getElementById('btn-minimal-mode-toggle')) {
+        const themeBtn = document.getElementById('btn-theme-toggle');
+        if (themeBtn && !document.getElementById('btn-minimal-mode-toggle')) {
             const btn = document.createElement('button');
             btn.id = 'btn-minimal-mode-toggle';
             btn.type = 'button';
@@ -380,20 +373,7 @@
                 e.stopPropagation();
                 toggleMinimalMode();
             });
-            desktopThemeBtn.insertAdjacentElement('beforebegin', btn);
-        }
-
-        const mobileThemeBtn = document.getElementById('btn-theme-toggle-mobile');
-        if (mobileThemeBtn && !document.getElementById('btn-minimal-mode-toggle-mobile')) {
-            const mBtn = document.createElement('button');
-            mBtn.id = 'btn-minimal-mode-toggle-mobile';
-            mBtn.type = 'button';
-            mBtn.className = 'minimal-mode-toggle-mobile';
-            mBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleMinimalMode();
-            });
-            mobileThemeBtn.insertAdjacentElement('beforebegin', mBtn);
+            themeBtn.insertAdjacentElement('afterend', btn);
         }
 
         syncMinimalModeToggleUi();
@@ -586,7 +566,6 @@
 
         const meta = THEME_META[validTheme];
         const toggleBtn = document.getElementById('btn-theme-toggle');
-        const toggleIcon = document.getElementById('theme-toggle-icon');
 
         document.title = AnkiApp.i18n ? AnkiApp.i18n.t(meta.titleKey) : 'AnkiCreator';
         if (validTheme === 'minimal') {
@@ -596,13 +575,10 @@
         }
 
         const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(meta.nextTitleKey) : '';
-        if (toggleIcon) toggleIcon.innerHTML = meta.nextIcon;
-        if (toggleBtn) toggleBtn.title = nextTitle;
-
-        const mobileToggleBtn = document.getElementById('btn-theme-toggle-mobile');
-        const mobileToggleIcon = document.getElementById('theme-toggle-icon-mobile');
-        if (mobileToggleIcon) mobileToggleIcon.innerHTML = meta.nextIcon;
-        if (mobileToggleBtn) mobileToggleBtn.title = nextTitle;
+        if (toggleBtn) {
+            toggleBtn.title = nextTitle;
+            toggleBtn.setAttribute('aria-label', nextTitle);
+        }
 
         THEME_ORDER.forEach((t) => {
             const isActive = t === validTheme;
@@ -621,11 +597,19 @@
         }
     };
 
-    const desktopThemeBtn = document.getElementById('btn-theme-toggle');
-    desktopThemeBtn?.addEventListener('click', () => {
+    const themeLogoBtn = document.getElementById('btn-theme-toggle');
+    let switchAnimTimer = null;
+    themeLogoBtn?.addEventListener('click', () => {
         const idx = THEME_ORDER.indexOf(state.currentTheme);
         const nextIdx = (idx + 1) % THEME_ORDER.length;
         applyTheme(THEME_ORDER[nextIdx]);
+        themeLogoBtn.classList.remove('is-switching');
+        void themeLogoBtn.offsetWidth;
+        themeLogoBtn.classList.add('is-switching');
+        clearTimeout(switchAnimTimer);
+        switchAnimTimer = setTimeout(() => {
+            themeLogoBtn.classList.remove('is-switching');
+        }, 400);
     });
 
     // Restaurer le thème sauvegardé
@@ -640,9 +624,10 @@
         document.title = AnkiApp.i18n ? AnkiApp.i18n.t(meta.titleKey) : 'AnkiCreator';
         const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(meta.nextTitleKey) : '';
         const toggleBtn = document.getElementById('btn-theme-toggle');
-        const mobileToggleBtn = document.getElementById('btn-theme-toggle-mobile');
-        if (toggleBtn) toggleBtn.title = nextTitle;
-        if (mobileToggleBtn) mobileToggleBtn.title = nextTitle;
+        if (toggleBtn) {
+            toggleBtn.title = nextTitle;
+            toggleBtn.setAttribute('aria-label', nextTitle);
+        }
         syncMinimalModeToggleUi();
     });
 

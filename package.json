@@ -1,0 +1,14 @@
+{
+  "name": "ankicreator",
+  "private": true,
+  "version": "1.2.0",
+  "description": "End-to-end Playwright test suite for AnkiCreator",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

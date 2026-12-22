@@ -731,6 +731,16 @@ html.is-apkg-mode #btn-sync-decks,
     }
 }
 
+#btn-text-auto-exit.hidden {
+    display: none !important;
+}
+
+@container pdftoolbar (max-width: 540px) {
+    #pdf-toolbar.has-text-mode .pdf-tool-label {
+        display: none;
+    }
+}
+
 @container pdftoolbar (max-width: 470px) {
     #pdf-toolbar .pdf-tool-label {
         display: none;
@@ -739,6 +749,46 @@ html.is-apkg-mode #btn-sync-decks,
     #pdf-toolbar #btn-open-pdf-label {
         display: none;
     }
+}
+
+/* Bouton logo en haut à gauche : changement de thème direct sur tous les écrans */
+.theme-logo-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.4rem;
+    line-height: 0;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.theme-logo-btn:hover {
+    transform: scale(1.08);
+    filter: brightness(1.06);
+}
+
+.theme-logo-btn:active {
+    transform: scale(0.92);
+}
+
+.theme-logo-btn:focus-visible {
+    outline: 2px solid var(--c-secondary, #93be76);
+    outline-offset: 2px;
+}
+
+.theme-logo-btn.is-switching {
+    animation: themeLogoSwitch 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes themeLogoSwitch {
+    0% { transform: scale(0.86) rotate(-14deg); }
+    52% { transform: scale(1.16) rotate(8deg); }
+    100% { transform: scale(1) rotate(0deg); }
 }
 
 .pdf-popover-item {
@@ -1293,6 +1343,14 @@ html[data-theme="pastel"] {
     50% { opacity: 0.95; }
 }
 
+#mobile-toast {
+    bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+    top: auto;
+    max-width: calc(100vw - 1.5rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .tour-tooltip {
     position: fixed;
     width: min(350px, calc(100vw - 24px));
@@ -1336,6 +1394,8 @@ html[data-theme="pastel"] {
     color: var(--c-text);
     opacity: 0.94;
     line-height: 1.48;
+    overflow-wrap: anywhere;
+    word-break: normal;
 }
 
 .tour-body ul {

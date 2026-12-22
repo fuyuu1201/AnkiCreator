@@ -47,6 +47,7 @@
 
     // --- Mode Sélection de texte PDF (sans OCR, zéro conflit avec la capture) ---
     const btnTextSelectMode = document.getElementById('btn-text-select-mode');
+    const btnTextAutoExit = document.getElementById('btn-text-auto-exit');
     const pdfTextPopover = document.getElementById('pdf-text-popover');
     const btnPdfTextFront = document.getElementById('btn-pdf-text-front');
     const btnPdfTextBack = document.getElementById('btn-pdf-text-back');
@@ -284,7 +285,12 @@
 
         try { info.sel.removeAllRanges(); } catch {}
         hidePdfTextPopover();
-        utils.showMessage(t('pdfTextAddedMsg', { side: sideLbl }));
+        if (state.pdfTextAutoExit && state.pdfTextMode) {
+            setPdfTextMode(false, false);
+            utils.showMessage(t('pdfTextAddedAutoExitMsg', { side: sideLbl }));
+        } else {
+            utils.showMessage(t('pdfTextAddedMsg', { side: sideLbl }));
+        }
     };
 
     const copySelectedPdfText = async () => {
@@ -370,6 +376,17 @@
         }
     };
 
+    const syncTextAutoExitUi = () => {
+        const isOn = Boolean(state.pdfTextAutoExit);
+        if (btnTextAutoExit) {
+            btnTextAutoExit.classList.toggle('hidden', !state.pdfTextMode);
+            btnTextAutoExit.classList.toggle('inline-flex', state.pdfTextMode);
+            btnTextAutoExit.classList.toggle('active', isOn);
+            btnTextAutoExit.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+        }
+        pdfToolbarEl?.classList.toggle('has-text-mode', Boolean(state.pdfTextMode));
+    };
+
     const setPdfTextMode = (enabled, announce = false) => {
         const next = Boolean(enabled);
         state.pdfTextMode = next;
@@ -378,6 +395,7 @@
             btnTextSelectMode.classList.toggle('active', next);
             btnTextSelectMode.setAttribute('aria-pressed', next ? 'true' : 'false');
         }
+        syncTextAutoExitUi();
 
         if (next) {
             if (state.touchCaptureMode === 'draw') {
@@ -404,6 +422,16 @@
     btnTextSelectMode?.addEventListener('click', () => {
         setPdfTextMode(!state.pdfTextMode, true);
     });
+
+    btnTextAutoExit?.addEventListener('click', () => {
+        const next = !state.pdfTextAutoExit;
+        state.pdfTextAutoExit = next;
+        try { localStorage.setItem('anki_creator_text_auto_exit', next ? '1' : '0'); } catch {}
+        syncTextAutoExitUi();
+        utils.showMessage(t(next ? 'textAutoExitOnMsg' : 'textAutoExitOffMsg'));
+    });
+
+    syncTextAutoExitUi();
 
     btnTouchMode?.addEventListener('click', () => {
         const nextMode = state.touchCaptureMode === 'scroll' ? 'draw' : 'scroll';
@@ -1682,6 +1710,7 @@
             const emptyState = document.getElementById('pdf-empty-state');
             if (emptyState) emptyState.style.display = '';
             renderPdfTabs();
+            updatePageIndicator(1);
         } else if (wasActive) {
             const nextTab = state.pdfTabs[Math.min(idx, state.pdfTabs.length - 1)];
             await switchToTab(nextTab.id);
@@ -2167,5 +2196,5 @@
         renderPdfTabs();
     });
 
-    AnkiApp.pdf = { applyZoom, setTouchCaptureMode, openPdfFiles, switchToTab, closeTab, goToPage, goToRelativePage, onPaneShown };
+    AnkiApp.pdf = { applyZoom, setTouchCaptureMode, setPdfTextMode, openPdfFiles, switchToTab, closeTab, goToPage, goToRelativePage, onPaneShown };
 })();

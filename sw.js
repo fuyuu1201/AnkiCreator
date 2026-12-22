@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ankicreator-v66-offline-1';
+const CACHE_NAME = 'ankicreator-v67-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -28,7 +28,6 @@ const CORE_ASSETS = [
 
 // Mis en cache s'ils existent sur le serveur, sans bloquer l'installation s'ils sont absents
 const OPTIONAL_ASSETS = [
-    './js/perf-monitor.js',
     './lib/pdf.min.js',
     './lib/pdf.worker.min.js',
     './lib/tex-mml-svg.js',

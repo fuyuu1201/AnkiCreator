@@ -294,7 +294,8 @@ textarea::placeholder {
 }
 
 #btn-quick-edit.active,
-#btn-text-select-mode.active {
+#btn-text-select-mode.active,
+#btn-text-auto-exit.active {
     background-color: color-mix(in srgb, var(--c-secondary) 18%, var(--c-well)) !important;
     color: var(--c-secondary) !important;
     border-color: var(--c-secondary) !important;
@@ -343,21 +344,6 @@ textarea::placeholder {
 #btn-ann-save-split.bg-theme-accent:hover {
     filter: brightness(1.06);
     box-shadow: 0 0 16px var(--c-glow);
-}
-
-#btn-theme-toggle,
-#btn-theme-toggle-mobile {
-    background-color: var(--c-well);
-    border: 1px solid var(--c-border);
-    color: var(--c-secondary);
-    transition: all 0.2s ease;
-}
-
-#btn-theme-toggle:hover,
-#btn-theme-toggle-mobile:hover {
-    border-color: var(--c-secondary);
-    background-color: var(--c-panel);
-    box-shadow: 0 0 10px var(--c-glow);
 }
 
 .pdf-page-wrapper {
@@ -745,28 +731,43 @@ html[data-theme="minimal"][data-minimal-mode="dark"] .minimal-mode-icon-moon {
     transform: rotate(-8deg);
 }
 
-/* Version mobile ultra-compacte */
-.minimal-mode-toggle-mobile {
-    display: none;
-}
+/* Version mobile compacte (garde le titre « Anki Creator » lisible sur 375px) */
+@media (max-width: 440px) {
+    html[data-theme="minimal"] .minimal-mode-toggle {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        justify-content: center;
+    }
 
-html[data-theme="minimal"] .minimal-mode-toggle-mobile {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 9999px;
-    background-color: var(--c-well);
-    border: 1px solid var(--c-border);
-    color: var(--c-text);
-    box-shadow: var(--m-sheen);
-    flex-shrink: 0;
-    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
-}
+    html[data-theme="minimal"] .minimal-mode-thumb {
+        display: none;
+    }
 
-html[data-theme="minimal"] .minimal-mode-toggle-mobile:active {
-    transform: scale(0.94);
+    html[data-theme="minimal"] .minimal-mode-icon {
+        width: 100%;
+        height: 100%;
+    }
+
+    html[data-theme="minimal"][data-minimal-mode="light"] .minimal-mode-icon-moon,
+    html[data-theme="minimal"][data-minimal-mode="dark"] .minimal-mode-icon-sun {
+        display: none;
+    }
+
+    html[data-theme="minimal"] #app-header {
+        padding-left: 6px;
+        padding-right: 6px;
+        gap: 4px;
+    }
+
+    html[data-theme="minimal"] #header-brand {
+        gap: 4px;
+    }
+
+    html[data-theme="minimal"] #app-title {
+        font-size: 10.5px;
+        letter-spacing: 0.02em;
+    }
 }
 
 html[data-theme="minimal"] .minimal-mode-toggle-mobile svg {
@@ -943,22 +944,6 @@ html[data-theme="minimal"] .bg-theme-accent * {
     color: var(--c-accent-fg) !important;
 }
 
-/* Bouton de changement de thème */
-html[data-theme="minimal"] #btn-theme-toggle,
-html[data-theme="minimal"] #btn-theme-toggle-mobile {
-    background-color: var(--c-well);
-    border: 1px solid var(--c-border);
-    color: var(--c-text);
-    box-shadow: var(--m-sheen);
-}
-
-html[data-theme="minimal"] #btn-theme-toggle:hover,
-html[data-theme="minimal"] #btn-theme-toggle-mobile:hover {
-    background-color: var(--m-surface-hover);
-    border-color: var(--m-hairline-strong);
-    box-shadow: 0 0 0 3px var(--m-ring);
-}
-
 /* Clavier Math & petits boutons tactiles */
 html[data-theme="minimal"] .math-btn,
 html[data-theme="minimal"] .toggle-btn,
@@ -1008,7 +993,8 @@ html[data-theme="minimal"] .toggle-btn.active {
 }
 
 html[data-theme="minimal"] #btn-quick-edit.active,
-html[data-theme="minimal"] #btn-text-select-mode.active {
+html[data-theme="minimal"] #btn-text-select-mode.active,
+html[data-theme="minimal"] #btn-text-auto-exit.active {
     background-color: var(--m-surface-active) !important;
     color: var(--c-text) !important;
     border-color: var(--c-primary) !important;
@@ -1443,7 +1429,8 @@ html[data-theme="pastel"] .toggle-btn.active {
 }
 
 html[data-theme="pastel"] #btn-quick-edit.active,
-html[data-theme="pastel"] #btn-text-select-mode.active {
+html[data-theme="pastel"] #btn-text-select-mode.active,
+html[data-theme="pastel"] #btn-text-auto-exit.active {
     background: #eef8e8 !important;
     border-color: #79bf63 !important;
     color: #2f6c25 !important;
@@ -1519,13 +1506,6 @@ html[data-theme="pastel"] #btn-submit:hover,
 html[data-theme="pastel"] #btn-download-apkg:hover,
 html[data-theme="pastel"] #btn-shortcuts-save:hover {
     filter: brightness(1.04);
-}
-
-html[data-theme="pastel"] #btn-theme-toggle,
-html[data-theme="pastel"] #btn-theme-toggle-mobile {
-    background-color: #fff2f7 !important;
-    border: 1.5px solid #e796b8 !important;
-    color: #d95d91 !important;
 }
 
 /* --- Barre d'outils PDF façon fenêtre rétro pastel --- */

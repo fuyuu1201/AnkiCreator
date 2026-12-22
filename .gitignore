@@ -21,7 +21,14 @@ Desktop.ini
 # Local private / ignored scratch folders
 ignore ignore/
 temppdf/
+temp/
 AnkiCreator-*-offline.zip
+
+# Playwright / test artifacts (not part of the zero-build app)
+node_modules/
+test-results/
+playwright-report/
+blob-report/
 
 # Uncomment below if you prefer not to track vendored offline libraries
 # (offline-loader.js falls back to CDNs)

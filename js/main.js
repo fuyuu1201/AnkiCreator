@@ -667,9 +667,6 @@
 
     document.getElementById('btn-mobile-tab-card')?.addEventListener('click', () => setMobilePane('card'));
     document.getElementById('btn-mobile-tab-pdf')?.addEventListener('click', () => setMobilePane('pdf'));
-    document.getElementById('btn-theme-toggle-mobile')?.addEventListener('click', () => {
-        document.getElementById('btn-theme-toggle')?.click();
-    });
 
     setMobilePane('card');
     AnkiApp.mobile = { isMobileViewport, setMobilePane };

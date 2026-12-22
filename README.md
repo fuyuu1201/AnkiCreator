@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Open%20Web%20App-GitHub%20Pages-0969da?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Web App" />
   </a>
   &nbsp;
-  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.1.0-offline.zip">
+  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.2.0-offline.zip">
     <img src="https://img.shields.io/badge/Download%20Offline%20ZIP-Ready%20to%20Use-2ea043?style=for-the-badge&logo=github" alt="Download Offline ZIP" />
   </a>
 </p>
@@ -26,7 +26,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Space theme: cropping Bolzano-Weierstrass theorem from a PDF, auto-opening the occlusion editor with Quick edit, masking the statement, clicking Masked Front + Revealed Back, and adding the card to the batch" width="100%" />
+  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: adding the Thm chip, selecting the Cauchy–Schwarz Inequality title from a LaTeX PDF with Text mode, cropping the theorem box, masking it with a red question-mark occlusion, clicking Masked Front + Revealed Back, switching PDF tabs to crop a handwritten proof into Back, and adding the finished card to the batch" width="100%" />
 </p>
 
 ---
@@ -44,7 +44,7 @@ Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator
 ## Features
 
 ### Crop anything — or select text on real PDFs
-Because AnkiCreator crops straight from the page image, selectable text is never needed for scanned sheets or handwritten notes. Working with a digital PDF? Toggle **`Text`** in the PDF toolbar to highlight prose and drop it straight into **→ Front** or **→ Back** in one click — with zero conflict with cropping (don't use text mode on math formulas).
+Because AnkiCreator crops straight from the page image, selectable text is never needed for scanned sheets or handwritten notes. Working with a digital PDF? Toggle **`Text`** in the PDF toolbar to highlight prose and drop it straight into **→ Front** or **→ Back** in one click — with zero conflict with cropping (don't use text mode on math formulas). The remembered **`Auto-exit`** toggle right beside it (ON by default) jumps straight back to Crop mode after sending text, or turn it off to grab multiple passages in a row.
 
 | Scanned & handwritten notes (crop, no OCR) | Digital PDFs (`Text` mode → 1-click Front / Back) |
 | :---: | :---: |
@@ -91,7 +91,7 @@ Write formulas with live offline MathJax previews on both Front and Back. The co
 
 ## 5 Themes (6 Looks)
 
-Switch themes anytime from the toolbar icon (**Space** is shown at the top, plus a Dark / Light toggle inside **Minimal**):
+Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone — **Scrapbook** is shown at the top, plus a Dark / Light toggle inside **Minimal**):
 
 | Forest | Minimal (Dark) | Minimal (Light) |
 | :---: | :---: | :---: |
@@ -107,7 +107,7 @@ Switch themes anytime from the toolbar icon (**Space** is shown at the top, plus
 
 Prefer running from a local folder instead of the hosted browser app?
 
-1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.1.0-offline.zip)** and unzip it.
+1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.2.0-offline.zip)** and unzip it.
 2. **Desktop (macOS / Windows / Linux):** Open `index.html` in your browser (or run `python3 -m http.server 8000` and open `http://localhost:8000`).
 3. **Android:** Open the unzipped folder with any local HTML viewer app, then open exported `.apkg` files in **AnkiDroid**.
 4. **iOS / iPadOS:**

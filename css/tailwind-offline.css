@@ -143,7 +143,7 @@ img, video { max-width: 100%; height: auto; }
 .max-w-\[140px\] { max-width: 140px; }
 .max-w-\[155px\] { max-width: 155px; }
 .max-w-\[165px\] { max-width: 165px; }
-.max-w-\[calc\(100vw-1\.5rem\)\] { max-width: calc(100vw-1.5rem); }
+.max-w-\[calc\(100vw-1\.5rem\)\] { max-width: calc(100vw - 1.5rem); }
 .max-w-\[min\(650px\,70vw\)\] { max-width: min(650px,70vw); }
 .mb-0\.5 { margin-bottom: 0.125rem; }
 .mb-1 { margin-bottom: 0.25rem; }

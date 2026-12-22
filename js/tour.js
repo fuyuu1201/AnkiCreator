@@ -121,7 +121,6 @@
     const cropHintEl = document.getElementById('tour-crop-hint');
     const tooltipEl = document.getElementById('tour-tooltip');
     const arrowEl = document.getElementById('tour-arrow');
-    const badgeEl = document.getElementById('tour-badge');
     const stepCounterEl = document.getElementById('tour-step-counter');
     const titleEl = document.getElementById('tour-title');
     const bodyEl = document.getElementById('tour-body');
@@ -255,7 +254,7 @@
     const setTextModeDemo = (enable) => {
         if (savedTextModeWasOn === null) savedTextModeWasOn = Boolean(state.pdfTextMode);
         if (Boolean(state.pdfTextMode) !== Boolean(enable)) {
-            document.getElementById('btn-text-select-mode')?.click();
+            AnkiApp.pdf?.setPdfTextMode?.(Boolean(enable), false);
         }
     };
 
@@ -624,14 +623,17 @@
                     id: 'text-btn',
                     mobilePane: 'pdf',
                     preferredSide: 'bottom',
+                    tooltipGap: 36,
                     pad: 6,
+                    callouts: [
+                        { selector: '#btn-text-auto-exit', color: 'c1', labelKey: 'spotCalloutAutoExit', tagPos: 'bottom' }
+                    ],
                     onEnter: async () => {
                         await ensureSamplePdfLoaded();
                         if (AnkiApp.mobile?.isMobileViewport?.()) {
                             AnkiApp.mobile.setMobilePane('pdf');
                             AnkiApp.pdf?.onPaneShown?.();
                         }
-                        setTextModeDemo(true);
                     },
                     getRect: () => document.getElementById('btn-text-select-mode')?.getBoundingClientRect(),
                     titleKey: 'topicTextS1Title',
@@ -648,7 +650,6 @@
                     onEnter: async () => {
                         await ensureSamplePdfLoaded();
                         if (dom.pdfContainer) dom.pdfContainer.scrollTop = 0;
-                        setTextModeDemo(true);
                     },
                     getRect: () => getSampleTheoremRect(),
                     titleKey: 'topicTextS2Title',
@@ -718,13 +719,7 @@
                     mobilePane: 'card',
                     preferredSide: 'bottom',
                     pad: 6,
-                    getRect: () => {
-                        const desktopBtn = document.getElementById('btn-theme-toggle');
-                        const mobileBtn = document.getElementById('btn-theme-toggle-mobile');
-                        const rDesktop = desktopBtn?.getBoundingClientRect();
-                        if (rDesktop && rDesktop.width > 0 && rDesktop.height > 0) return rDesktop;
-                        return mobileBtn?.getBoundingClientRect();
-                    },
+                    getRect: () => document.getElementById('btn-theme-toggle')?.getBoundingClientRect(),
                     titleKey: 'topicThemesS1Title',
                     bodyKey: 'topicThemesS1Body'
                 },
@@ -837,7 +832,7 @@
 
         if (!tooltipEl || !arrowEl) return;
         const margin = 12;
-        const gap = 16;
+        const gap = step.tooltipGap ?? 16;
         const tipW = tooltipEl.offsetWidth || Math.min(350, vw - 24);
         const tipH = tooltipEl.offsetHeight || 200;
 
@@ -924,6 +919,12 @@
     const renderHub = () => {
         clearInterval(captureWatchInterval);
         clearAlsoHighlights();
+        if (savedTextModeWasOn !== null) {
+            if (Boolean(state.pdfTextMode) !== savedTextModeWasOn) {
+                AnkiApp.pdf?.setPdfTextMode?.(savedTextModeWasOn, false);
+            }
+            savedTextModeWasOn = null;
+        }
         viewMode = 'hub';
         activeTopicId = null;
 
@@ -1002,9 +1003,6 @@
             });
         }
 
-        if (badgeEl) {
-            badgeEl.textContent = viewMode === 'topic' ? t('tourPart2Badge') : t('tourBadge');
-        }
         if (stepCounterEl) stepCounterEl.textContent = `${currentStepIdx + 1} / ${steps.length}`;
         if (btnLang) btnLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
         if (btnSkip) {
@@ -1120,7 +1118,7 @@
 
         if (savedTextModeWasOn !== null) {
             if (Boolean(state.pdfTextMode) !== savedTextModeWasOn) {
-                document.getElementById('btn-text-select-mode')?.click();
+                AnkiApp.pdf?.setPdfTextMode?.(savedTextModeWasOn, false);
             }
             savedTextModeWasOn = null;
         }
@@ -1412,7 +1410,8 @@
         else stop();
     });
 
-    const toggleTourLang = () => {
+    const toggleTourLang = (e) => {
+        e?.stopPropagation?.();
         if (!i18n) return;
         i18n.setLang(i18n.getLang() === 'en' ? 'fr' : 'en');
     };

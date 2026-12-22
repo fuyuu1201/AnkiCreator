@@ -92,6 +92,7 @@ AnkiApp.state = {
     editingCardId: null,
     touchCaptureMode: 'scroll', // 'scroll' (défilement 1 doigt + appui long) ou 'draw' (capture directe 1 doigt)
     pdfTextMode: false, // Sélection de texte PDF (couche texte PDF.js sans OCR)
+    pdfTextAutoExit: safeGetItem('anki_creator_text_auto_exit', '1') !== '0', // Revenir automatiquement en mode Capture après envoi
     mobilePane: 'card' // 'card' | 'pdf' sur écran < 768px
 };
 
@@ -213,7 +214,8 @@ AnkiApp.utils = {
         clearTimeout(mathPreviewTimeouts[side]);
         mathPreviewTimeouts[side] = setTimeout(() => {
             const val = inputEl.value.trim();
-            if (!val) {
+            const hasLatex = /\\[\(\[]|\$\$|\$[^$\n]+\$|\\begin\{[a-z*]+\}/i.test(val);
+            if (!val || !hasLatex) {
                 wrapperEl.classList.add('hidden');
                 wrapperEl.classList.remove('flex');
                 boxEl.innerHTML = '';
