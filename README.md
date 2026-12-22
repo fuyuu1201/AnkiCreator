@@ -68,6 +68,7 @@ Write formulas with live offline MathJax previews on both Front and Back. The co
 * **`Anki` mode (AnkiConnect):** Connect directly to Anki Desktop (`127.0.0.1:8765`), pick any deck from a searchable collapsible tree, create cards with `⌘/Ctrl + Enter`, and undo with `⌘/Ctrl + Z` (even removing the last sent card).
 * **`.apkg` mode (iPad, phone & offline):** Queue cards across nested decks (`Course::Maths::Analysis`), save favorites, edit queued cards anytime, and export **1 Super `.apkg`** or separate files in a **`.zip`** (with native iOS Share Sheet support and dark-mode-friendly cards).
 * **`Paths` editor & phone layout:** Reorganize or merge existing `.apkg` files (including the latest Anki exports) into 1 Super `.apkg`, plus a dedicated **Card / PDF** mobile tab bar on phones.
+* **Config backup:** Export your settings, favorites, and custom shortcuts as a `.json` file from the `?` menu, and import it on another device.
 
 | Direct Anki Desktop sync (AnkiConnect) | Offline multi-deck `.apkg` / Super `.apkg` |
 | :---: | :---: |
