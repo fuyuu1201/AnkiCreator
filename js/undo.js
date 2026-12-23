@@ -25,6 +25,9 @@
             JSON.stringify(c.annotations || []) === JSON.stringify(b[i].annotations || [])
         );
 
+    const isSameTags = (a = [], b = []) =>
+        a.length === b.length && a.every((t, i) => t === b[i]);
+
     const createSnapshot = (label, type = 'action', extra = {}) => ({
         label,
         type,
@@ -34,6 +37,7 @@
             recto: state.captures.recto.map(utils.cloneCapture),
             verso: state.captures.verso.map(utils.cloneCapture)
         },
+        tags: [...(state.activeTags || [])],
         targetCapture: state.targetCapture,
         ...extra
     });
@@ -48,7 +52,8 @@
             top.front === snap.front &&
             top.back === snap.back &&
             isSameCaptureList(top.captures.recto, snap.captures.recto) &&
-            isSameCaptureList(top.captures.verso, snap.captures.verso)
+            isSameCaptureList(top.captures.verso, snap.captures.verso) &&
+            isSameTags(top.tags, snap.tags)
         ) {
             return;
         }
@@ -81,6 +86,9 @@
                 recto: snap.captures.recto.map(utils.cloneCapture),
                 verso: snap.captures.verso.map(utils.cloneCapture)
             };
+            if (Array.isArray(snap.tags)) {
+                AnkiApp.editor?.setActiveTags?.(snap.tags, { pushUndo: false });
+            }
 
             state.targetCapture = snap.targetCapture || 'verso';
             dom.btnTargetRecto.classList.toggle('active', state.targetCapture === 'recto');

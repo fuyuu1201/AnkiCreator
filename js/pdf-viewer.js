@@ -443,14 +443,15 @@
         );
     });
 
-    const extractImageFromCanvas = (source, x, y, w, h) => {
+    const extractImageFromCanvas = async (source, x, y, w, h) => {
+        const preset = utils.getCaptureQualityPreset();
         const temp = document.createElement('canvas');
         temp.width = Math.max(1, Math.round(w));
         temp.height = Math.max(1, Math.round(h));
         try {
             temp.getContext('2d', { alpha: false }).drawImage(source, x, y, w, h, 0, 0, temp.width, temp.height);
-            const compressedDataUrl = utils.compressCanvasToDataUrl(temp);
-            AnkiApp.editor.addCaptureDataUrl(compressedDataUrl);
+            const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(temp, preset);
+            AnkiApp.editor.addCaptureDataUrl(compressedDataUrl, { width: temp.width, height: temp.height });
         } finally {
             temp.width = 0;
             temp.height = 0;
@@ -459,13 +460,17 @@
 
     // Re-rend uniquement la zone découpée en haute netteté si le zoom affiché est sous-résolu
     const extractImage = async (source, x, y, w, h, pageNum = null, renderScale = 0) => {
+        const preset = utils.getCaptureQualityPreset();
+        const minScale = preset.minCaptureScale ?? MIN_CAPTURE_SCALE;
+        const maxW = preset.maxWidth ?? CAPTURE_MAX_W;
+        const maxH = preset.maxHeight ?? CAPTURE_MAX_H;
         const docRef = state.pdfDoc;
-        if (docRef && pageNum && renderScale > 0 && renderScale < 2.2) {
+        if (docRef && pageNum && renderScale > 0 && renderScale < minScale * 0.92) {
             const pdfX = x / renderScale;
             const pdfY = y / renderScale;
             const pdfW = Math.max(1, w / renderScale);
             const pdfH = Math.max(1, h / renderScale);
-            const hiResScale = Math.min(MIN_CAPTURE_SCALE, CAPTURE_MAX_W / pdfW, CAPTURE_MAX_H / pdfH);
+            const hiResScale = Math.min(minScale, maxW / pdfW, maxH / pdfH);
 
             if (hiResScale > renderScale * 1.15) {
                 const temp = document.createElement('canvas');
@@ -492,8 +497,8 @@
                         transform: [1, 0, 0, 1, offsetX, offsetY]
                     }).promise;
 
-                    const compressedDataUrl = utils.compressCanvasToDataUrl(temp);
-                    AnkiApp.editor.addCaptureDataUrl(compressedDataUrl);
+                    const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(temp, preset);
+                    AnkiApp.editor.addCaptureDataUrl(compressedDataUrl, { width: cropW, height: cropH });
                     return;
                 } catch (err) {
                     console.warn('Re-rendu HD de capture ignoré, repli canvas :', err);
@@ -506,7 +511,7 @@
         }
 
         if (source.width > 0 && source.height > 0) {
-            extractImageFromCanvas(source, x, y, w, h);
+            await extractImageFromCanvas(source, x, y, w, h);
         }
     };
 

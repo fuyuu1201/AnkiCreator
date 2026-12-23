@@ -1240,19 +1240,23 @@
         }
 
         const origUrl = cap.originalDataUrl || cap.dataUrl;
-        const finalDataUrl = renderFlattenedDataUrl(ops, origUrl);
+        const natW = baseImg.naturalWidth || baseImg.width || cap.naturalWidth || 0;
+        const natH = baseImg.naturalHeight || baseImg.height || cap.naturalHeight || 0;
 
         AnkiApp.undo.push(t('undoAnnotation', { side: sideLabel(currentSide) }));
-        cap.originalDataUrl = ops.length > 0 ? origUrl : null;
+        // Stockage non destructif : on conserve une seule image de base propre + calque vectoriel SVG
+        cap.dataUrl = origUrl;
+        cap.originalDataUrl = null;
         cap.annotations = cloneOps(ops);
-        cap.dataUrl = finalDataUrl;
+        cap.naturalWidth = natW;
+        cap.naturalHeight = natH;
 
         AnkiApp.editor.renderCaptures();
         closeModal();
         utils.showMessage(ops.length > 0 ? t('annSavedMsg') : t('annClearedMsg'));
     };
 
-    // Place l'image avec cadres occultants au Recto et l'image révélée au Verso
+    // Place l'image avec cadres occultants au Recto et l'image révélée au Verso (1 seule image de base partagée)
     const saveSplitAndClose = () => {
         if (pendingTextNorm) commitPendingText();
         if (!baseImg || !currentCapId) {
@@ -1268,25 +1272,27 @@
         }
 
         const origUrl = cap.originalDataUrl || cap.dataUrl;
+        const natW = baseImg.naturalWidth || baseImg.width || cap.naturalWidth || 0;
+        const natH = baseImg.naturalHeight || baseImg.height || cap.naturalHeight || 0;
         const maskedOps = cloneOps(ops);
         const revealedOps = cloneOps(ops.filter(op => op.type !== 'mask'));
 
-        const maskedDataUrl = renderFlattenedDataUrl(maskedOps, origUrl);
-        const revealedDataUrl = renderFlattenedDataUrl(revealedOps, origUrl);
-
         AnkiApp.undo.push(t('undoOcclusion'));
 
-        const revealedOrig = revealedOps.length > 0 ? origUrl : null;
         if (currentSide === 'recto') {
-            cap.originalDataUrl = maskedOps.length > 0 ? origUrl : null;
+            cap.dataUrl = origUrl;
+            cap.originalDataUrl = null;
             cap.annotations = maskedOps;
-            cap.dataUrl = maskedDataUrl;
+            cap.naturalWidth = natW;
+            cap.naturalHeight = natH;
 
             state.captures.verso.push({
                 id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-                dataUrl: revealedDataUrl,
-                originalDataUrl: revealedOrig,
-                annotations: revealedOps
+                dataUrl: origUrl,
+                originalDataUrl: null,
+                annotations: revealedOps,
+                naturalWidth: natW,
+                naturalHeight: natH
             });
         } else {
             // Retire la capture non masquée du Verso pour la remplacer par le couple Recto masqué + Verso révélé
@@ -1294,16 +1300,20 @@
 
             state.captures.recto.push({
                 id: currentCapId,
-                dataUrl: maskedDataUrl,
-                originalDataUrl: maskedOps.length > 0 ? origUrl : null,
-                annotations: maskedOps
+                dataUrl: origUrl,
+                originalDataUrl: null,
+                annotations: maskedOps,
+                naturalWidth: natW,
+                naturalHeight: natH
             });
 
             state.captures.verso.push({
                 id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-                dataUrl: revealedDataUrl,
-                originalDataUrl: revealedOrig,
-                annotations: revealedOps
+                dataUrl: origUrl,
+                originalDataUrl: null,
+                annotations: revealedOps,
+                naturalWidth: natW,
+                naturalHeight: natH
             });
         }
 

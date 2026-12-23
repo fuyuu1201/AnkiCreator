@@ -56,6 +56,9 @@
         const quickEditMode = Boolean(state.quickEditMode);
         const mathKeyboardOpen = readStorage('anki_math_kb_open', '0') === '1';
         const tourSeen = readStorage('anki_creator_tour_seen_v1', '0') === '1';
+        const captureQuality = state.captureQuality || 'standard';
+        const keepTags = Boolean(state.keepTags);
+        const savedTags = AnkiApp.editor?.getSavedTags?.() || [];
 
         const favorites = Array.isArray(AnkiApp.favorites?.getAll?.())
             ? [...AnkiApp.favorites.getAll()]
@@ -85,7 +88,12 @@
                 appMode,
                 quickEditMode,
                 mathKeyboardOpen,
-                tourSeen
+                tourSeen,
+                captureQuality,
+                keepTags
+            },
+            tags: {
+                saved: savedTags
             },
             decks: {
                 favorites,
@@ -130,6 +138,7 @@
         const settings = cfg.settings && typeof cfg.settings === 'object' ? cfg.settings : {};
         const decks = cfg.decks && typeof cfg.decks === 'object' ? cfg.decks : {};
         const shortcuts = cfg.shortcuts && typeof cfg.shortcuts === 'object' ? cfg.shortcuts : {};
+        const tagsCfg = cfg.tags && typeof cfg.tags === 'object' ? cfg.tags : {};
         const optional = cfg.optional && typeof cfg.optional === 'object' ? cfg.optional : {};
 
         // 1. Langue
@@ -210,7 +219,18 @@
             AnkiApp.editor?.setMathShortcuts?.(shortcuts.math);
         }
 
-        // 15. Statistiques quotidiennes (optionnel)
+        // 15. Qualité de capture, tags favoris & option conserver les tags
+        if (typeof settings.captureQuality === 'string') {
+            utils?.setCaptureQuality?.(settings.captureQuality);
+        }
+        if (typeof settings.keepTags === 'boolean') {
+            AnkiApp.editor?.setKeepTags?.(settings.keepTags);
+        }
+        if (Array.isArray(tagsCfg.saved)) {
+            AnkiApp.editor?.setSavedTags?.(tagsCfg.saved);
+        }
+
+        // 16. Statistiques quotidiennes (optionnel)
         if (isValidDailyStats(optional.dailyStats)) {
             writeStorage('anki_daily_stats_v1', JSON.stringify({
                 date: optional.dailyStats.date,

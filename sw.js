@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ankicreator-v68-offline-1';
+const CACHE_NAME = 'ankicreator-v69-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -35,7 +35,9 @@ const OPTIONAL_ASSETS = [
     './lib/jszip.min.js',
     './lib/sql-wasm.js',
     './lib/sql-wasm-data.js',
-    './lib/sql-wasm.wasm'
+    './lib/sql-wasm.wasm',
+    './lib/webp_enc.js',
+    './lib/webp_enc.wasm'
 ];
 
 const cacheFreshAssets = async (cache, urls) => {

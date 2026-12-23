@@ -49,6 +49,71 @@ const safeReadSavedDecks = () => {
     }
 };
 
+const CAPTURE_QUALITY_STORAGE_KEY = 'anki_capture_quality_v1';
+const CAPTURE_QUALITY_PRESETS = {
+    compact: {
+        minCaptureScale: 1.8,
+        maxWidth: 1000,
+        maxHeight: 2000,
+        maxPixels: 1400000,
+        webpQuality: 0.72,
+        jpegQuality: 0.74
+    },
+    standard: {
+        minCaptureScale: 2.4,
+        maxWidth: 1400,
+        maxHeight: 2800,
+        maxPixels: 2500000,
+        webpQuality: 0.80,
+        jpegQuality: 0.82
+    },
+    high: {
+        minCaptureScale: 3.5,
+        maxWidth: 2400,
+        maxHeight: 4800,
+        maxPixels: 6000000,
+        webpQuality: 0.88,
+        jpegQuality: 0.88
+    }
+};
+
+const safeReadCaptureQuality = () => {
+    const raw = safeGetItem(CAPTURE_QUALITY_STORAGE_KEY, 'standard');
+    return Object.prototype.hasOwnProperty.call(CAPTURE_QUALITY_PRESETS, raw) ? raw : 'standard';
+};
+
+const SAVED_TAGS_STORAGE_KEY = 'anki_saved_tags_v1';
+const KEEP_TAGS_STORAGE_KEY = 'anki_keep_tags_v1';
+
+const normalizeTagValue = (raw) =>
+    String(raw ?? '').replace(/[\s\u0000-\u001f\u007f]+/g, '').trim();
+
+const parseTagsList = (input) => {
+    const tokens = Array.isArray(input)
+        ? input.flatMap((v) => String(v ?? '').split(/[\s,]+/))
+        : String(input ?? '').split(/[\s,]+/);
+    const seen = new Set();
+    const out = [];
+    for (const tok of tokens) {
+        const clean = normalizeTagValue(tok);
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(clean);
+    }
+    return out;
+};
+
+const safeReadSavedTags = () => {
+    try {
+        const parsed = JSON.parse(safeGetItem(SAVED_TAGS_STORAGE_KEY, '[]'));
+        return Array.isArray(parsed) ? parseTagsList(parsed) : [];
+    } catch {
+        return [];
+    }
+};
+
 // Détection unique au démarrage pour éviter un double encodage PNG -> JPEG sur Safari/WebKit
 const SUPPORTS_WEBP_ENCODE = (() => {
     try {
@@ -63,6 +128,81 @@ const SUPPORTS_WEBP_ENCODE = (() => {
         return false;
     }
 })();
+
+let webpWasmPromise = null;
+const loadWebpWasmEncoder = () => {
+    if (webpWasmPromise) return webpWasmPromise;
+    const jsUrl = new URL('lib/webp_enc.js', document.baseURI).href;
+    const wasmUrl = new URL('lib/webp_enc.wasm', document.baseURI).href;
+    webpWasmPromise = (async () => {
+        const mod = await import(jsUrl);
+        const factory = mod?.default;
+        if (typeof factory !== 'function') {
+            throw new Error('Invalid webp_enc module');
+        }
+        return factory({ locateFile: () => wasmUrl });
+    })().catch((err) => {
+        webpWasmPromise = null;
+        throw err;
+    });
+    return webpWasmPromise;
+};
+
+const uint8ToBase64 = (bytes) => {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const chunkSize = 0x8000;
+    const parts = [];
+    for (let i = 0; i < u8.length; i += chunkSize) {
+        parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + chunkSize)));
+    }
+    return btoa(parts.join(''));
+};
+
+const WEBP_WASM_DEFAULT_OPTIONS = {
+    quality: 80,
+    target_size: 0,
+    target_PSNR: 0,
+    method: 4,
+    sns_strength: 50,
+    filter_strength: 60,
+    filter_sharpness: 0,
+    filter_type: 1,
+    partitions: 0,
+    segments: 4,
+    pass: 1,
+    show_compressed: 0,
+    preprocessing: 0,
+    autofilter: 0,
+    partition_limit: 0,
+    alpha_compression: 1,
+    alpha_filtering: 1,
+    alpha_quality: 100,
+    lossless: 0,
+    exact: 0,
+    image_hint: 0,
+    emulate_jpeg_size: 0,
+    thread_level: 0,
+    low_memory: 0,
+    near_lossless: 100,
+    use_delta_palette: 0,
+    use_sharp_yuv: 0
+};
+
+let svgMeasureCtx = null;
+const getSvgMeasureCtx = () => {
+    if (svgMeasureCtx) return svgMeasureCtx;
+    try {
+        const c = document.createElement('canvas');
+        c.width = 1;
+        c.height = 1;
+        svgMeasureCtx = c.getContext('2d');
+    } catch {
+        svgMeasureCtx = null;
+    }
+    return svgMeasureCtx;
+};
+
+const SAFE_SVG_COLOR_RE = /^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0|1|0?\.\d+)\s*\))$/;
 
 AnkiApp.state = {
     pdfDoc: null,
@@ -93,7 +233,12 @@ AnkiApp.state = {
     touchCaptureMode: 'scroll', // 'scroll' (défilement 1 doigt + appui long) ou 'draw' (capture directe 1 doigt)
     pdfTextMode: false, // Sélection de texte PDF (couche texte PDF.js sans OCR)
     pdfTextAutoExit: safeGetItem('anki_creator_text_auto_exit', '1') !== '0', // Revenir automatiquement en mode Capture après envoi
-    mobilePane: 'card' // 'card' | 'pdf' sur écran < 768px
+    mobilePane: 'card', // 'card' | 'pdf' sur écran < 768px
+    captureQuality: safeReadCaptureQuality(),
+    activeTags: [],
+    savedTags: safeReadSavedTags(),
+    keepTags: safeGetItem(KEEP_TAGS_STORAGE_KEY, '1') !== '0',
+    ankiTags: []
 };
 
 AnkiApp.dom = {
@@ -164,7 +309,9 @@ AnkiApp.utils = {
             id: c.id,
             dataUrl,
             originalDataUrl: hasDistinctOrig ? c.originalDataUrl : null,
-            annotations: Array.isArray(c.annotations) ? JSON.parse(JSON.stringify(c.annotations)) : []
+            annotations: Array.isArray(c.annotations) ? JSON.parse(JSON.stringify(c.annotations)) : [],
+            naturalWidth: Number(c.naturalWidth) > 0 ? Math.round(Number(c.naturalWidth)) : 0,
+            naturalHeight: Number(c.naturalHeight) > 0 ? Math.round(Number(c.naturalHeight)) : 0
         };
     },
 
@@ -230,14 +377,245 @@ AnkiApp.utils = {
         }, 250);
     },
 
-    compressCanvasToDataUrl(sourceCanvas, {
-        maxWidth = 1400,
-        maxHeight = 2800,
-        maxPixels = 2500000,
-        maxDimension = null,
-        webpQuality = 0.80,
-        jpegQuality = 0.82
-    } = {}) {
+    getCaptureQualityPreset(key = AnkiApp.state.captureQuality) {
+        return CAPTURE_QUALITY_PRESETS[key] || CAPTURE_QUALITY_PRESETS.standard;
+    },
+
+    setCaptureQuality(key) {
+        const valid = Object.prototype.hasOwnProperty.call(CAPTURE_QUALITY_PRESETS, key) ? key : 'standard';
+        AnkiApp.state.captureQuality = valid;
+        safeSetItem(CAPTURE_QUALITY_STORAGE_KEY, valid);
+        window.dispatchEvent(new CustomEvent('anki-capture-quality-changed', { detail: valid }));
+        return valid;
+    },
+
+    supportsNativeWebpEncode() {
+        return SUPPORTS_WEBP_ENCODE;
+    },
+
+    normalizeTag(raw) {
+        return normalizeTagValue(raw);
+    },
+
+    parseTags(input) {
+        return parseTagsList(input);
+    },
+
+    formatAnkiTagsField(tags) {
+        const clean = parseTagsList(tags);
+        return clean.length > 0 ? ` ${clean.join(' ')} ` : '';
+    },
+
+    escapeXml(str = '') {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    sanitizeSvgColor(color, fallback = '#dc2626') {
+        const raw = String(color || '').trim();
+        return SAFE_SVG_COLOR_RE.test(raw) ? raw : fallback;
+    },
+
+    buildAnnotationSvg(ops, naturalW, naturalH) {
+        if (!Array.isArray(ops) || ops.length === 0) return '';
+        const W = Math.max(1, Math.round(Number(naturalW) || 1000));
+        const H = Math.max(1, Math.round(Number(naturalH) || 1000));
+        const r1 = (n) => Number(n.toFixed(1));
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const toX = (n) => (Number.isFinite(Number(n)) ? clamp(Number(n) * W, 0, W) : null);
+        const toY = (n) => (Number.isFinite(Number(n)) ? clamp(Number(n) * H, 0, H) : null);
+
+        const parts = [];
+
+        for (const op of ops) {
+            if (!op || typeof op !== 'object') continue;
+            const color = AnkiApp.utils.sanitizeSvgColor(op.color, '#dc2626');
+            const widthRatio = Number(op.widthRatio);
+            const baseStroke = Math.max(1.5, (Number.isFinite(widthRatio) && widthRatio > 0 ? widthRatio : 0.008) * W);
+
+            if (op.type === 'pen') {
+                const rawPts = Array.isArray(op.points) ? op.points : [];
+                const valid = [];
+                for (const pt of rawPts) {
+                    if (!pt || typeof pt !== 'object') continue;
+                    const nx = Number(pt.x);
+                    const ny = Number(pt.y);
+                    if (!Number.isFinite(nx) || !Number.isFinite(ny)) continue;
+                    valid.push({ x: clamp(nx, 0, 1), y: clamp(ny, 0, 1) });
+                }
+                if (valid.length === 0) continue;
+
+                // Simplification légère des points trop rapprochés (conserve début & fin)
+                const pts = [valid[0]];
+                for (let i = 1; i < valid.length - 1; i++) {
+                    const prev = pts[pts.length - 1];
+                    const curr = valid[i];
+                    if (Math.hypot(curr.x - prev.x, curr.y - prev.y) >= 0.0015) {
+                        pts.push(curr);
+                    }
+                }
+                if (valid.length > 1) pts.push(valid[valid.length - 1]);
+
+                if (pts.length === 1) {
+                    const cx = r1(pts[0].x * W);
+                    const cy = r1(pts[0].y * H);
+                    const radius = r1(baseStroke / 2);
+                    parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${color}"/>`);
+                } else if (pts.length === 2) {
+                    const x0 = r1(pts[0].x * W);
+                    const y0 = r1(pts[0].y * H);
+                    const x1 = r1(pts[1].x * W);
+                    const y1 = r1(pts[1].y * H);
+                    parts.push(`<path d="M${x0} ${y0}L${x1} ${y1}" fill="none" stroke="${color}" stroke-width="${r1(baseStroke)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                } else {
+                    const x0 = r1(pts[0].x * W);
+                    const y0 = r1(pts[0].y * H);
+                    const m0x = r1(((pts[0].x + pts[1].x) / 2) * W);
+                    const m0y = r1(((pts[0].y + pts[1].y) / 2) * H);
+                    let d = `M${x0} ${y0}L${m0x} ${m0y}`;
+                    for (let i = 2; i < pts.length; i++) {
+                        const prev = pts[i - 1];
+                        const curr = pts[i];
+                        const mx = r1(((prev.x + curr.x) / 2) * W);
+                        const my = r1(((prev.y + curr.y) / 2) * H);
+                        d += `Q${r1(prev.x * W)} ${r1(prev.y * H)} ${mx} ${my}`;
+                    }
+                    const last = pts[pts.length - 1];
+                    d += `L${r1(last.x * W)} ${r1(last.y * H)}`;
+                    parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${r1(baseStroke)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                }
+            } else if (op.type === 'arrow') {
+                const x1 = toX(op.x1);
+                const y1 = toY(op.y1);
+                const x2 = toX(op.x2);
+                const y2 = toY(op.y2);
+                if (x1 === null || y1 === null || x2 === null || y2 === null) continue;
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const len = Math.hypot(dx, dy);
+                if (!Number.isFinite(len) || len < 2) continue;
+                const angle = Math.atan2(dy, dx);
+                const headLen = Math.min(len * 0.45, Math.max(10, baseStroke * 3.8));
+                const headAngle = Math.PI / 6.5;
+                const sx2 = x2 - headLen * 0.72 * Math.cos(angle);
+                const sy2 = y2 - headLen * 0.72 * Math.sin(angle);
+                const p1x = x2 - headLen * Math.cos(angle - headAngle);
+                const p1y = y2 - headLen * Math.sin(angle - headAngle);
+                const p2x = x2 - headLen * Math.cos(angle + headAngle);
+                const p2y = y2 - headLen * Math.sin(angle + headAngle);
+                parts.push(`<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(sx2)}" y2="${r1(sy2)}" stroke="${color}" stroke-width="${r1(baseStroke)}" stroke-linecap="round"/>`);
+                parts.push(`<polygon points="${r1(x2)},${r1(y2)} ${r1(p1x)},${r1(p1y)} ${r1(p2x)},${r1(p2y)}" fill="${color}"/>`);
+            } else if (op.type === 'rect') {
+                const x1 = toX(op.x1);
+                const y1 = toY(op.y1);
+                const x2 = toX(op.x2);
+                const y2 = toY(op.y2);
+                if (x1 === null || y1 === null || x2 === null || y2 === null) continue;
+                const rx = Math.min(x1, x2);
+                const ry = Math.min(y1, y2);
+                const rw = Math.abs(x2 - x1);
+                const rh = Math.abs(y2 - y1);
+                if (rw < 2 || rh < 2) continue;
+                parts.push(`<rect x="${r1(rx)}" y="${r1(ry)}" width="${r1(rw)}" height="${r1(rh)}" fill="${color}" fill-opacity="0.08" stroke="${color}" stroke-width="${r1(baseStroke)}"/>`);
+            } else if (op.type === 'mask') {
+                const x1 = toX(op.x1);
+                const y1 = toY(op.y1);
+                const x2 = toX(op.x2);
+                const y2 = toY(op.y2);
+                if (x1 === null || y1 === null || x2 === null || y2 === null) continue;
+                const rx = Math.min(x1, x2);
+                const ry = Math.min(y1, y2);
+                const rw = Math.abs(x2 - x1);
+                const rh = Math.abs(y2 - y1);
+                if (rw < 2 || rh < 2) continue;
+                const borderW = Math.max(1.25, baseStroke * 0.5);
+                const bx = r1(rx + 0.5);
+                const by = r1(ry + 0.5);
+                const bw = r1(Math.max(1, rw - 1));
+                const bh = r1(Math.max(1, rh - 1));
+                parts.push(`<rect x="${r1(rx)}" y="${r1(ry)}" width="${r1(rw)}" height="${r1(rh)}" fill="${color}" fill-opacity="1"/>`);
+                parts.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="${r1(borderW)}"/>`);
+                if (rw >= 22 && rh >= 16) {
+                    const qSize = Math.max(11, Math.min(26, Math.round(Math.min(rw, rh) * 0.52)));
+                    parts.push(`<text x="${r1(rx + rw / 2)}" y="${r1(ry + rh / 2 + 0.5)}" fill="rgba(255,255,255,0.88)" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="${qSize}" font-weight="800" text-anchor="middle" dominant-baseline="central">?</text>`);
+                }
+            } else if (op.type === 'text') {
+                const rawText = op.text !== undefined && op.text !== null ? String(op.text) : '';
+                if (!rawText.trim()) continue;
+                const nx = Number(op.x);
+                const ny = Number(op.y);
+                if (!Number.isFinite(nx) || !Number.isFinite(ny)) continue;
+                const sizeRatio = Number(op.sizeRatio);
+                const fontSize = Math.max(12, Math.round((Number.isFinite(sizeRatio) && sizeRatio > 0 ? sizeRatio : 0.036) * W));
+                let textW = rawText.length * fontSize * 0.6;
+                const mCtx = getSvgMeasureCtx();
+                if (mCtx) {
+                    try {
+                        mCtx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+                        const measured = mCtx.measureText(rawText).width;
+                        if (Number.isFinite(measured) && measured > 0) textW = measured;
+                    } catch {}
+                }
+                const padX = Math.max(4, fontSize * 0.28);
+                const padY = Math.max(2, fontSize * 0.16);
+                const boxW = textW + padX * 2;
+                const boxH = fontSize + padY * 2;
+                const minTx = padX + 2;
+                const maxTx = Math.max(minTx, W - textW - padX - 2);
+                const tx = clamp(nx * W, minTx, maxTx);
+                const minTy = boxH / 2 + 2;
+                const maxTy = Math.max(minTy, H - boxH / 2 - 2);
+                const ty = clamp(ny * H, minTy, maxTy);
+                const left = tx - padX;
+                const top = ty - boxH / 2;
+                const radius = Math.max(3, fontSize * 0.22);
+                const escaped = AnkiApp.utils.escapeXml(rawText);
+                parts.push(`<rect x="${r1(left)}" y="${r1(top)}" width="${r1(boxW)}" height="${r1(boxH)}" rx="${r1(radius)}" ry="${r1(radius)}" fill="rgba(255,255,255,0.9)"/>`);
+                parts.push(`<text x="${r1(tx)}" y="${r1(ty)}" fill="${color}" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="${fontSize}" font-weight="700" dominant-baseline="central">${escaped}</text>`);
+            }
+        }
+
+        if (parts.length === 0) return '';
+        return `<svg xmlns="http://www.w3.org/2000/svg" class="tex2jax_ignore" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="position:absolute;top:0;left:0;width:100%;height:100%;margin:0!important;padding:0!important;border:0!important;pointer-events:none;display:block;overflow:hidden;">${parts.join('')}</svg>`;
+    },
+
+    buildAnnotatedImageHtml(imgSrc, ops, naturalW, naturalH) {
+        const safeSrc = AnkiApp.utils.escapeHtml(imgSrc || '');
+        const svg = AnkiApp.utils.buildAnnotationSvg(ops, naturalW, naturalH);
+        if (!svg) return `<img src="${safeSrc}">`;
+        return `<div class="anki-ann-wrap tex2jax_ignore" style="position:relative;display:inline-block;max-width:100%;line-height:0;margin:8px auto;padding:0;border:0;vertical-align:top;overflow:hidden;"><img src="${safeSrc}" style="display:block;width:100%;max-width:100%;height:auto;margin:0!important;padding:0!important;border:0!important;">${svg}</div>`;
+    },
+
+    async encodeCanvasToWebpWasm(canvas, quality = 0.80) {
+        const w = canvas?.width || 0;
+        const h = canvas?.height || 0;
+        if (w < 1 || h < 1) throw new Error('Invalid canvas dimensions for WebP encoding');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const module = await loadWebpWasmEncoder();
+        const q = Math.max(0, Math.min(100, Math.round(Number(quality) * 100)));
+        const result = module.encode(imageData.data, imageData.width, imageData.height, {
+            ...WEBP_WASM_DEFAULT_OPTIONS,
+            quality: q
+        });
+        if (!result || !result.byteLength) throw new Error('WebP WASM encode returned empty buffer');
+        return `data:image/webp;base64,${uint8ToBase64(result)}`;
+    },
+
+    compressCanvasToDataUrl(sourceCanvas, options = {}) {
+        const preset = AnkiApp.utils.getCaptureQualityPreset();
+        const maxWidth = options.maxWidth ?? preset.maxWidth;
+        const maxHeight = options.maxHeight ?? preset.maxHeight;
+        const maxPixels = options.maxPixels ?? preset.maxPixels;
+        const maxDimension = options.maxDimension ?? null;
+        const webpQuality = options.webpQuality ?? preset.webpQuality;
+        const jpegQuality = options.jpegQuality ?? preset.jpegQuality;
+
         const srcW = sourceCanvas.width || 1;
         const srcH = sourceCanvas.height || 1;
         const effectiveMaxW = maxDimension || maxWidth;
@@ -280,10 +658,70 @@ AnkiApp.utils = {
         }
     },
 
+    async compressCanvasToDataUrlAsync(sourceCanvas, options = {}) {
+        const preset = AnkiApp.utils.getCaptureQualityPreset();
+        const maxWidth = options.maxWidth ?? preset.maxWidth;
+        const maxHeight = options.maxHeight ?? preset.maxHeight;
+        const maxPixels = options.maxPixels ?? preset.maxPixels;
+        const maxDimension = options.maxDimension ?? null;
+        const webpQuality = options.webpQuality ?? preset.webpQuality;
+        const jpegQuality = options.jpegQuality ?? preset.jpegQuality;
+        const forceWasm = Boolean(options.forceWasm);
+
+        const srcW = sourceCanvas.width || 1;
+        const srcH = sourceCanvas.height || 1;
+        const effectiveMaxW = maxDimension || maxWidth;
+        const effectiveMaxH = maxDimension || maxHeight;
+
+        let scale = Math.min(1, effectiveMaxW / srcW, effectiveMaxH / srcH);
+        if (maxPixels && (srcW * scale) * (srcH * scale) > maxPixels) {
+            scale = Math.min(scale, Math.sqrt(maxPixels / (srcW * srcH)));
+        }
+
+        const targetW = Math.max(1, Math.round(srcW * scale));
+        const targetH = Math.max(1, Math.round(srcH * scale));
+
+        const out = document.createElement('canvas');
+        out.width = targetW;
+        out.height = targetH;
+        try {
+            const ctx = out.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(sourceCanvas, 0, 0, targetW, targetH);
+
+            let compressed = '';
+            if (SUPPORTS_WEBP_ENCODE && !forceWasm) {
+                compressed = out.toDataURL('image/webp', webpQuality);
+            } else {
+                try {
+                    compressed = await AnkiApp.utils.encodeCanvasToWebpWasm(out, webpQuality);
+                } catch (err) {
+                    console.warn('WebP WASM fallback to JPEG:', err);
+                    compressed = out.toDataURL('image/jpeg', jpegQuality);
+                }
+            }
+
+            if (!forceWasm && targetW * targetH <= 220000) {
+                const pngFallback = out.toDataURL('image/png');
+                if (pngFallback.length < compressed.length) {
+                    return pngFallback;
+                }
+            }
+
+            return compressed;
+        } finally {
+            out.width = 0;
+            out.height = 0;
+        }
+    },
+
     compressImageDataUrl(rawDataUrl, options = {}) {
         return new Promise((resolve) => {
             const img = new Image();
-            img.onload = () => {
+            img.onload = async () => {
                 const canvas = document.createElement('canvas');
                 try {
                     const srcW = img.naturalWidth || img.width || 1;
@@ -293,11 +731,12 @@ AnkiApp.utils = {
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0);
 
-                    const compressed = AnkiApp.utils.compressCanvasToDataUrl(canvas, options);
+                    const compressed = await AnkiApp.utils.compressCanvasToDataUrlAsync(canvas, options);
 
-                    const effectiveMaxW = options.maxDimension || options.maxWidth || 1400;
-                    const effectiveMaxH = options.maxDimension || options.maxHeight || 2800;
-                    const maxPixels = options.maxPixels ?? 2500000;
+                    const preset = AnkiApp.utils.getCaptureQualityPreset();
+                    const effectiveMaxW = options.maxDimension || options.maxWidth || preset.maxWidth;
+                    const effectiveMaxH = options.maxDimension || options.maxHeight || preset.maxHeight;
+                    const maxPixels = options.maxPixels ?? preset.maxPixels;
                     const withinBounds = srcW <= effectiveMaxW && srcH <= effectiveMaxH && (srcW * srcH) <= maxPixels;
 
                     if (withinBounds && compressed.length >= rawDataUrl.length) {

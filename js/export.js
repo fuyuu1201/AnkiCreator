@@ -90,17 +90,40 @@ img {
     };
 
     const dataUrlToMediaRecord = (cap, fallbackId) => {
-        const dataUrl = cap.dataUrl || (cap.base64 ? `data:image/webp;base64,${cap.base64}` : '');
+        const dataUrl = cap.originalDataUrl || cap.dataUrl || (cap.base64 ? `data:image/webp;base64,${cap.base64}` : '');
         const mimeMatch = /^data:(image\/[a-zA-Z0-9+.-]+);/.exec(dataUrl);
         const mime = mimeMatch ? mimeMatch[1] : 'image/webp';
         const ext = utils.getImageExtension(dataUrl);
         const u8 = base64ToUint8Array(utils.extractBase64(dataUrl));
-        const blob = new Blob([u8], { type: mime });
         const id = `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${fallbackId || 0}`;
+        const annotations = Array.isArray(cap.annotations) ? JSON.parse(JSON.stringify(cap.annotations)) : [];
+        const width = Number(cap.naturalWidth) > 0 ? Math.round(Number(cap.naturalWidth)) : 0;
+        const height = Number(cap.naturalHeight) > 0 ? Math.round(Number(cap.naturalHeight)) : 0;
+        // Stocke un Uint8Array brut (évite UnknownError sur les Blobs IndexedDB dans WebKit/Safari)
         return {
-            record: { id, blob, ext, bytes: u8.byteLength, hash: quickBytesHash(u8) },
-            ref: { id, ext, bytes: u8.byteLength }
+            record: { id, data: u8, mime, ext, bytes: u8.byteLength, hash: quickBytesHash(u8) },
+            ref: { id, ext, bytes: u8.byteLength, annotations, width, height }
         };
+    };
+
+    const mediaRecordToUint8Array = async (rec) => {
+        if (!rec) return null;
+        if (rec.data instanceof Uint8Array) return rec.data;
+        if (rec.data instanceof ArrayBuffer) return new Uint8Array(rec.data);
+        if (ArrayBuffer.isView(rec.data)) return new Uint8Array(rec.data.buffer, rec.data.byteOffset, rec.data.byteLength);
+        if (rec.blob) return new Uint8Array(await blobToArrayBuffer(rec.blob));
+        return null;
+    };
+
+    const mediaRecordToDataUrl = async (rec) => {
+        if (!rec) return null;
+        if (rec.blob) return blobToDataUrl(rec.blob);
+        if (rec.data) {
+            const u8 = await mediaRecordToUint8Array(rec);
+            if (!u8) return null;
+            return blobToDataUrl(new Blob([u8], { type: rec.mime || 'image/webp' }));
+        }
+        return null;
     };
 
     const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
@@ -245,6 +268,7 @@ img {
                         versoMedia,
                         deckPath: item.deckPath || 'Default',
                         modelName: item.modelName || 'Basique',
+                        tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
                         createdAt: item.createdAt || Date.now()
                     };
                     await saveCardWithMediaToDB(lightCard, mediaRecords);
@@ -258,6 +282,7 @@ img {
                         versoMedia: Array.isArray(item.versoMedia) ? item.versoMedia : [],
                         deckPath: item.deckPath || 'Default',
                         modelName: item.modelName || 'Basique',
+                        tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
                         createdAt: item.createdAt || Date.now()
                     });
                 }
@@ -656,9 +681,16 @@ img {
         const list = [];
         for (const ref of refs) {
             const rec = await getMediaRecord(ref.id);
-            if (rec?.blob) {
-                const dataUrl = await blobToDataUrl(rec.blob);
-                list.push({ id: ref.id, dataUrl, originalDataUrl: null, annotations: [] });
+            const dataUrl = await mediaRecordToDataUrl(rec);
+            if (dataUrl) {
+                list.push({
+                    id: ref.id,
+                    dataUrl,
+                    originalDataUrl: null,
+                    annotations: Array.isArray(ref.annotations) ? JSON.parse(JSON.stringify(ref.annotations)) : [],
+                    naturalWidth: Number(ref.width) > 0 ? Math.round(Number(ref.width)) : 0,
+                    naturalHeight: Number(ref.height) > 0 ? Math.round(Number(ref.height)) : 0
+                });
             }
         }
         return list;
@@ -677,7 +709,8 @@ img {
                     verso: state.captures.verso.map(utils.cloneCapture)
                 },
                 pathSegments: [...state.exportPathSegments],
-                modelName: dom.modelInput.value
+                modelName: dom.modelInput.value,
+                tags: [...(state.activeTags || [])]
             };
         }
 
@@ -690,6 +723,7 @@ img {
         dom.frontInput.value = card.rectoText || '';
         dom.backInput.value = card.versoText || '';
         state.captures = { recto: rectoCaps, verso: versoCaps };
+        AnkiApp.editor?.setActiveTags?.(card.tags || [], { pushUndo: false });
         if (card.modelName) {
             dom.modelInput.value = card.modelName;
             const lbl = document.getElementById('model-summary-label');
@@ -717,6 +751,7 @@ img {
                 recto: editingBackup.captures.recto.map(utils.cloneCapture),
                 verso: editingBackup.captures.verso.map(utils.cloneCapture)
             };
+            AnkiApp.editor?.setActiveTags?.(editingBackup.tags || [], { pushUndo: false });
             state.exportPathSegments = [...editingBackup.pathSegments];
             dom.modelInput.value = editingBackup.modelName;
             const lbl = document.getElementById('model-summary-label');
@@ -818,6 +853,7 @@ img {
         const versoText = dom.backInput.value.trim();
         const modelName = dom.modelInput.value.trim() || t('defaultModelName');
         const deckPath = getDeckPath();
+        const tags = AnkiApp.editor?.getActiveTags?.() || [];
 
         if (!rectoText && state.captures.recto.length === 0) return utils.showMessage(t('frontEmptyErr'), true);
         if (!versoText && state.captures.verso.length === 0) return utils.showMessage(t('backEmptyErr'), true);
@@ -852,6 +888,7 @@ img {
                 existing.versoMedia = versoMedia;
                 existing.deckPath = deckPath;
                 existing.modelName = modelName;
+                existing.tags = tags;
                 await saveCardWithMediaToDB(existing, mediaRecords, oldMediaIds);
             }
             state.editingCardId = null;
@@ -863,6 +900,7 @@ img {
             utils.updateMathPreview('verso');
             state.captures = { recto: [], verso: [] };
             AnkiApp.editor.renderCaptures();
+            AnkiApp.editor.clearActiveTagsIfNotSticky?.();
             AnkiApp.editor.clearDraft?.();
             utils.setMathTarget(dom.frontInput, t('frontLabel'));
             updateEditingUI();
@@ -879,6 +917,7 @@ img {
             versoMedia,
             deckPath,
             modelName,
+            tags,
             createdAt: Date.now()
         };
 
@@ -895,6 +934,7 @@ img {
         utils.updateMathPreview('verso');
         state.captures = { recto: [], verso: [] };
         AnkiApp.editor.renderCaptures();
+        AnkiApp.editor.clearActiveTagsIfNotSticky?.();
         AnkiApp.editor.clearDraft?.();
         utils.setMathTarget(dom.frontInput, t('frontLabel'));
 
@@ -1064,7 +1104,8 @@ img {
             const filteredCards = normQ && !deckMatches
                 ? cards.filter(c =>
                     (c.rectoText || '').toLowerCase().includes(normQ) ||
-                    (c.versoText || '').toLowerCase().includes(normQ)
+                    (c.versoText || '').toLowerCase().includes(normQ) ||
+                    (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(normQ)))
                 )
                 : cards;
 
@@ -1176,10 +1217,16 @@ img {
                     const imgCount = rCount + vCount;
                     const titleText = card.rectoText || (rCount > 0 ? t('frontImgFallback') : t('cardDefaultTitle', { num: globalIndex }));
 
+                    const tagsList = Array.isArray(card.tags) ? card.tags : [];
+                    const tagsHtml = tagsList.length > 0
+                        ? `<div class="flex flex-wrap gap-1 mt-0.5">${tagsList.map(tag => `<span class="tag-chip tag-chip-mini">${utils.escapeHtml(tag)}</span>`).join('')}</div>`
+                        : '';
+
                     row.innerHTML = `
                         <div class="min-w-0 flex-1">
                             <div class="truncate font-medium text-theme-text">${globalIndex}. ${utils.escapeHtml(titleText)}</div>
                             <div class="text-[10px] text-gray-500 truncate">${imgCount > 0 ? t('imgCountLabel', { count: imgCount, s: plural(imgCount) }) : t('textOnly')} · ${utils.escapeHtml(card.modelName || t('defaultModelName'))}</div>
+                            ${tagsHtml}
                         </div>
                     `;
 
@@ -1635,7 +1682,8 @@ img {
                 for (let imgIdx = 0; imgIdx < (mediaRefs || []).length; imgIdx++) {
                     const ref = mediaRefs[imgIdx];
                     const rec = await getMediaRecord(ref.id);
-                    if (!rec?.blob) continue;
+                    const u8 = await mediaRecordToUint8Array(rec);
+                    if (!u8) continue;
                     const hashKey = rec.hash || ref.id;
                     let filename = mediaFilenameByHash.get(hashKey);
                     if (!filename) {
@@ -1643,11 +1691,10 @@ img {
                         filename = `cap_${sidePrefix}_${nowMs}_${cardIdx}_${imgIdx}.${ext}`;
                         const zipKey = String(mediaIndex++);
                         mediaMap[zipKey] = filename;
-                        const buf = await blobToArrayBuffer(rec.blob);
-                        zip.file(zipKey, new Uint8Array(buf), { compression: 'STORE' });
+                        zip.file(zipKey, u8, { compression: 'STORE' });
                         mediaFilenameByHash.set(hashKey, filename);
                     }
-                    parts.push(`<img src="${filename}">`);
+                    parts.push(utils.buildAnnotatedImageHtml(filename, ref.annotations, ref.width, ref.height));
                 }
                 return parts.join('<br>');
             };
@@ -1667,8 +1714,9 @@ img {
                     const flds = `${rectoHtml}\x1f${versoHtml}`;
                     const sfld = stripHtml(rectoHtml) || `Carte ${idx + 1}`;
                     const csum = fieldChecksum(sfld);
+                    const tagsField = utils.formatAnkiTagsField(item.tags || []);
 
-                    insertNote.run([nid, randomGuid(), mid, nowSec, -1, '', flds, sfld, csum, 0, '']);
+                    insertNote.run([nid, randomGuid(), mid, nowSec, -1, tagsField, flds, sfld, csum, 0, '']);
                     insertCard.run([cid, nid, did, 0, nowSec, -1, 0, 0, idx + 1, 0, 0, 0, 0, 0, 0, 0, 0, '']);
                 }
             } finally {

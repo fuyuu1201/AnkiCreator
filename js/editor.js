@@ -971,18 +971,59 @@
     renderMathKeyboard();
     utils.setMathTarget(state.activeMathTarget || dom.frontInput, sideLabel((state.activeMathTarget === dom.backInput) ? 'verso' : 'recto'));
 
-    // Gestion des captures d'images
+    // Gestion des captures d'images (image de base propre + calque SVG non destructif)
     const createImageNode = (cap, target) => {
         const div = document.createElement('div');
-        div.className = 'relative group w-full bg-white rounded border border-theme-border flex-shrink-0';
+        div.className = 'relative group w-full bg-white rounded border border-theme-border flex-shrink-0 overflow-hidden';
 
-        const img = document.createElement('img');
-        img.src = cap.dataUrl;
-        img.className = 'w-full object-contain rounded cursor-pointer';
-        img.title = t('annotateImgTitle');
-        img.onclick = () => {
+        const previewWrap = document.createElement('div');
+        previewWrap.className = 'capture-preview-wrap relative w-full leading-none cursor-pointer';
+        previewWrap.title = t('annotateImgTitle');
+        previewWrap.onclick = () => {
             AnkiApp.annotator?.open(cap.id, target);
         };
+
+        const img = document.createElement('img');
+        img.src = cap.originalDataUrl || cap.dataUrl;
+        img.className = 'block w-full h-auto object-contain';
+        img.style.margin = '0';
+        previewWrap.appendChild(img);
+
+        const hasAnnotations = Array.isArray(cap.annotations) && cap.annotations.length > 0;
+        if (hasAnnotations) {
+            const mountOverlay = (w, h) => {
+                previewWrap.querySelector('svg[data-ann-overlay="1"]')?.remove();
+                const svgMarkup = utils.buildAnnotationSvg(cap.annotations, w, h);
+                if (!svgMarkup) return;
+                const holder = document.createElement('div');
+                holder.innerHTML = svgMarkup;
+                const svgEl = holder.firstElementChild;
+                if (svgEl) {
+                    svgEl.setAttribute('data-ann-overlay', '1');
+                    previewWrap.appendChild(svgEl);
+                }
+            };
+
+            if (cap.naturalWidth > 0 && cap.naturalHeight > 0) {
+                mountOverlay(cap.naturalWidth, cap.naturalHeight);
+            }
+            img.addEventListener('load', () => {
+                const nw = img.naturalWidth || 0;
+                const nh = img.naturalHeight || 0;
+                if (nw > 0 && nh > 0 && (cap.naturalWidth !== nw || cap.naturalHeight !== nh)) {
+                    cap.naturalWidth = nw;
+                    cap.naturalHeight = nh;
+                    mountOverlay(nw, nh);
+                } else if (!previewWrap.querySelector('svg[data-ann-overlay="1"]') && nw > 0 && nh > 0) {
+                    mountOverlay(nw, nh);
+                }
+            }, { once: true });
+        } else {
+            img.addEventListener('load', () => {
+                if (img.naturalWidth > 0 && !cap.naturalWidth) cap.naturalWidth = img.naturalWidth;
+                if (img.naturalHeight > 0 && !cap.naturalHeight) cap.naturalHeight = img.naturalHeight;
+            }, { once: true });
+        }
 
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
@@ -1006,8 +1047,8 @@
             renderCaptures();
         };
 
-        div.appendChild(img);
-        if (cap.annotations && cap.annotations.length > 0) {
+        div.appendChild(previewWrap);
+        if (hasAnnotations) {
             const badge = document.createElement('span');
             badge.textContent = t('annotatedBadge');
             badge.className = 'pointer-events-none absolute bottom-1 left-1 bg-black/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded';
@@ -1052,12 +1093,19 @@
         updateMathEnvState();
     };
 
-    const addCaptureDataUrl = (dataUrl) => {
+    const addCaptureDataUrl = (dataUrl, dims = null) => {
         const targetSide = state.targetCapture;
         AnkiApp.undo.push(t('undoAddCapture', { side: sideLabel(targetSide) }));
         const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
 
-        state.captures[targetSide].push({ id, dataUrl, originalDataUrl: null, annotations: [] });
+        state.captures[targetSide].push({
+            id,
+            dataUrl,
+            originalDataUrl: null,
+            annotations: [],
+            naturalWidth: Number(dims?.width) > 0 ? Math.round(Number(dims.width)) : 0,
+            naturalHeight: Number(dims?.height) > 0 ? Math.round(Number(dims.height)) : 0
+        });
         renderCaptures();
 
         if (state.quickEditMode && AnkiApp.annotator?.open) {
@@ -1105,6 +1153,260 @@
     window.insertPrefix = insertPrefix;
     window.focusCardField = focusCardField;
 
+    // --- Gestion des tags & tags favoris (accès rapide) ---
+    const SAVED_TAGS_KEY = 'anki_saved_tags_v1';
+    const KEEP_TAGS_KEY = 'anki_keep_tags_v1';
+    const tagsInputEl = document.getElementById('card-tags-input');
+    const activeTagsListEl = document.getElementById('active-tags-list');
+    const savedTagsWrapperEl = document.getElementById('saved-tags-wrapper');
+    const savedTagsListEl = document.getElementById('saved-tags-list');
+    const btnSaveTagEl = document.getElementById('btn-save-tag');
+    const btnTagsStickyEl = document.getElementById('btn-tags-sticky');
+    const ankiTagsDatalistEl = document.getElementById('anki-tags-datalist');
+
+    const saveSavedTagsToStorage = () => {
+        try { localStorage.setItem(SAVED_TAGS_KEY, JSON.stringify(state.savedTags)); } catch {}
+    };
+
+    const syncKeepTagsBtn = () => {
+        if (!btnTagsStickyEl) return;
+        const on = Boolean(state.keepTags);
+        btnTagsStickyEl.classList.toggle('active', on);
+        btnTagsStickyEl.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+
+    const setKeepTags = (on) => {
+        state.keepTags = Boolean(on);
+        try { localStorage.setItem(KEEP_TAGS_KEY, state.keepTags ? '1' : '0'); } catch {}
+        syncKeepTagsBtn();
+    };
+
+    const renderTagsUI = () => {
+        if (activeTagsListEl) {
+            activeTagsListEl.innerHTML = '';
+            (state.activeTags || []).forEach((tag) => {
+                const chip = document.createElement('span');
+                chip.className = 'tag-chip';
+
+                const label = document.createElement('span');
+                label.className = 'truncate max-w-[140px]';
+                label.textContent = tag;
+
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'tag-chip-remove';
+                rm.title = t('removeTagTitle', { tag });
+                rm.textContent = '×';
+                rm.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    AnkiApp.undo?.push?.(t('undoTagsChange'));
+                    state.activeTags = state.activeTags.filter((x) => x.toLowerCase() !== tag.toLowerCase());
+                    renderTagsUI();
+                    saveDraft();
+                });
+
+                chip.appendChild(label);
+                chip.appendChild(rm);
+                activeTagsListEl.appendChild(chip);
+            });
+        }
+
+        if (savedTagsListEl) {
+            savedTagsListEl.innerHTML = '';
+            const list = state.savedTags || [];
+            if (savedTagsWrapperEl) {
+                savedTagsWrapperEl.classList.toggle('hidden', list.length === 0);
+                savedTagsWrapperEl.classList.toggle('flex', list.length > 0);
+            }
+            const activeLower = new Set((state.activeTags || []).map((x) => x.toLowerCase()));
+            list.forEach((tag) => {
+                const isActive = activeLower.has(tag.toLowerCase());
+                const pill = document.createElement('span');
+                pill.className = `saved-tag-pill ${isActive ? 'is-active' : ''}`;
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'saved-tag-toggle';
+                toggleBtn.textContent = tag;
+                toggleBtn.title = isActive ? t('savedTagActiveTitle', { tag }) : t('savedTagToggleTitle', { tag });
+                toggleBtn.addEventListener('click', () => {
+                    AnkiApp.undo?.push?.(t('undoTagsChange'));
+                    if (isActive) {
+                        state.activeTags = state.activeTags.filter((x) => x.toLowerCase() !== tag.toLowerCase());
+                    } else {
+                        state.activeTags = utils.parseTags([...state.activeTags, tag]);
+                    }
+                    renderTagsUI();
+                    saveDraft();
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'saved-tag-delete';
+                delBtn.textContent = '×';
+                delBtn.title = t('unsaveTagTitle', { tag });
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    state.savedTags = state.savedTags.filter((x) => x.toLowerCase() !== tag.toLowerCase());
+                    saveSavedTagsToStorage();
+                    renderTagsUI();
+                });
+
+                pill.appendChild(toggleBtn);
+                pill.appendChild(delBtn);
+                savedTagsListEl.appendChild(pill);
+            });
+        }
+
+        syncKeepTagsBtn();
+    };
+
+    const addActiveTagsFromRaw = (raw, { pushUndo = false } = {}) => {
+        const parsed = utils.parseTags(raw);
+        if (parsed.length === 0) return false;
+        const merged = utils.parseTags([...(state.activeTags || []), ...parsed]);
+        const changed = merged.length !== (state.activeTags || []).length;
+        if (!changed) return false;
+        if (pushUndo) AnkiApp.undo?.push?.(t('undoTagsChange'));
+        state.activeTags = merged;
+        renderTagsUI();
+        saveDraft();
+        return true;
+    };
+
+    const commitPendingTagInput = ({ pushUndo = false } = {}) => {
+        if (!tagsInputEl) return false;
+        const raw = tagsInputEl.value;
+        if (!raw || !raw.trim()) {
+            tagsInputEl.value = '';
+            return false;
+        }
+        tagsInputEl.value = '';
+        return addActiveTagsFromRaw(raw, { pushUndo });
+    };
+
+    const setActiveTags = (list, { pushUndo = false } = {}) => {
+        const clean = utils.parseTags(list || []);
+        if (pushUndo) AnkiApp.undo?.push?.(t('undoTagsChange'));
+        state.activeTags = clean;
+        if (tagsInputEl) tagsInputEl.value = '';
+        renderTagsUI();
+        saveDraft();
+    };
+
+    const getActiveTags = () => {
+        commitPendingTagInput({ pushUndo: false });
+        return utils.parseTags(state.activeTags || []);
+    };
+
+    const clearActiveTagsIfNotSticky = () => {
+        if (tagsInputEl) tagsInputEl.value = '';
+        if (!state.keepTags) {
+            state.activeTags = [];
+            renderTagsUI();
+        }
+    };
+
+    const getSavedTags = () => utils.parseTags(state.savedTags || []);
+
+    const setSavedTags = (list) => {
+        state.savedTags = utils.parseTags(list || []);
+        saveSavedTagsToStorage();
+        renderTagsUI();
+    };
+
+    const setAnkiTagsAutocomplete = (list) => {
+        const clean = utils.parseTags(list || []);
+        state.ankiTags = clean;
+        if (!ankiTagsDatalistEl) return;
+        ankiTagsDatalistEl.innerHTML = '';
+        clean.forEach((tag) => {
+            const opt = document.createElement('option');
+            opt.value = tag;
+            ankiTagsDatalistEl.appendChild(opt);
+        });
+    };
+
+    tagsInputEl?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ',' || e.key === ' ') {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) return;
+            if (tagsInputEl.value.trim()) {
+                e.preventDefault();
+                commitPendingTagInput({ pushUndo: true });
+            } else if (e.key === ',' || e.key === ' ') {
+                e.preventDefault();
+            }
+        } else if (e.key === 'Backspace' && tagsInputEl.value === '' && state.activeTags.length > 0) {
+            AnkiApp.undo?.push?.(t('undoTagsChange'));
+            state.activeTags = state.activeTags.slice(0, -1);
+            renderTagsUI();
+            saveDraft();
+        }
+    });
+
+    tagsInputEl?.addEventListener('blur', () => {
+        if (tagsInputEl.value.trim()) {
+            commitPendingTagInput({ pushUndo: true });
+        }
+    });
+
+    btnSaveTagEl?.addEventListener('click', () => {
+        const typedRaw = tagsInputEl?.value || '';
+        const typed = utils.parseTags(typedRaw);
+        if (typed.length > 0) {
+            tagsInputEl.value = '';
+            addActiveTagsFromRaw(typed, { pushUndo: false });
+        }
+        const toSave = typed.length > 0 ? typed : (state.activeTags || []);
+        if (toSave.length === 0) {
+            tagsInputEl?.focus();
+            utils.showMessage(t('tagSaveEmptyHint'), true);
+            return;
+        }
+        const prevLen = state.savedTags.length;
+        state.savedTags = utils.parseTags([...state.savedTags, ...toSave]);
+        saveSavedTagsToStorage();
+        renderTagsUI();
+        utils.showMessage(state.savedTags.length > prevLen ? t('tagSavedMsg') : t('tagAlreadySavedMsg'));
+    });
+
+    btnTagsStickyEl?.addEventListener('click', () => {
+        setKeepTags(!state.keepTags);
+        utils.showMessage(t(state.keepTags ? 'tagsKeepOnMsg' : 'tagsKeepOffMsg'));
+    });
+
+    // --- Sélecteur de qualité de capture (Compact / Standard / Haute) ---
+    const captureQualityBtns = Array.from(document.querySelectorAll('[data-capture-quality]'));
+    const qualitySummaryLabelEl = document.getElementById('quality-summary-label');
+    const qualityHintEl = document.getElementById('capture-quality-hint');
+    const QUALITY_META = {
+        compact: { labelKey: 'qualityCompact', hintKey: 'qualityHintCompact' },
+        standard: { labelKey: 'qualityStandard', hintKey: 'qualityHintStandard' },
+        high: { labelKey: 'qualityHigh', hintKey: 'qualityHintHigh' }
+    };
+    const syncCaptureQualityUI = () => {
+        const current = QUALITY_META[state.captureQuality] ? state.captureQuality : 'standard';
+        captureQualityBtns.forEach((btn) => {
+            const active = btn.dataset.captureQuality === current;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (qualitySummaryLabelEl) {
+            qualitySummaryLabelEl.textContent = t(QUALITY_META[current].labelKey).replace(/\s*★$/, '');
+        }
+        if (qualityHintEl) {
+            qualityHintEl.textContent = t(QUALITY_META[current].hintKey);
+        }
+    };
+    captureQualityBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.captureQuality;
+            utils.setCaptureQuality(key);
+        });
+    });
+    window.addEventListener('anki-capture-quality-changed', syncCaptureQualityUI);
+    syncCaptureQualityUI();
+
     // Sauvegarde automatique du brouillon texte (protège contre le rechargement d'onglet sur iPad)
     const DRAFT_STORAGE_KEY = 'anki_creator_draft_v1';
     let draftSaveTimer = null;
@@ -1116,9 +1418,10 @@
                 const payload = {
                     front: dom.frontInput.value,
                     back: dom.backInput.value,
-                    targetCapture: state.targetCapture
+                    targetCapture: state.targetCapture,
+                    tags: [...(state.activeTags || [])]
                 };
-                if (!payload.front && !payload.back) {
+                if (!payload.front && !payload.back && payload.tags.length === 0) {
                     localStorage.removeItem(DRAFT_STORAGE_KEY);
                 } else {
                     localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
@@ -1129,7 +1432,18 @@
 
     const clearDraft = () => {
         clearTimeout(draftSaveTimer);
-        try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch {}
+        try {
+            if (state.keepTags && (state.activeTags || []).length > 0) {
+                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+                    front: '',
+                    back: '',
+                    targetCapture: state.targetCapture,
+                    tags: [...state.activeTags]
+                }));
+            } else {
+                localStorage.removeItem(DRAFT_STORAGE_KEY);
+            }
+        } catch {}
     };
 
     const restoreDraft = () => {
@@ -1145,6 +1459,9 @@
                 dom.backInput.value = saved.back;
                 utils.updateMathPreview('verso');
             }
+            if (Array.isArray(saved.tags) && saved.tags.length > 0) {
+                state.activeTags = utils.parseTags(saved.tags);
+            }
             if (saved.targetCapture === 'recto') {
                 dom.btnTargetRecto.click();
             }
@@ -1154,6 +1471,7 @@
     dom.frontInput.addEventListener('input', saveDraft);
     dom.backInput.addEventListener('input', saveDraft);
     restoreDraft();
+    renderTagsUI();
     updateMathEnvState();
 
     window.addEventListener('anki-lang-changed', () => {
@@ -1163,6 +1481,8 @@
         renderRectoPrefixesBar();
         renderMathKeyboard();
         renderCaptures();
+        renderTagsUI();
+        syncCaptureQualityUI();
         const activeTarget = state.activeMathTarget || dom.frontInput;
         utils.setMathTarget(activeTarget, sideLabel(activeTarget === dom.backInput ? 'verso' : 'recto'));
         updateMathEnvState();
@@ -1213,6 +1533,15 @@
         addCaptureDataUrl,
         updateMathEnvState,
         saveDraft,
-        clearDraft
+        clearDraft,
+        getActiveTags,
+        setActiveTags,
+        commitPendingTagInput,
+        clearActiveTagsIfNotSticky,
+        getSavedTags,
+        setSavedTags,
+        setKeepTags,
+        setAnkiTagsAutocomplete,
+        renderTagsUI
     };
 })();

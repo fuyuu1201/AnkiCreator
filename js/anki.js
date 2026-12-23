@@ -229,6 +229,13 @@
                     s: i18n ? i18n.plural(state.ankiDecks.length) : (state.ankiDecks.length > 1 ? 's' : '')
                 }));
             }
+            // Récupération non bloquante des tags existants pour l'autocomplétion
+            apiCall('getTags', {}, 2500).then((tags) => {
+                if (Array.isArray(tags)) {
+                    state.ankiTags = utils.parseTags(tags);
+                    AnkiApp.editor?.setAnkiTagsAutocomplete?.(state.ankiTags);
+                }
+            }).catch(() => {});
         } catch (e) {
             console.warn('Impossible de récupérer les paquets', e);
             if (interactive) {
@@ -256,14 +263,20 @@
         }
     };
 
-    const buildFieldHtml = (rawText, captureList, prefix, ts, picturesOut) => {
+    const buildFieldHtml = (rawText, captureList, prefix, ts, picturesOut, filenameByData) => {
         const parts = [];
         if (rawText) parts.push(utils.formatTextHtml(rawText));
         captureList.forEach((cap, i) => {
-            const ext = utils.getImageExtension(cap.dataUrl);
-            const filename = `cap_${prefix}_${ts}_${i}.${ext}`;
-            picturesOut.push({ data: utils.extractBase64(cap), filename, fields: [] });
-            parts.push(`<img src="${filename}">`);
+            const baseUrl = cap.originalDataUrl || cap.dataUrl;
+            const baseData = utils.extractBase64(baseUrl);
+            let filename = filenameByData?.get(baseData);
+            if (!filename) {
+                const ext = utils.getImageExtension(baseUrl);
+                filename = `cap_${prefix}_${ts}_${i}.${ext}`;
+                picturesOut.push({ data: baseData, filename, fields: [] });
+                if (filenameByData) filenameByData.set(baseData, filename);
+            }
+            parts.push(utils.buildAnnotatedImageHtml(filename, cap.annotations, cap.naturalWidth, cap.naturalHeight));
         });
         return parts.join('<br>');
     };
@@ -299,15 +312,18 @@
 
         const ts = Date.now();
         const pictures = [];
+        const filenameByData = new Map();
         const fieldsObj = {};
-        fieldsObj[frontFieldName] = buildFieldHtml(rectoText, state.captures.recto, 'r', ts, pictures);
-        fieldsObj[backFieldName] = buildFieldHtml(versoText, state.captures.verso, 'v', ts, pictures);
+        fieldsObj[frontFieldName] = buildFieldHtml(rectoText, state.captures.recto, 'r', ts, pictures, filenameByData);
+        fieldsObj[backFieldName] = buildFieldHtml(versoText, state.captures.verso, 'v', ts, pictures, filenameByData);
+        const tags = AnkiApp.editor?.getActiveTags?.() || [];
 
         const payload = {
             note: {
                 deckName: deck,
                 modelName: model,
                 fields: fieldsObj,
+                tags,
                 picture: pictures
             }
         };
@@ -330,6 +346,7 @@
             utils.updateMathPreview('verso');
             state.captures = { recto: [], verso: [] };
             AnkiApp.editor.renderCaptures();
+            AnkiApp.editor.clearActiveTagsIfNotSticky?.();
             AnkiApp.editor.clearDraft?.();
             utils.setMathTarget(dom.frontInput, t('frontLabel'));
             checkAnki();
