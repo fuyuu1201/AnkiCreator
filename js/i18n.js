@@ -262,6 +262,9 @@
             emptyPastelBadgePixel: "★ MODE PIXEL",
 
             // Themes
+            appPageTitle: "AnkiCreator: PDF to Anki Flashcards Creator",
+            helpGithubOfflineNote: "100 % gratuit, open source & utilisable hors-ligne",
+            helpGithubRepoBtn: "GitHub · ZIP hors-ligne",
             themeForestTitle: "AnkiCreator — Forêt",
             themeSpaceTitle: "AnkiCreator — Espace",
             themeMinimalTitle: "AnkiCreator — Minimal",
@@ -889,6 +892,9 @@
             emptyPastelBadgePixel: "★ PIXEL MODE",
 
             // Themes
+            appPageTitle: "AnkiCreator: PDF to Anki Flashcards Creator",
+            helpGithubOfflineNote: "100% free, open source & works offline",
+            helpGithubRepoBtn: "GitHub · Offline ZIP",
             themeForestTitle: "AnkiCreator — Forest",
             themeSpaceTitle: "AnkiCreator — Space",
             themeMinimalTitle: "AnkiCreator — Minimal",

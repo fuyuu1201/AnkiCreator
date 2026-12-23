@@ -567,7 +567,7 @@
         const meta = THEME_META[validTheme];
         const toggleBtn = document.getElementById('btn-theme-toggle');
 
-        document.title = AnkiApp.i18n ? AnkiApp.i18n.t(meta.titleKey) : 'AnkiCreator';
+        document.title = AnkiApp.i18n ? AnkiApp.i18n.t('appPageTitle') : 'AnkiCreator: PDF to Anki Flashcards Creator';
         if (validTheme === 'minimal') {
             updateBrowserThemeColor(minimalMode === 'light' ? '#fbfbfc' : '#111216', minimalMode);
         } else {
@@ -621,7 +621,7 @@
 
     window.addEventListener('anki-lang-changed', () => {
         const meta = THEME_META[state.currentTheme] || THEME_META.forest;
-        document.title = AnkiApp.i18n ? AnkiApp.i18n.t(meta.titleKey) : 'AnkiCreator';
+        document.title = AnkiApp.i18n ? AnkiApp.i18n.t('appPageTitle') : 'AnkiCreator: PDF to Anki Flashcards Creator';
         const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(meta.nextTitleKey) : '';
         const toggleBtn = document.getElementById('btn-theme-toggle');
         if (toggleBtn) {

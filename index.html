@@ -1,22 +1,101 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="forest">
+<html lang="en" data-theme="forest">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="google-site-verification" content="tQockdjTeqqx85zbkzH5FpscG6JnzsoFmmvA8Cq_0Zs">
-    <title>AnkiCreator — Crop PDFs into Anki Flashcards (Offline, Image Occlusion &amp; LaTeX)</title>
-    <meta name="description" content="Free, open-source offline web app to crop PDFs, slides &amp; handwritten notes into Anki cards (.apkg or AnkiConnect) with 1-click image occlusion and LaTeX.">
+    <title>AnkiCreator: PDF to Anki Flashcards Creator</title>
+    <meta name="description" content="Crop any PDF, slide or note into Anki flashcards in seconds. Free, no sign-up. Hide parts of images, add LaTeX math, and export to .apkg or AnkiConnect.">
     <link rel="canonical" href="https://fuyuu1201.github.io/AnkiCreator/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="AnkiCreator">
-    <meta property="og:title" content="AnkiCreator — Crop PDFs into Anki Flashcards">
-    <meta property="og:description" content="Free, open-source offline web app to crop PDFs, slides &amp; handwritten notes into Anki cards (.apkg or AnkiConnect) with 1-click image occlusion and LaTeX.">
+    <meta property="og:title" content="AnkiCreator: PDF to Anki Flashcards Creator">
+    <meta property="og:description" content="Crop any PDF, slide or note into Anki flashcards in seconds. Free, no sign-up. Hide parts of images, add LaTeX math, and export to .apkg or AnkiConnect.">
     <meta property="og:url" content="https://fuyuu1201.github.io/AnkiCreator/">
     <meta property="og:image" content="https://fuyuu1201.github.io/AnkiCreator/docs/screenshots/annotator-occlusion.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="AnkiCreator — Crop PDFs into Anki Flashcards">
-    <meta name="twitter:description" content="Free, open-source offline web app to crop PDFs, slides &amp; handwritten notes into Anki cards (.apkg or AnkiConnect) with 1-click image occlusion and LaTeX.">
+    <meta name="twitter:title" content="AnkiCreator: PDF to Anki Flashcards Creator">
+    <meta name="twitter:description" content="Crop any PDF, slide or note into Anki flashcards in seconds. Free, no sign-up. Hide parts of images, add LaTeX math, and export to .apkg or AnkiConnect.">
     <meta name="twitter:image" content="https://fuyuu1201.github.io/AnkiCreator/docs/screenshots/annotator-occlusion.png">
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "WebSite",
+                    "name": "AnkiCreator",
+                    "alternateName": "Anki PDF Creator",
+                    "url": "https://fuyuu1201.github.io/AnkiCreator/"
+                },
+                {
+                    "@type": "WebApplication",
+                    "name": "AnkiCreator",
+                    "alternateName": ["Anki PDF Creator", "PDF to Anki Flashcard Maker"],
+                    "url": "https://fuyuu1201.github.io/AnkiCreator/",
+                    "codeRepository": "https://github.com/fuyuu1201/AnkiCreator",
+                    "applicationCategory": "EducationalApplication",
+                    "operatingSystem": "Web, macOS, iPadOS, Windows, Linux",
+                    "isAccessibleForFree": true,
+                    "offers": {
+                        "@type": "Offer",
+                        "price": "0",
+                        "priceCurrency": "USD"
+                    },
+                    "keywords": "PDF to Anki, Anki flashcard maker, create Anki cards from PDF, image occlusion, LaTeX flashcards, apkg generator, offline Anki tool, AnkiConnect, iPad Anki PDF, Apple Pencil Anki, merge apkg",
+                    "description": "Crop any PDF, slide or note into Anki flashcards in seconds. Free, no sign-up. Hide parts of images, add LaTeX math, and export to .apkg or AnkiConnect.",
+                    "image": "https://fuyuu1201.github.io/AnkiCreator/icon-512.png",
+                    "screenshot": "https://fuyuu1201.github.io/AnkiCreator/docs/screenshots/annotator-occlusion.png",
+                    "featureList": [
+                        "PDF cropping into Anki flashcards",
+                        "1-click Image Occlusion",
+                        "LaTeX math keyboard",
+                        "iPad, Apple Pencil & touch PDF cropping",
+                        "Digital PDF text selection & multi-PDF tabs",
+                        "Merge & reorganize .apkg deck paths (Super .apkg)",
+                        "Offline .apkg & AnkiConnect export",
+                        "Cross-device JSON config"
+                    ]
+                },
+                {
+                    "@type": "FAQPage",
+                    "mainEntity": [
+                        {
+                            "@type": "Question",
+                            "name": "How can I turn a PDF into Anki flashcards for free?",
+                            "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Open any PDF, slide deck, or scanned handwritten notes in AnkiCreator, drag rectangles to crop sections onto the Front or Back of a card, optionally add image occlusion masks or LaTeX math, and export directly as an .apkg deck or send via AnkiConnect — free with no account required."
+                            }
+                        },
+                        {
+                            "@type": "Question",
+                            "name": "Does AnkiCreator support image occlusion on PDF screenshots?",
+                            "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Yes. Tap any cropped image in AnkiCreator to open the built-in annotator and draw 1-click image occlusion masks (hiding parts of the image on the Front and revealing them on the Back), plus freehand drawing and text labels."
+                            }
+                        },
+                        {
+                            "@type": "Question",
+                            "name": "Can I use AnkiCreator offline on iPad, Mac, Windows, or Android?",
+                            "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Yes. AnkiCreator runs 100% client-side in your browser, works offline when added to your Home Screen (PWA) or downloaded as the Offline ZIP from GitHub, and exports .apkg files compatible with AnkiMobile, AnkiDroid, and Anki Desktop."
+                            }
+                        },
+                        {
+                            "@type": "Question",
+                            "name": "How is AnkiCreator different from AI PDF-to-Anki converters?",
+                            "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Instead of uploading PDFs to a server or relying on AI summaries, AnkiCreator lets you crop exact formulas, diagrams, and handwritten notes yourself with no page limits, no subscriptions, no AI hallucinations, and complete privacy."
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    </script>
     <meta name="theme-color" content="#171d18">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -55,8 +134,10 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="shortcut icon" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 
 
@@ -81,6 +162,19 @@
     <script src="js/offline-loader.js"></script>
 </head>
 <body class="app-shell flex w-screen overflow-hidden">
+    <noscript>
+        <div style="padding:2rem;max-width:42rem;margin:2rem auto;font-family:system-ui,sans-serif;line-height:1.6;">
+            <h2>AnkiCreator: PDF to Anki Flashcards Creator</h2>
+            <p>Crop any PDF, slide deck, or scanned handwritten note into Anki flashcards in seconds. Free and open-source with no account or upload required.</p>
+            <ul>
+                <li>Drag-and-drop PDF cropping onto Front/Back Anki cards</li>
+                <li>1-click image occlusion (hide parts of images on the Front, reveal on the Back)</li>
+                <li>Customizable LaTeX math keyboard and Front shortcuts</li>
+                <li>Offline <code>.apkg</code> export (AnkiMobile, AnkiDroid, Anki Desktop) and optional AnkiConnect support</li>
+            </ul>
+            <p>Please enable JavaScript to use the interactive app, or visit <a href="https://github.com/fuyuu1201/AnkiCreator">AnkiCreator on GitHub</a> to download the Offline ZIP.</p>
+        </div>
+    </noscript>
 
     <!-- LEFT SIDEBAR -->
     <div id="left-panel" class="flex flex-col bg-theme-panel h-full min-h-0 overflow-hidden z-10 w-[370px] min-w-[240px] max-w-[min(650px,70vw)] shrink-0">
@@ -821,6 +915,14 @@
                     <ul id="help-sec4-list" class="space-y-1.5 leading-snug"></ul>
                 </div>
             </div>
+
+            <div class="shrink-0 pt-2.5 border-t border-theme-border/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-400">
+                <span data-i18n="helpGithubOfflineNote">100 % gratuit, open source &amp; utilisable hors-ligne</span>
+                <a href="https://github.com/fuyuu1201/AnkiCreator" target="_blank" rel="noopener noreferrer" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+                    <span data-i18n="helpGithubRepoBtn">GitHub · ZIP hors-ligne</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -1114,7 +1216,7 @@
             </button>
 
             <div class="shrink-0 pr-6">
-                <h1 id="recto-shortcuts-title" class="text-lg font-bold text-theme-accent" data-i18n="shortcutsTitle">Raccourcis Recto</h1>
+                <h2 id="recto-shortcuts-title" class="text-lg font-bold text-theme-accent" data-i18n="shortcutsTitle">Raccourcis Recto</h2>
                 <p class="text-xs text-gray-400 mt-0.5" data-i18n="shortcutsSubtitle">Personnalisez les boutons rapides insérés dans le champ Recto.</p>
             </div>
 
