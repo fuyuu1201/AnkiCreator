@@ -37,7 +37,9 @@ const OPTIONAL_ASSETS = [
     './lib/sql-wasm-data.js',
     './lib/sql-wasm.wasm',
     './lib/webp_enc.js',
-    './lib/webp_enc.wasm'
+    './lib/webp_enc.wasm',
+    './lib/webp_enc_classic.js',
+    './lib/webp_enc_data.js'
 ];
 
 const cacheFreshAssets = async (cache, urls) => {

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
+const path = require('path');
 const { FIXTURES, openApp, dragBox } = require('./helpers');
 
 async function inspectApkgBlob(page, download) {
@@ -511,15 +512,25 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         expect(errors).toEqual([]);
     });
 
-    test('AnkiConnect: deduplicates occlusion image in picture[] and sends note.tags + getTags datalist', async ({ page }) => {
+    test('AnkiConnect: deduplicates occlusion image in picture[] and sends note.tags + getTags datalist', async ({ page, browserName }) => {
         const rpcCalls = [];
+        const corsHeaders = {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST, OPTIONS',
+            'Access-Control-Allow-Headers': '*'
+        };
         await page.route('http://127.0.0.1:8765/**', async (route) => {
+            if (route.request().method() === 'OPTIONS') {
+                await route.fulfill({ status: 204, headers: corsHeaders });
+                return;
+            }
             const body = JSON.parse(route.request().postData() || '{}');
             rpcCalls.push(body);
             let result = null;
             switch (body.action) {
                 case 'version': result = 6; break;
                 case 'deckNames': result = ['Default', 'Maths']; break;
+                case 'modelNames': result = ['Basic', 'Cloze']; break;
                 case 'getTags': result = ['chapter1', 'pcsi::optics']; break;
                 case 'modelFieldNames': result = ['Front', 'Back']; break;
                 case 'addNote': result = 4242; break;
@@ -528,15 +539,18 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
+                headers: corsHeaders,
                 body: JSON.stringify({ result, error: null })
             });
         });
+        test.skip(browserName === 'webkit', 'Playwright WebKit does not intercept cross-port 127.0.0.1:8765 routes');
 
         const errors = await openApp(page);
         await page.locator('#btn-mode-direct').click();
         await page.locator('#btn-sync-decks').click();
         await expect.poll(() => rpcCalls.some((c) => c.action === 'getTags')).toBe(true);
         await expect(page.locator('#anki-tags-datalist option')).toHaveCount(2);
+        await expect(page.locator('#anki-models-datalist option')).toHaveCount(2);
 
         // Add capture with occlusion split
         await page.locator('#btn-quick-edit').click();
@@ -570,5 +584,51 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         expect(back).not.toContain('<svg');
 
         expect(errors).toEqual([]);
+    });
+
+    test('Offline file:// protocol encodes real WebP (RIFF/WEBP) via classic WASM bundle', async ({ page, browserName }) => {
+        const pageErrors = [];
+        page.on('pageerror', (e) => pageErrors.push(e.message));
+        const fileUrl = `file://${path.resolve(__dirname, '..', 'index.html')}`;
+        await page.goto(fileUrl);
+        await page.locator('#btn-submit').waitFor({ state: 'visible' });
+
+        const res = await page.evaluate(async (forceWasm) => {
+            const protocol = window.location.protocol;
+            const c = document.createElement('canvas');
+            c.width = 480;
+            c.height = 240;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 480, 240);
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(30, 30, 180, 90);
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 30px sans-serif';
+            ctx.fillText('file:// WebP', 40, 180);
+
+            const dataUrl = await window.AnkiApp.utils.compressCanvasToDataUrlAsync(c, { forceWasm });
+            const ext = window.AnkiApp.utils.getImageExtension(dataUrl);
+            const b64 = dataUrl.split(',')[1] || '';
+            const bin = atob(b64);
+            return {
+                protocol,
+                ext,
+                riff: bin.slice(0, 4),
+                webp: bin.slice(8, 12),
+                bytes: bin.length,
+                usedClassic: typeof window.__WebpEncModule__ === 'function',
+                usedB64Data: typeof window.__WEBP_ENC_WASM_B64__ === 'string'
+            };
+        }, browserName !== 'webkit');
+
+        expect(res.protocol).toBe('file:');
+        expect(res.ext).toBe('webp');
+        expect(res.riff).toBe('RIFF');
+        expect(res.webp).toBe('WEBP');
+        expect(res.bytes).toBeGreaterThan(100);
+        expect(res.usedClassic).toBe(true);
+        expect(res.usedB64Data).toBe(true);
+        expect(pageErrors).toEqual([]);
     });
 });

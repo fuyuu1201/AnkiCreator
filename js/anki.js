@@ -229,12 +229,24 @@
                     s: i18n ? i18n.plural(state.ankiDecks.length) : (state.ankiDecks.length > 1 ? 's' : '')
                 }));
             }
-            // Récupération non bloquante des tags existants pour l'autocomplétion
+            // Récupération non bloquante des tags et modèles existants pour l'autocomplétion
             apiCall('getTags', {}, 2500).then((tags) => {
                 if (Array.isArray(tags)) {
                     state.ankiTags = utils.parseTags(tags);
                     AnkiApp.editor?.setAnkiTagsAutocomplete?.(state.ankiTags);
                 }
+            }).catch(() => {});
+            apiCall('modelNames', {}, 2500).then((models) => {
+                const datalist = document.getElementById('anki-models-datalist');
+                if (!datalist || !Array.isArray(models)) return;
+                datalist.innerHTML = '';
+                models.forEach((name) => {
+                    const clean = String(name || '').trim();
+                    if (!clean) return;
+                    const opt = document.createElement('option');
+                    opt.value = clean;
+                    datalist.appendChild(opt);
+                });
             }).catch(() => {});
         } catch (e) {
             console.warn('Impossible de récupérer les paquets', e);

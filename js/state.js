@@ -130,17 +130,58 @@ const SUPPORTS_WEBP_ENCODE = (() => {
 })();
 
 let webpWasmPromise = null;
+const loadClassicScript = (src) => new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    s.onload = () => resolve(src);
+    s.onerror = () => {
+        s.remove();
+        reject(new Error(`Failed to load script: ${src}`));
+    };
+    document.head.appendChild(s);
+});
+
+const decodeBase64ToUint8 = (b64) => {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+};
+
+const loadWebpWasmClassic = async () => {
+    if (typeof window.__WebpEncModule__ !== 'function') {
+        await loadClassicScript('lib/webp_enc_classic.js');
+    }
+    if (typeof window.__WEBP_ENC_WASM_B64__ !== 'string' || !window.__WEBP_ENC_WASM_B64__) {
+        await loadClassicScript('lib/webp_enc_data.js');
+    }
+    if (typeof window.__WebpEncModule__ !== 'function' || typeof window.__WEBP_ENC_WASM_B64__ !== 'string') {
+        throw new Error('Classic WebP WASM encoder unavailable');
+    }
+    const wasmBinary = decodeBase64ToUint8(window.__WEBP_ENC_WASM_B64__);
+    return window.__WebpEncModule__({ wasmBinary });
+};
+
 const loadWebpWasmEncoder = () => {
     if (webpWasmPromise) return webpWasmPromise;
-    const jsUrl = new URL('lib/webp_enc.js', document.baseURI).href;
-    const wasmUrl = new URL('lib/webp_enc.wasm', document.baseURI).href;
     webpWasmPromise = (async () => {
-        const mod = await import(jsUrl);
-        const factory = mod?.default;
-        if (typeof factory !== 'function') {
-            throw new Error('Invalid webp_enc module');
+        // Sur file:// (ZIP hors-ligne dans Safari/iPad), dynamic import() est bloqué : on utilise les scripts classiques + WASM base64
+        if (window.location.protocol === 'file:') {
+            return loadWebpWasmClassic();
         }
-        return factory({ locateFile: () => wasmUrl });
+        try {
+            const jsUrl = new URL('lib/webp_enc.js', document.baseURI).href;
+            const wasmUrl = new URL('lib/webp_enc.wasm', document.baseURI).href;
+            const mod = await import(jsUrl);
+            const factory = mod?.default;
+            if (typeof factory !== 'function') {
+                throw new Error('Invalid webp_enc module');
+            }
+            return await factory({ locateFile: () => wasmUrl });
+        } catch {
+            return loadWebpWasmClassic();
+        }
     })().catch((err) => {
         webpWasmPromise = null;
         throw err;

@@ -2,7 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { openApp } = require('./helpers');
 
 test.describe('AnkiConnect Direct Sync (mocked RPC)', () => {
-    test('Connects, syncs deck tree, filters & selects deck, creates note & undoes via deleteNotes', async ({ page }) => {
+    test('Connects, syncs deck tree, filters & selects deck, creates note & undoes via deleteNotes', async ({ page, browserName }) => {
+        test.skip(browserName === 'webkit', 'Playwright WebKit does not intercept cross-port 127.0.0.1:8765 routes');
         const rpcCalls = [];
         let nextNoteId = 9001;
 

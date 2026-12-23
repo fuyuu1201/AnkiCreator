@@ -11,6 +11,10 @@ module.exports = defineConfig({
         timeout: 6_000
     },
     reporter: [['list']],
+    projects: [
+        { name: 'chromium', use: { browserName: 'chromium' } },
+        { name: 'webkit', use: { browserName: 'webkit' } }
+    ],
     use: {
         baseURL: 'http://127.0.0.1:4173',
         viewport: { width: 1280, height: 800 },
