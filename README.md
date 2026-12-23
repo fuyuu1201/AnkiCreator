@@ -7,7 +7,7 @@
 **Crop any PDF into Anki cards in seconds — manual control, no AI-generated cards, no account, works offline.**  
 *Textbooks · lecture slides · scanned sheets · handwritten notes · Desktop, iOS/iPadOS & Android · EN / FR*
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![Offline Capable](https://img.shields.io/badge/Offline-100%25%20Capable-2ea043.svg)](#offline-zip--platforms)
 [![Platforms](https://img.shields.io/badge/Platforms-Desktop%20%C2%B7%20iOS%2FiPadOS%20%C2%B7%20Android-6e40c9.svg)](#offline-zip--platforms)
 
@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Open%20Web%20App-GitHub%20Pages-0969da?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Web App" />
   </a>
   &nbsp;
-  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.3.0-offline.zip">
+  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.3.1-offline.zip">
     <img src="https://img.shields.io/badge/Download%20Offline%20ZIP-Ready%20to%20Use-2ea043?style=for-the-badge&logo=github" alt="Download Offline ZIP" />
   </a>
 </p>
@@ -109,7 +109,7 @@ Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop a
 
 Prefer running from a local folder instead of the hosted browser app?
 
-1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.3.0-offline.zip)** and unzip it.
+1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.3.1-offline.zip)** and unzip it.
 2. **Desktop (macOS / Windows / Linux):** Open `index.html` in your browser (or run `python3 -m http.server 8000` and open `http://localhost:8000`).
 3. **Android:** Open the unzipped folder with any local HTML viewer app, then open exported `.apkg` files in **AnkiDroid**.
 4. **iOS / iPadOS:**
@@ -141,6 +141,6 @@ Prefer running from a local folder instead of the hosted browser app?
 
 ## License & Credits
 
-Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE). For technical architecture, offline caching, and project layout, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE). For technical architecture, offline caching, and project layout, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Full disclosure, I'm a student and not a developer, so I built it with the help of Gemini.

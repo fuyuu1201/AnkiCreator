@@ -4,7 +4,7 @@
 
     const CONFIG_FORMAT = 'ankicreator-config';
     const SCHEMA_VERSION = 1;
-    const APP_VERSION = '1.3.0';
+    const APP_VERSION = '1.3.1';
     const MAX_CONFIG_FILE_BYTES = 5 * 1024 * 1024;
     const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
