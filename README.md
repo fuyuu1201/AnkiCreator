@@ -26,7 +26,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: adding the Thm chip, selecting the Cauchy–Schwarz Inequality title from a LaTeX PDF with Text mode, cropping the theorem box, masking it with a red question-mark occlusion, clicking Masked Front + Revealed Back, switching PDF tabs to crop a handwritten proof into Back, and adding the finished card to the batch" width="100%" />
+  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: clicking the Thm chip, selecting the Cauchy–Schwarz Inequality title from a PDF with Text mode, enabling Quick edit and cropping Theorem 2.3, drawing a red question-mark occlusion mask, splitting Masked Front + Revealed Back, switching PDF tabs to crop the full handwritten proof into Back, scrolling smoothly from the masked front to the end of the proof, adding the card to the batch, and opening Manage / Export" width="100%" />
 </p>
 
 ---
@@ -48,43 +48,39 @@ Because AnkiCreator crops straight from the page image, selectable text is never
 
 | Scanned & handwritten notes (crop, no OCR) | Digital PDFs (`Text` mode → 1-click Front / Back) |
 | :---: | :---: |
-| <img src="docs/screenshots/scanned-notes-space.png" alt="Scanned handwritten notes cropped directly into the Back field without OCR" width="100%" /> | <img src="docs/screenshots/text-selection-mode.png" alt="PDF Text selection mode highlighting a theorem title with the floating Send to Front, Send to Back, and Copy pill" width="100%" /> |
+| <img src="docs/screenshots/scanned-notes-space.png" alt="Scanned handwritten Cauchy–Schwarz proof cropped directly into the Back field without OCR" width="100%" /> | <img src="docs/screenshots/text-selection-mode.png" alt="PDF Text selection mode with Auto-exit active, highlighting Cauchy–Schwarz Inequality with the floating Send to Front, Send to Back, and Copy pill" width="100%" /> |
 
 ### 1-click image occlusion & Quick edit
-Click any capture to draw, point with arrows, add labels, or place movable red **`?` occlusion masks** — or turn on **Quick edit** next to Back so the editor pops open automatically right after every crop. Your original crop is always kept: annotations and occlusions are stored as crisp non-destructive **SVG overlays** over **one shared base image** (halving occlusion storage), and **Masked Front + Revealed Back** (`⌘/Ctrl + Enter`) splits an occluded recall card in one step.
-
-<p align="center">
-  <img src="docs/screenshots/annotator-occlusion.png" alt="Image Annotator masking the integral remainder of Taylor's theorem with a red question-mark occlusion box and arrow" width="90%" />
-</p>
+Click any capture to draw, point with arrows, add boxes or text labels, or place movable red **`?` occlusion masks** — or turn on **Quick edit** next to Back so the editor pops open automatically right after every crop. Your original crop is always kept: annotations and occlusions are stored as crisp non-destructive **SVG overlays** over **one shared base image** (halving occlusion storage), and **Masked Front + Revealed Back** (`⌘/Ctrl + Enter`) splits an occluded recall card in one step.
 
 ### Guided LaTeX keyboard & custom Front shortcuts
-Write formulas with live offline MathJax previews on both Front and Back. The collapsible Math Keyboard reminds you when your cursor is outside `\( … \)` / `\[ … \]` and switches to `✓ Inside LaTeX` once you're inside. Quick-insert Front chips (`Proof`, `Def`, `Thm`, `Prop`, `Form`, etc.) can be edited or reordered anytime via `✎`.
+Write formulas with live offline MathJax previews on both Front and Back (auto-hidden on plain prose). The collapsible Math Keyboard detects whether your cursor is inside `\( … \)` / `\[ … \]` and switches to `✓ Inside LaTeX` once you're inside. Quick-insert Front chips (`Proof`, `Def`, `Thm`, `Prop`, `Form`, etc.) can be edited or reordered anytime via `✎`.
 
 <p align="center">
-  <img src="docs/screenshots/math-keyboard-space.png" alt="Collapsible LaTeX Math Keyboard showing the Step 1 open-math indicator, concise explanation tip, symbol grid, and live MathJax preview" width="90%" />
+  <img src="docs/screenshots/latex-keyboard.png" alt="Collapsible LaTeX Math Keyboard in Space theme showing the Inside LaTeX indicator, symbol grid, More toggle, and live MathJax preview of the Cauchy–Schwarz inequality" width="90%" />
 </p>
 
 ### Sync straight to Anki Desktop or export offline `.apkg`
 * **`Anki` mode (AnkiConnect):** Connect directly to Anki Desktop (`127.0.0.1:8765`), pick any deck from a searchable collapsible tree, create cards with `⌘/Ctrl + Enter`, and undo with `⌘/Ctrl + Z` (even removing the last sent card).
-* **`.apkg` mode (iPad, phone & offline):** Queue cards across nested decks (`Course::Maths::Analysis`), save favorites, edit queued cards anytime, and export **1 Super `.apkg`** or separate files in a **`.zip`** (with native iOS Share Sheet support and dark-mode-friendly cards).
+* **`.apkg` mode (iPad, phone & offline):** Queue cards across nested decks (`Course::Maths::Linear Algebra`), save favorites, edit queued cards anytime, and export **1 Super `.apkg`** or separate files in a **`.zip`** (with native iOS Share Sheet support and dark-mode-friendly cards).
 * **Tags, presets & universal WebP:** Tag cards with real **Anki tags** (plus starred quick-access chips, a sticky **Keep** toggle, and AnkiConnect `getTags` autocomplete). Choose **Image quality** (`Compact / Standard ★ / High`) inside the collapsed `Note type · Quality` drawer — and enjoy **WebP compression everywhere**, including Safari/iOS and offline `file://` via a bundled `libwebp` WASM encoder.
-* **`Paths` editor & phone layout:** Reorganize or merge existing `.apkg` files (including the latest Anki exports) into 1 Super `.apkg`, plus a dedicated **Card / PDF** mobile tab bar on phones.
+* **`Paths` editor & phone layout:** Reorganize or merge existing `.apkg` files (including modern Zstd `.anki21b` exports) into 1 Super `.apkg` with batch prefixes and find/replace, plus a dedicated **Card / PDF** mobile tab bar on phones.
 * **Config backup:** Export your settings, favorites, saved tags, quality preset, and custom shortcuts as a `.json` file from the `?` menu, and import it on another device.
 
-| Direct Anki Desktop sync (AnkiConnect) | Offline multi-deck `.apkg` / Super `.apkg` |
+| Direct Anki Desktop sync (AnkiConnect) | `.apkg` Path Editor & Super `.apkg` merger |
 | :---: | :---: |
-| <img src="docs/screenshots/ankiconnect-connected.png" alt="Anki Direct Sync mode showing green AnkiConnect Connected popover, selected Analysis deck, and Create card button" width="100%" /> | <img src="docs/screenshots/export-modal.png" alt="Export modal showing 3 queued cards across 2 nested decks and 1 Super .apkg vs Separate .zip options" width="100%" /> |
+| <img src="docs/screenshots/ankiconnect-connected.png" alt="Anki Direct Sync mode showing green AnkiConnect Connected popover, live MathJax preview, cropped theorem, tag, and Create card button" width="100%" /> | <img src="docs/screenshots/apkg-paths.png" alt="Edit & Merge Decks (.apkg) modal in Minimal Light theme showing two imported single-deck files renamed with a Semester 1 batch prefix, Before and After paths, and Merge into 1 Super .apkg button" width="100%" /> |
 
 <details>
-<summary><strong>More screenshots (Anki deck tree, .apkg Paths merger & mobile view)</strong></summary>
+<summary><strong>More screenshots (Anki deck tree & mobile view)</strong></summary>
 <br />
 
-| Searchable collapsible deck tree | `.apkg` Path Editor & Super `.apkg` merger |
-| :---: | :---: |
-| <img src="docs/screenshots/ankiconnect-deck-tree.png" alt="Searchable collapsible Anki deck tree with nested Course, Maths, Physics, and Chemistry decks" width="100%" /> | <img src="docs/screenshots/apkg-paths-modal.png" alt="Edit & Merge Decks modal with two imported .apkg files and Merge into 1 Super .apkg button" width="100%" /> |
+<p align="center">
+  <img src="docs/screenshots/ankiconnect-deck-tree.png" alt="Searchable collapsible Anki deck tree with nested Course, Chemistry, English, Maths, and Physics decks" width="85%" />
+</p>
 
 <p align="center">
-  <img src="docs/screenshots/mobile-view.png" alt="Responsive phone layout with Card / PDF bottom tab bar and vertical card editor" width="300" />
+  <img src="docs/screenshots/mobile-view.png" alt="Responsive phone layout with Card / PDF bottom tab bar, live MathJax preview, cropped theorem on Back, and tags" width="280" />
 </p>
 
 </details>
@@ -93,15 +89,15 @@ Write formulas with live offline MathJax previews on both Front and Back. The co
 
 ## 5 Themes (6 Looks)
 
-Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone — **Scrapbook** is shown at the top, plus a Dark / Light toggle inside **Minimal**):
+Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone — plus an inline Dark / Light toggle inside **Minimal**):
 
 | Forest | Minimal (Dark) | Minimal (Light) |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/theme-forest.png" alt="Forest theme" width="100%" /> | <img src="docs/screenshots/theme-minimal-dark.png" alt="Minimal dark theme" width="100%" /> | <img src="docs/screenshots/theme-minimal-light.png" alt="Minimal light theme" width="100%" /> |
+| <img src="docs/screenshots/theme-forest.png" alt="Forest theme showing Minkowski inequality and queued cards" width="100%" /> | <img src="docs/screenshots/theme-minimal-dark.png" alt="Minimal dark theme with handwritten curve comparison diagrams" width="100%" /> | <img src="docs/screenshots/theme-minimal-light.png" alt="Minimal light theme showing the polarization identity" width="100%" /> |
 
-| Pastel | Scrapbook |
-| :---: | :---: |
-| <img src="docs/screenshots/theme-pastel.png" alt="Pastel theme" width="100%" /> | <img src="docs/screenshots/theme-scrapbook.png" alt="Scrapbook theme with handwritten notes" width="100%" /> |
+| Space | Pastel | Scrapbook |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/theme-space.png" alt="Space theme with handwritten adjacent sequences notes and number line diagram" width="100%" /> | <img src="docs/screenshots/theme-pastel.png" alt="Pastel theme showing discrete and integral Cauchy–Schwarz examples" width="100%" /> | <img src="docs/screenshots/theme-scrapbook.png" alt="Scrapbook theme with handwritten Cauchy–Schwarz proof" width="100%" /> |
 
 ---
 
@@ -118,9 +114,9 @@ Prefer running from a local folder instead of the hosted browser app?
 
 ### Optional: Connect Anki Desktop (AnkiConnect)
 1. Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) (`2055492159`) in Anki Desktop.
-2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` (and/or `"http://localhost:8000"` when serving locally with `python3 -m http.server 8000`) to `webCorsOriginList`, and restart Anki.
+2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` and/or `"http://localhost:8000"` (when serving locally with `python3 -m http.server 8000`) to `webCorsOriginList`, and restart Anki.
    > [!WARNING]
-   > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** instead.
+   > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** or run `python3 -m http.server 8000` for AnkiConnect.
 3. Switch AnkiCreator's top toggle to **Anki** mode.
 
 ---
