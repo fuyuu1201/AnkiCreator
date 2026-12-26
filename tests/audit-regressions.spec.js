@@ -29,9 +29,13 @@ test.describe('Pre-release audit regressions (#1-#15)', () => {
         await page.locator('#btn-close-apkg-paths').click();
         await expect(page.locator('#apkg-paths-modal')).toBeHidden();
 
+        await page.locator('#btn-settings').click();
         await page.locator('#btn-mode-direct').click();
+        await page.locator('#btn-close-settings-modal').click();
         await expect(page.locator('#deck-picker-wrapper')).toBeVisible();
+        await page.locator('#btn-settings').click();
         await page.locator('#btn-mode-apkg').click();
+        await page.locator('#btn-close-settings-modal').click();
         await expect(page.locator('#apkg-path-config-wrapper')).toBeVisible();
 
         expect(errors).toEqual([]);

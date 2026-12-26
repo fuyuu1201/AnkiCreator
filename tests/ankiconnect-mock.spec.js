@@ -45,8 +45,10 @@ test.describe('AnkiConnect Direct Sync (mocked RPC)', () => {
 
         const errors = await openApp(page);
 
-        // Switch to Anki Direct mode
+        // Switch to Anki Direct mode via Settings
+        await page.locator('#btn-settings').click();
         await page.locator('#btn-mode-direct').click();
+        await page.locator('#btn-close-settings-modal').click();
         await expect(page.locator('#deck-picker-wrapper')).toBeVisible();
 
         // Sync decks & verify connected green indicator

@@ -65,13 +65,26 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Mode switcher toggles between .apkg and Anki Direct Sync with status popover', async ({ page }) => {
+    test('Mode switcher in Settings toggles between .apkg and Anki Direct Sync with clean header & status popover', async ({ page }) => {
         const errors = await openApp(page, { allowNetworkErrors: true });
 
-        // Switch to Anki Direct mode
+        // Mode switcher lives in Settings, not in #app-header
+        await expect(page.locator('#app-header #mode-switcher')).toHaveCount(0);
+        await expect(page.locator('#btn-open-apkg-paths')).toBeVisible();
+        await expect(page.locator('#status-pill')).toBeHidden();
+        await expect(page.locator('#btn-sync-decks')).toBeHidden();
+
+        // Switch to Anki Direct mode via Settings
+        await page.locator('#btn-settings').click();
+        await expect(page.locator('#settings-modal #mode-switcher')).toBeVisible();
         await page.locator('#btn-mode-direct').click();
+        await page.locator('#btn-close-settings-modal').click();
+
         await expect(page.locator('#deck-picker-wrapper')).toBeVisible();
         await expect(page.locator('#apkg-path-config-wrapper')).toBeHidden();
+        await expect(page.locator('#btn-open-apkg-paths')).toBeHidden();
+        await expect(page.locator('#status-pill')).toBeVisible();
+        await expect(page.locator('#btn-sync-decks')).toBeVisible();
 
         // Open AnkiConnect status popover
         await page.locator('#status-pill').click();
@@ -79,9 +92,12 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
         await page.locator('#btn-close-status-popover').click();
         await expect(page.locator('#status-popover')).toBeHidden();
 
-        // Switch back to .apkg mode
+        // Switch back to .apkg mode via Settings
+        await page.locator('#btn-settings').click();
         await page.locator('#btn-mode-apkg').click();
+        await page.locator('#btn-close-settings-modal').click();
         await expect(page.locator('#apkg-path-config-wrapper')).toBeVisible();
+        await expect(page.locator('#btn-open-apkg-paths')).toBeVisible();
 
         expect(errors).toEqual([]);
     });

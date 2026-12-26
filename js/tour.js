@@ -490,10 +490,13 @@
             showCropHint: true,
             interactiveCrop: true,
             get callouts() {
-                const list = [
-                    { selector: '#btn-target-recto', color: 'c2', labelKey: 'spotCalloutFront', tagPos: 'bottom' },
-                    { selector: '#btn-target-verso', color: 'c1', labelKey: 'spotCalloutBack', tagPos: 'bottom' }
-                ];
+                const list = [];
+                if (!AnkiApp.mobile?.isMobileViewport?.()) {
+                    list.push(
+                        { selector: '#btn-target-recto', color: 'c2', labelKey: 'spotCalloutFront', tagPos: 'bottom' },
+                        { selector: '#btn-target-verso', color: 'c1', labelKey: 'spotCalloutBack', tagPos: 'bottom' }
+                    );
+                }
                 if (isTouchDevice()) {
                     list.push({ selector: '#btn-touch-mode', color: 'c1', labelKey: 'spotCalloutCapture', tagPos: 'bottom', tagAlign: 'right' });
                 }
@@ -513,7 +516,10 @@
             },
             getRect: () => getSampleTheoremRect(),
             titleKey: 'spot2CropTitle',
-            getBodyKey: () => (isTouchDevice() ? 'spot2CropBodyTouch' : 'spot2CropBodyDesktop')
+            getBodyKey: () => {
+                if (AnkiApp.mobile?.isMobileViewport?.()) return 'spot2CropBodyMobile';
+                return isTouchDevice() ? 'spot2CropBodyTouch' : 'spot2CropBodyDesktop';
+            }
         },
         {
             id: 'annotate-occlude',
@@ -557,7 +563,6 @@
             pad: 6,
             interactiveQueue: true,
             callouts: [
-                { selector: '#btn-new-deck-bar', color: 'c1', pad: 3 },
                 { selector: '#btn-undo', color: 'c2', pad: 3 }
             ],
             onEnter: () => {
@@ -724,32 +729,6 @@
             ]
         },
         {
-            id: 'touch',
-            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>',
-            titleKey: 'topicTouchTitle',
-            descKey: 'topicTouchDesc',
-            steps: [
-                {
-                    id: 'touch-btn',
-                    mobilePane: 'pdf',
-                    preferredSide: 'bottom',
-                    pad: 6,
-                    onEnter: async () => {
-                        if (savedTouchMode === null) savedTouchMode = state.touchCaptureMode;
-                        await ensureSamplePdfLoaded();
-                        if (AnkiApp.mobile?.isMobileViewport?.()) {
-                            AnkiApp.mobile.setMobilePane('pdf');
-                            AnkiApp.pdf?.onPaneShown?.();
-                        }
-                        if (state.pdfTextMode) setTextModeDemo(false);
-                    },
-                    getRect: () => document.getElementById('btn-touch-mode')?.getBoundingClientRect(),
-                    titleKey: 'topicTouchS1Title',
-                    bodyKey: 'topicTouchS1Body'
-                }
-            ]
-        },
-        {
             id: 'paths',
             icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>',
             titleKey: 'topicPathsTitle',
@@ -775,40 +754,45 @@
             ]
         },
         {
-            id: 'themes',
-            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
-            titleKey: 'topicThemesTitle',
-            descKey: 'topicThemesDesc',
+            id: 'settings',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h10M18 7h2M14 7a2 2 0 114 0 2 2 0 01-4 0zM4 17h4M12 17h8M8 17a2 2 0 114 0 2 2 0 01-4 0z"/></svg>',
+            titleKey: 'topicSettingsTitle',
+            descKey: 'topicSettingsDesc',
             steps: [
                 {
                     id: 'themes-btn',
                     mobilePane: 'card',
                     preferredSide: 'bottom',
                     pad: 6,
-                    getRect: () => document.getElementById('btn-theme-toggle')?.getBoundingClientRect(),
+                    getRect: () => document.getElementById('btn-settings')?.getBoundingClientRect(),
                     titleKey: 'topicThemesS1Title',
-                    bodyKey: 'topicThemesS1Body'
+                    bodyKey: 'topicThemesS1Body',
+                    extraAction: () => ({
+                        labelKey: 'topicConfigOpenBtn',
+                        onClick: () => {
+                            pausedForModalId = 'settings-modal';
+                            overlay?.classList.add('hidden');
+                            document.getElementById('btn-settings')?.click();
+                        }
+                    })
                 },
                 {
                     id: 'modes-switcher',
                     mobilePane: 'card',
                     preferredSide: 'bottom',
                     pad: 6,
-                    callouts: [
-                        { selector: '#btn-mode-direct', color: 'c1', pad: 3 }
-                    ],
-                    getRect: () => document.getElementById('mode-switcher')?.getBoundingClientRect(),
+                    getRect: () => document.getElementById('btn-settings')?.getBoundingClientRect(),
                     titleKey: 'topicThemesS2Title',
-                    bodyKey: 'topicThemesS2Body'
-                }
-            ]
-        },
-        {
-            id: 'config',
-            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h10M18 7h2M14 7a2 2 0 114 0 2 2 0 01-4 0zM4 17h4M12 17h8M8 17a2 2 0 114 0 2 2 0 01-4 0z"/></svg>',
-            titleKey: 'topicConfigTitle',
-            descKey: 'topicConfigDesc',
-            steps: [
+                    bodyKey: 'topicThemesS2Body',
+                    extraAction: () => ({
+                        labelKey: 'topicConfigOpenBtn',
+                        onClick: () => {
+                            pausedForModalId = 'settings-modal';
+                            overlay?.classList.add('hidden');
+                            document.getElementById('btn-settings')?.click();
+                        }
+                    })
+                },
                 {
                     id: 'config-btn',
                     mobilePane: 'card',
@@ -825,6 +809,32 @@
                             document.getElementById('btn-settings')?.click();
                         }
                     })
+                }
+            ]
+        },
+        {
+            id: 'touch',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>',
+            titleKey: 'topicTouchTitle',
+            descKey: 'topicTouchDesc',
+            steps: [
+                {
+                    id: 'touch-btn',
+                    mobilePane: 'pdf',
+                    preferredSide: 'bottom',
+                    pad: 6,
+                    onEnter: async () => {
+                        if (savedTouchMode === null) savedTouchMode = state.touchCaptureMode;
+                        await ensureSamplePdfLoaded();
+                        if (AnkiApp.mobile?.isMobileViewport?.()) {
+                            AnkiApp.mobile.setMobilePane('pdf');
+                            AnkiApp.pdf?.onPaneShown?.();
+                        }
+                        if (state.pdfTextMode) setTextModeDemo(false);
+                    },
+                    getRect: () => document.getElementById('btn-touch-mode')?.getBoundingClientRect(),
+                    titleKey: 'topicTouchS1Title',
+                    bodyKey: 'topicTouchS1Body'
                 }
             ]
         }

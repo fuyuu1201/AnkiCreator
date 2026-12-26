@@ -330,8 +330,10 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         });
         await expect(page.locator('#apkg-queue-count')).toContainText('2 cards');
 
-        // Switch to Anki (direct) mode, start tour, verify mode switches to apkg and shortcuts are ignored
+        // Switch to Anki (direct) mode via Settings, start tour, verify mode switches to apkg and shortcuts are ignored
+        await page.locator('#btn-settings').click();
         await page.locator('#btn-mode-direct').click();
+        await page.locator('#btn-close-settings-modal').click();
         expect(await page.evaluate(() => window.AnkiApp.state.appMode)).toBe('direct');
 
         await page.locator('#btn-help').click();

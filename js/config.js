@@ -4,7 +4,7 @@
 
     const CONFIG_FORMAT = 'ankicreator-config';
     const SCHEMA_VERSION = 1;
-    const APP_VERSION = '1.4.1';
+    const APP_VERSION = '1.4.2';
     const MAX_CONFIG_FILE_BYTES = 512 * 1024;
     const MAX_SHORTCUTS = 200;
     const MAX_SHORTCUT_LABEL_LEN = 64;

@@ -881,9 +881,11 @@ img {
             btnDirect.classList.toggle('bg-theme-accent', !isApkg);
             btnDirect.classList.toggle('text-black', !isApkg);
             btnDirect.classList.toggle('text-gray-400', isApkg);
+            btnDirect.setAttribute('aria-pressed', !isApkg ? 'true' : 'false');
             btnApkg.classList.toggle('bg-theme-accent', isApkg);
             btnApkg.classList.toggle('text-black', isApkg);
             btnApkg.classList.toggle('text-gray-400', !isApkg);
+            btnApkg.setAttribute('aria-pressed', isApkg ? 'true' : 'false');
         }
 
         if (directSection) directSection.classList.toggle('hidden', isApkg);

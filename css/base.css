@@ -597,15 +597,20 @@ html.is-apkg-mode #btn-sync-decks,
     display: none !important;
 }
 
+/* Masque le bouton Chemins (.apkg) en mode Anki (AnkiConnect) */
+html:not(.is-apkg-mode) #btn-open-apkg-paths {
+    display: none !important;
+}
+
 /* Adaptation progressive sur 1 seule ligne selon la largeur réelle de la colonne gauche */
-@container leftpanel (max-width: 345px) {
+@container leftpanel (max-width: 280px) {
     #app-title {
         display: none !important;
     }
 }
 
 /* En mode .apkg (sans pastille ni synchro), le titre peut rester visible plus longtemps */
-@container leftpanel (min-width: 295px) and (max-width: 345px) {
+@container leftpanel (min-width: 255px) and (max-width: 280px) {
     html.is-apkg-mode #app-title {
         display: block !important;
     }
@@ -1172,7 +1177,7 @@ html.pdf-open .space-planet-float {
     }
 }
 
-@media (max-width: 395px) {
+@media (max-width: 320px) {
     html:not(.is-apkg-mode) #app-title {
         display: none !important;
     }

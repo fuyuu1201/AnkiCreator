@@ -572,7 +572,9 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         test.skip(browserName === 'webkit', 'Playwright WebKit does not intercept cross-port 127.0.0.1:8765 routes');
 
         const errors = await openApp(page);
+        await page.locator('#btn-settings').click();
         await page.locator('#btn-mode-direct').click();
+        await page.locator('#btn-close-settings-modal').click();
         await page.locator('#btn-sync-decks').click();
         await expect.poll(() => rpcCalls.some((c) => c.action === 'getTags')).toBe(true);
         await expect(page.locator('#anki-tags-datalist option')).toHaveCount(2);
