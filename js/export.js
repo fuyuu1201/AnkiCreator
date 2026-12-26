@@ -468,7 +468,7 @@ img {
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'text-gray-500 hover:text-red-400 leading-none px-0.5 opacity-60 hover:opacity-100';
+            delBtn.className = 'text-gray-400 hover:text-red-400 leading-none px-0.5';
             delBtn.title = t('removeFavTitle', { path: favPath });
             delBtn.textContent = '×';
             delBtn.addEventListener('click', (e) => {
@@ -519,7 +519,7 @@ img {
             selectBtn.type = 'button';
             selectBtn.className = 'inline-flex items-center gap-1 max-w-[140px]';
             selectBtn.title = `${path} (${count})`;
-            selectBtn.innerHTML = `<span class="truncate">${utils.escapeHtml(leaf)}</span><span class="font-mono opacity-80">(${count})</span>`;
+            selectBtn.innerHTML = `<span class="truncate">${utils.escapeHtml(leaf)}</span><span class="font-mono">(${count})</span>`;
             selectBtn.addEventListener('click', () => setPathFromString(path));
             pill.appendChild(selectBtn);
 
@@ -1241,7 +1241,7 @@ img {
 
             const toggleBtn = document.createElement('button');
             toggleBtn.type = 'button';
-            toggleBtn.className = 'flex items-center gap-1.5 min-w-0 flex-1 text-left text-xs font-mono font-bold text-theme-accent';
+            toggleBtn.className = 'flex items-center gap-1.5 min-w-[150px] flex-1 text-left text-xs font-mono font-bold text-theme-accent';
             toggleBtn.title = t('toggleDeckCardsTitle', { path: deckPath });
             toggleBtn.innerHTML = `
                 <svg class="w-3.5 h-3.5 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -1260,7 +1260,7 @@ img {
             });
 
             const groupActions = document.createElement('div');
-            groupActions.className = 'flex items-center gap-1.5 shrink-0';
+            groupActions.className = 'flex items-center gap-1.5 shrink-0 ml-auto';
 
             const countBadge = document.createElement('span');
             countBadge.className = 'text-[10px] font-mono text-gray-400';
@@ -1404,14 +1404,18 @@ img {
         setModalExportStyle('super');
         syncAllPathBuilders();
         renderModalCardList();
+        AnkiApp.modalFocus?.activate(modal);
 
         // Précharge JSZip + SQLite/WASM avant le clic sur Télécharger (évite l'expiration du geste sur iPadOS)
         getSqlJs().catch(() => {});
     };
 
     const closeExportModal = () => {
+        const modal = document.getElementById('export-apkg-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
         inlineEditingDeckPath = null;
-        document.getElementById('export-apkg-modal').classList.add('hidden');
+        modal.classList.add('hidden');
+        AnkiApp.modalFocus?.deactivate(modal);
     };
 
     // --- Moteur SQLite + JSZip (chargé à la demande) ---
@@ -1511,18 +1515,23 @@ img {
         const closeSheet = () => {
             overlay.remove();
             if (activeReadyDownloadKeyHandler) {
-                document.removeEventListener('keydown', activeReadyDownloadKeyHandler);
+                document.removeEventListener('keydown', activeReadyDownloadKeyHandler, true);
                 activeReadyDownloadKeyHandler = null;
             }
+            AnkiApp.modalFocus?.deactivate(overlay);
             const toRevoke = activeReadyDownloadUrl;
             activeReadyDownloadUrl = null;
             if (toRevoke) setTimeout(() => URL.revokeObjectURL(toRevoke), 60000);
         };
 
         activeReadyDownloadKeyHandler = (e) => {
-            if (e.key === 'Escape') closeSheet();
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                closeSheet();
+            }
         };
-        document.addEventListener('keydown', activeReadyDownloadKeyHandler);
+        document.addEventListener('keydown', activeReadyDownloadKeyHandler, true);
 
         const closeIconBtn = document.createElement('button');
         closeIconBtn.type = 'button';
@@ -1613,6 +1622,7 @@ img {
         overlay.appendChild(card);
         overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSheet(); });
         document.body.appendChild(overlay);
+        AnkiApp.modalFocus?.activate(overlay);
     };
 
     const triggerBlobDownload = (blob, filename) => {
@@ -2068,6 +2078,6 @@ img {
         init, setMode, addCurrentCard, addSyntheticDemoCard, removeCardById, clearQueue,
         getDeckPath, getSqlJs, ensureApkgEngine, deterministicAnkiId,
         startNewDeck, cancelEditingCard, triggerBlobDownload,
-        setPathSegments, setSavedDeckPaths
+        setPathSegments, setSavedDeckPaths, closeModal: closeExportModal
     };
 })();

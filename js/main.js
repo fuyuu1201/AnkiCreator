@@ -525,11 +525,13 @@
     dom.resizer.addEventListener('pointercancel', stopResizing);
 
     // Panneau Configuration, Clavier Math repliable & Modale d'aide
-    document.getElementById('btn-toggle-config').addEventListener('click', () => {
+    const btnToggleConfig = document.getElementById('btn-toggle-config');
+    btnToggleConfig?.addEventListener('click', () => {
         const content = document.getElementById('config-content');
         content.classList.toggle('hidden');
         content.classList.toggle('flex');
         document.getElementById('config-chevron').classList.toggle('rotate-180');
+        btnToggleConfig.setAttribute('aria-expanded', String(!content.classList.contains('hidden')));
     });
 
     const mathContent = document.getElementById('math-content');
@@ -561,9 +563,19 @@
     AnkiApp.ui = { setMathKeyboardOpen, syncModelSummaryLabel };
 
     const modal = document.getElementById('tutorial-modal');
-    document.getElementById('btn-help').addEventListener('click', () => modal.classList.remove('hidden'));
-    document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.add('hidden'));
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    const openHelpModal = () => {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        AnkiApp.modalFocus?.activate(modal);
+    };
+    const closeHelpModal = () => {
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        AnkiApp.modalFocus?.deactivate(modal);
+    };
+    document.getElementById('btn-help').addEventListener('click', openHelpModal);
+    document.getElementById('btn-close-modal').addEventListener('click', closeHelpModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeHelpModal(); });
 
     // Économie de batterie quand l'onglet passe en arrière-plan
     document.addEventListener('visibilitychange', () => {
@@ -582,6 +594,7 @@
         if (annotateModal && !annotateModal.classList.contains('hidden')) return;
 
         if (document.querySelector('dialog[open]')) return;
+        if (document.getElementById('anki-ios-download-sheet')) return;
 
         const exportModal = document.getElementById('export-apkg-modal');
         const apkgPathsModal = document.getElementById('apkg-paths-modal');
@@ -592,9 +605,17 @@
         if (otherModalOpen) {
             if (e.key === 'Escape') {
                 e.preventDefault();
-                exportModal?.classList.add('hidden');
-                apkgPathsModal?.classList.add('hidden');
-                helpModal?.classList.add('hidden');
+                if (exportModal && !exportModal.classList.contains('hidden')) {
+                    if (AnkiApp.exporter?.closeModal) AnkiApp.exporter.closeModal();
+                    else exportModal.classList.add('hidden');
+                }
+                if (apkgPathsModal && !apkgPathsModal.classList.contains('hidden')) {
+                    if (AnkiApp.apkgPaths?.closeModal) AnkiApp.apkgPaths.closeModal();
+                    else apkgPathsModal.classList.add('hidden');
+                }
+                if (helpModal && !helpModal.classList.contains('hidden')) {
+                    closeHelpModal();
+                }
             }
             return;
         }
@@ -671,6 +692,11 @@
         if (state.mobilePane === 'pdf' && isMobileViewport()) {
             requestAnimationFrame(() => AnkiApp.pdf?.onPaneShown?.());
         } else {
+            const mt = document.getElementById('mobile-toast');
+            if (mt) {
+                clearTimeout(mt._hideTimer);
+                mt.classList.add('hidden');
+            }
             updateLeftPanelScrollShadow();
         }
     };

@@ -399,6 +399,8 @@ AnkiApp.utils = {
             msgBox.textContent = msg;
             msgBox.className = `p-2 mb-2 rounded text-xs font-bold ${isError ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`;
         }
+        msgBox.setAttribute('role', isError ? 'alert' : 'status');
+        msgBox.setAttribute('aria-live', isError ? 'assertive' : 'polite');
         msgBox.dataset.ankiError = options?.ankiError ? '1' : '';
         msgBox.classList.remove('hidden');
         clearTimeout(msgBox._hideTimer);
@@ -407,9 +409,11 @@ AnkiApp.utils = {
         const mobileToast = document.getElementById('mobile-toast');
         if (mobileToast && window.innerWidth < 768 && AnkiApp.state.mobilePane === 'pdf') {
             mobileToast.textContent = isHtml ? (options?.plainText || msgBox.textContent || '') : msg;
-            mobileToast.className = `md:hidden fixed top-3 left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-lg border bg-theme-panel/95 backdrop-blur shadow-xl text-xs font-bold pointer-events-none whitespace-normal break-words text-center leading-snug ${
+            mobileToast.className = `md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-lg border bg-theme-panel/95 backdrop-blur shadow-xl text-xs font-bold pointer-events-none whitespace-normal break-words text-center leading-snug ${
                 isError ? 'border-red-500/60 text-red-400' : 'border-theme-border text-theme-accent'
             }`;
+            mobileToast.setAttribute('role', isError ? 'alert' : 'status');
+            mobileToast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
             clearTimeout(mobileToast._hideTimer);
             mobileToast._hideTimer = setTimeout(() => mobileToast.classList.add('hidden'), Math.min(durationMs, 5000));
         }
@@ -1000,3 +1004,108 @@ AnkiApp.stats = {
         this.render();
     }
 };
+
+// Gestionnaire partagé de focus (entrée, piège Tab, retour au déclencheur) pour les modales <div> et <dialog>
+AnkiApp.modalFocus = (() => {
+    const FOCUSABLE_SEL = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+    const stack = [];
+    const metaMap = new WeakMap();
+    const nativeOpeners = new WeakMap();
+
+    const getFocusable = (container) => {
+        if (!container) return [];
+        return Array.from(container.querySelectorAll(FOCUSABLE_SEL)).filter((el) => {
+            if (el.closest('.hidden, [hidden]')) return false;
+            const st = getComputedStyle(el);
+            if (st.display === 'none' || st.visibility === 'hidden') return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+        });
+    };
+
+    const restoreOpener = (opener) => {
+        if (opener && opener.isConnected && typeof opener.focus === 'function') {
+            if (opener === document.body || opener.offsetParent !== null || getComputedStyle(opener).position === 'fixed') {
+                try { opener.focus({ preventScroll: true }); } catch { opener.focus(); }
+            }
+        }
+    };
+
+    const onKeyDown = (e) => {
+        if (e.key !== 'Tab' || stack.length === 0) return;
+        const top = stack[stack.length - 1];
+        if (!top || !top.isConnected || top.classList.contains('hidden')) return;
+        if (document.querySelector('dialog[open]')) return;
+
+        const focusables = getFocusable(top);
+        if (focusables.length === 0) {
+            e.preventDefault();
+            top.focus?.({ preventScroll: true });
+            return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (!top.contains(active)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus({ preventScroll: true });
+        } else if (e.shiftKey && active === first) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus({ preventScroll: true });
+        }
+    };
+
+    document.addEventListener('keydown', onKeyDown, true);
+
+    return {
+        activate(modalEl, { initialFocusEl } = {}) {
+            if (!modalEl) return;
+            const existingIdx = stack.indexOf(modalEl);
+            if (existingIdx !== -1) stack.splice(existingIdx, 1);
+            if (!metaMap.has(modalEl)) {
+                metaMap.set(modalEl, { opener: document.activeElement });
+            }
+            stack.push(modalEl);
+
+            requestAnimationFrame(() => {
+                if (!modalEl.isConnected || modalEl.classList.contains('hidden')) return;
+                if (initialFocusEl && initialFocusEl.isConnected && !initialFocusEl.disabled) {
+                    initialFocusEl.focus({ preventScroll: true });
+                    return;
+                }
+                const focusables = getFocusable(modalEl);
+                if (focusables.length > 0) {
+                    focusables[0].focus({ preventScroll: true });
+                } else {
+                    if (!modalEl.hasAttribute('tabindex')) modalEl.setAttribute('tabindex', '-1');
+                    modalEl.focus({ preventScroll: true });
+                }
+            });
+        },
+        deactivate(modalEl, { restoreFocus = true } = {}) {
+            if (!modalEl) return;
+            const idx = stack.indexOf(modalEl);
+            if (idx !== -1) stack.splice(idx, 1);
+            const meta = metaMap.get(modalEl);
+            metaMap.delete(modalEl);
+            if (restoreFocus && meta?.opener) {
+                requestAnimationFrame(() => restoreOpener(meta.opener));
+            }
+        },
+        trackNativeDialog(dialogEl, openerEl = document.activeElement) {
+            if (!dialogEl) return;
+            nativeOpeners.set(dialogEl, openerEl);
+            if (!dialogEl.dataset.focusTracked) {
+                dialogEl.dataset.focusTracked = '1';
+                dialogEl.addEventListener('close', () => {
+                    const op = nativeOpeners.get(dialogEl);
+                    nativeOpeners.delete(dialogEl);
+                    if (op) requestAnimationFrame(() => restoreOpener(op));
+                });
+            }
+        }
+    };
+})();

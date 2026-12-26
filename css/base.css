@@ -39,15 +39,15 @@ html[data-theme="pastel"] dialog h2,
 html[data-theme="forest"] #tutorial-modal h2,
 html[data-theme="space"] #tutorial-modal h2,
 html[data-theme="pastel"] #tutorial-modal h2,
-html[data-theme="forest"] #export-modal h2,
-html[data-theme="space"] #export-modal h2,
-html[data-theme="pastel"] #export-modal h2,
+html[data-theme="forest"] #export-apkg-modal h2,
+html[data-theme="space"] #export-apkg-modal h2,
+html[data-theme="pastel"] #export-apkg-modal h2,
 html[data-theme="forest"] #apkg-paths-modal h2,
 html[data-theme="space"] #apkg-paths-modal h2,
 html[data-theme="pastel"] #apkg-paths-modal h2,
-html[data-theme="forest"] #annotate-modal h3,
-html[data-theme="space"] #annotate-modal h3,
-html[data-theme="pastel"] #annotate-modal h3 {
+html[data-theme="forest"] #annotate-modal h2,
+html[data-theme="space"] #annotate-modal h2,
+html[data-theme="pastel"] #annotate-modal h2 {
     font-family: 'Silkscreen', 'Pixelify Sans', monospace;
     letter-spacing: 0.02em;
 }
@@ -113,11 +113,29 @@ label,
     font-size: 0.75rem;
     cursor: pointer;
     transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.math-btn:not(.hidden):not([hidden]),
+.toggle-btn:not(.hidden):not([hidden]),
+.prefix-btn:not(.hidden):not([hidden]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    position: relative;
-    overflow: hidden;
+}
+
+/* Anneau de focus clavier visible sur les 6 thèmes */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--c-secondary, var(--c-primary));
+    outline-offset: 2px;
+}
+
+.modal-scroll-body {
+    overscroll-behavior: contain;
 }
 
 .field-kbd-btn {
@@ -142,12 +160,15 @@ label,
     flex-shrink: 0;
 }
 
+#pdf-zoom-layer:not(.hidden):not([hidden]) {
+    display: flex;
+}
+
 #pdf-zoom-layer {
     position: absolute;
     top: 0;
     left: 0;
     transform-origin: top left;
-    display: flex;
     flex-direction: column;
     align-items: center;
     z-index: 2;
@@ -260,8 +281,11 @@ html[lang="en"] #recto-container:empty::before {
 }
 
 /* Guidage visuel de l'environnement LaTeX dans le Clavier Math */
-#math-env-bar {
+#math-env-bar:not(.hidden):not([hidden]) {
     display: flex;
+}
+
+#math-env-bar {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -360,20 +384,18 @@ html[lang="en"] #recto-container:empty::before {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-secondary) 45%, transparent), 0 0 8px var(--c-glow);
 }
 
-#math-symbols-section {
+#math-symbols-section:not(.hidden):not([hidden]) {
     display: flex;
+}
+
+#math-symbols-section {
     flex-direction: column;
     gap: 6px;
-    transition: opacity 0.18s ease;
+    position: relative;
 }
 
-#math-symbols-section.is-outside-math {
-    opacity: 0.58;
-}
-
-#math-symbols-section.is-outside-math:hover,
-#math-symbols-section.is-outside-math:focus-within {
-    opacity: 0.92;
+#math-symbols-section.is-outside-math .math-btn {
+    border-style: dashed;
 }
 
 /* Bouton de suppression toujours accessible sur écran tactile */
@@ -393,6 +415,28 @@ html[lang="en"] #recto-container:empty::before {
 
 #tutorial-modal {
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+#export-apkg-modal {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+#tutorial-modal > div,
+#export-apkg-modal > div {
+    max-height: 86vh;
+    max-height: 86dvh;
+}
+
+#apkg-paths-modal > div {
+    max-height: 88vh;
+    max-height: 88dvh;
+}
+
+#pdf-tabs-popover-list {
+    max-height: 48vh;
+    max-height: 48dvh;
 }
 
 /* Barre d'onglets PDF façon navigateur */
@@ -508,6 +552,7 @@ body.app-shell {
     transform: translateZ(0);
     flex-wrap: nowrap;
     min-height: 40px;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
 /* Point de connexion compact (texte masqué visuellement mais conservé pour anki.js) */
@@ -561,7 +606,13 @@ html.is-apkg-mode #btn-sync-decks,
 
 /* En mode .apkg (sans pastille ni synchro), le titre peut rester visible plus longtemps */
 @container leftpanel (min-width: 315px) and (max-width: 375px) {
-    html.is-apkg-mode #app-title {
+    html.is-apkg-mode:not([data-theme="minimal"]) #app-title {
+        display: block !important;
+    }
+}
+
+@container leftpanel (min-width: 335px) and (max-width: 375px) {
+    html.is-apkg-mode[data-theme="minimal"] #app-title {
         display: block !important;
     }
 }
@@ -572,7 +623,7 @@ html.is-apkg-mode #btn-sync-decks,
     }
 }
 
-@container leftpanel (max-width: 295px) {
+@container leftpanel (max-width: 400px) {
     #btn-open-apkg-paths {
         width: 1.5rem;
         padding-left: 0;
@@ -582,7 +633,21 @@ html.is-apkg-mode #btn-sync-decks,
     #btn-open-apkg-paths .chemins-label {
         display: none !important;
     }
+}
 
+@container leftpanel (max-width: 445px) {
+    html[data-theme="minimal"] #btn-open-apkg-paths {
+        width: 1.5rem;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    html[data-theme="minimal"] #btn-open-apkg-paths .chemins-label {
+        display: none !important;
+    }
+}
+
+@container leftpanel (max-width: 295px) {
     #btn-undo > span {
         display: none !important;
     }
@@ -602,21 +667,10 @@ html.is-apkg-mode #btn-sync-decks,
     }
 }
 
-@container leftpanel (min-width: 240px) and (max-width: 295px) {
-    html.is-apkg-mode #btn-open-apkg-paths {
-        width: auto;
-        padding-left: 0.45rem;
-        padding-right: 0.45rem;
-    }
-
-    html.is-apkg-mode #btn-open-apkg-paths .chemins-label {
-        display: inline !important;
-    }
-}
-
 /* Menu déroulant des paquets Anki : plus grand verticalement + arborescence repliable */
 #deck-dropdown {
     max-height: min(68vh, max(220px, calc(var(--app-height, 100dvh) - 210px)));
+    max-height: min(68dvh, max(220px, calc(var(--app-height, 100dvh) - 210px)));
 }
 
 #deck-list .deck-tree-row {
@@ -714,6 +768,7 @@ html.is-apkg-mode #btn-sync-decks,
     transform: translateZ(0);
     container-type: inline-size;
     container-name: pdftoolbar;
+    padding-top: max(0.375rem, env(safe-area-inset-top));
 }
 
 /* Barre PDF adaptative : en largeur réduite, les onglets se replient dans l'icône sélecteur PDF */
@@ -847,6 +902,11 @@ html.is-apkg-mode #btn-sync-decks,
 
 #annotate-modal {
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.ann-width-btn {
+    padding: 0 !important;
 }
 
 #ann-viewport {
@@ -929,9 +989,116 @@ html.pdf-open .space-planet-float {
     .forest-firefly,
     .forest-sparkle,
     .forest-sunbeam,
+    .forest-mist-layer,
+    .forest-sprout-sway,
+    .forest-empty-float,
     .space-star,
-    .space-shooting-star {
+    .space-shooting-star,
+    .space-planet-float,
+    .space-planet-spin-surface,
+    .pastel-particle,
+    .pastel-twinkle,
+    .pastel-bunny-float,
+    .theme-logo-btn.is-switching {
         animation: none !important;
+    }
+
+    html.minimal-mode-switching,
+    html.minimal-mode-switching body,
+    html.minimal-mode-switching #left-panel,
+    html.minimal-mode-switching #right-panel,
+    html.minimal-mode-switching #app-header,
+    html.minimal-mode-switching #left-panel-footer,
+    html.minimal-mode-switching #pdf-toolbar,
+    html.minimal-mode-switching input,
+    html.minimal-mode-switching textarea,
+    html.minimal-mode-switching button {
+        transition: none !important;
+    }
+}
+
+/* Ergonomie iOS / iPadOS : empêche le zoom auto Safari (< 16px) et agrandit les cibles tactiles critiques */
+@media (hover: none), (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+
+    #pdf-page-input {
+        width: 2.3rem !important;
+        min-height: 28px;
+        padding: 2px 2px !important;
+        font-size: 16px !important;
+    }
+
+    #apkg-path-builder-config input.inline-clean-input,
+    #apkg-path-builder-modal input.inline-clean-input {
+        min-width: 3.5rem;
+        line-height: 1.25;
+    }
+
+    #card-tags-input {
+        min-width: 110px;
+    }
+
+    #pdf-toolbar button,
+    #pdf-toolbar #btn-open-pdf {
+        min-height: 32px;
+        min-width: 30px;
+    }
+
+    #pdf-zoom-controls {
+        gap: 4px;
+    }
+
+    #btn-prev-page,
+    #btn-next-page,
+    #btn-zoom-out,
+    #btn-zoom-in {
+        width: 28px;
+        height: 28px;
+    }
+
+    .saved-tag-pill {
+        gap: 6px;
+    }
+
+    .saved-tag-toggle {
+        padding: 0.3rem 0.45rem 0.3rem 0.6rem;
+    }
+
+    .saved-tag-delete {
+        padding: 0.3rem 0.55rem 0.3rem 0.35rem;
+        min-width: 26px;
+    }
+
+    .fav-path-chip {
+        gap: 6px !important;
+        padding: 0.25rem 0.45rem !important;
+    }
+
+    .fav-path-chip > button:last-child {
+        min-width: 24px;
+        min-height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .tag-chip-remove {
+        min-width: 22px;
+        min-height: 22px;
+        padding: 0 0.25rem;
+        margin-left: 2px;
+    }
+
+    .quality-seg-btn {
+        padding: 0.4rem 0.55rem;
+    }
+
+    #capture-quality-row [role="group"] {
+        gap: 4px;
     }
 }
 
@@ -966,6 +1133,7 @@ html.pdf-open .space-planet-float {
 
     #app-header {
         padding: 0.45rem 0.65rem !important;
+        padding-top: max(0.45rem, env(safe-area-inset-top)) !important;
     }
 
     #left-panel-scroll {
@@ -1004,6 +1172,7 @@ html.pdf-open .space-planet-float {
         flex-wrap: wrap;
         gap: 0.3rem 0.4rem;
         padding: 0.35rem 0.5rem !important;
+        padding-top: max(0.35rem, env(safe-area-inset-top)) !important;
     }
 
     #pdf-toolbar > div:first-child {
@@ -1030,6 +1199,7 @@ html.pdf-open .space-planet-float {
 /* Modale éditeur de chemins .apkg */
 #apkg-paths-modal {
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
 }
 
 .apkg-dropzone.drag-over {
@@ -1077,6 +1247,7 @@ dialog#pdf-password-dialog {
     width: min(92vw, 38rem);
     max-width: 38rem;
     max-height: 86vh;
+    max-height: 86dvh;
     overflow: visible;
     margin: auto;
 }
@@ -1122,8 +1293,11 @@ dialog#pdf-password-dialog::backdrop {
     border-style: dashed !important;
 }
 
-#math-kb-header {
+#math-kb-header:not(.hidden):not([hidden]) {
     display: flex;
+}
+
+#math-kb-header {
     align-items: center;
     gap: 0.25rem;
 }
@@ -1133,9 +1307,12 @@ dialog#pdf-password-dialog::backdrop {
     transition: color 0.15s ease;
 }
 
+#math-kb-header-right:not(.hidden):not([hidden]) {
+    display: flex;
+}
+
 #math-kb-header-right {
     flex: 1 0 auto;
-    display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 0.375rem;
@@ -1460,6 +1637,7 @@ html[data-theme="pastel"] {
     width: min(94vw, 35rem);
     max-width: 35rem;
     max-height: 88vh;
+    max-height: 88dvh;
     pointer-events: auto;
     z-index: 76;
     box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--c-primary);
@@ -1530,6 +1708,7 @@ html[data-theme="pastel"] {
 .shortcut-editor-card {
     width: 100%;
     max-height: 86vh;
+    max-height: 86dvh;
 }
 
 .shortcut-editor-row {

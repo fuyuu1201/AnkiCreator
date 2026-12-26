@@ -1876,14 +1876,19 @@
     };
 
     const openModal = () => {
+        const modal = document.getElementById('apkg-paths-modal');
         const box = document.getElementById('apkg-paths-feedback');
         if (box) box.classList.add('hidden');
-        document.getElementById('apkg-paths-modal')?.classList.remove('hidden');
+        modal?.classList.remove('hidden');
         renderFileList();
+        AnkiApp.modalFocus?.activate(modal);
     };
 
     const closeModal = () => {
-        document.getElementById('apkg-paths-modal')?.classList.add('hidden');
+        const modal = document.getElementById('apkg-paths-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        AnkiApp.modalFocus?.deactivate(modal);
     };
 
     const init = () => {

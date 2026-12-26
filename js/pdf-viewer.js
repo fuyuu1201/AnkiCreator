@@ -1830,6 +1830,7 @@
         dialog.addEventListener('click', onBackdropClick);
 
         if (typeof dialog.showModal === 'function') {
+            AnkiApp.modalFocus?.trackNativeDialog(dialog);
             if (!dialog.open) dialog.showModal();
         } else {
             dialog.setAttribute('open', '');

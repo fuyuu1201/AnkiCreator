@@ -1187,6 +1187,7 @@
         resetMaskDragState(false);
         hideTextPopover();
         modal.classList.add('hidden');
+        AnkiApp.modalFocus?.deactivate(modal);
         canvas.width = 0;
         canvas.height = 0;
         baseImg = null;
@@ -1425,6 +1426,7 @@
         img.onload = () => {
             baseImg = img;
             modal.classList.remove('hidden');
+            AnkiApp.modalFocus?.activate(modal);
             requestAnimationFrame(() => {
                 resetZoomToFit();
             });

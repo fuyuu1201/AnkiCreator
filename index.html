@@ -287,7 +287,7 @@
                 <button type="button" id="btn-sync-decks" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-xs text-gray-400 hover:text-theme-accent transition-colors shrink-0" title="Rafraîchir les paquets" data-i18n-title="syncDecksTitle">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                 </button>
-                <button type="button" id="btn-open-apkg-paths" class="h-6 px-1.5 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center gap-1 text-[10px] font-semibold text-gray-300 hover:text-theme-accent transition-colors shrink-0" title="Importer des fichiers .apkg pour modifier leurs chemins ou les fusionner" data-i18n-title="pathsBtnTitle">
+                <button type="button" id="btn-open-apkg-paths" class="h-6 px-1.5 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center gap-1 text-[10px] font-semibold text-gray-300 hover:text-theme-accent transition-colors shrink-0" title="Importer des fichiers .apkg pour modifier leurs chemins ou les fusionner" data-i18n-title="pathsBtnTitle" aria-label="Chemins" data-i18n-aria="pathsBtnLabel">
                     <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
                     <span class="chemins-label" data-i18n="pathsBtnLabel">Chemins</span>
                 </button>
@@ -300,7 +300,7 @@
             
             <!-- Configuration Anki -->
             <div class="bg-theme-dark rounded-lg border border-theme-border">
-                <button type="button" id="btn-toggle-config" class="w-full flex items-center justify-between gap-2 p-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white">
+                <button type="button" id="btn-toggle-config" aria-expanded="true" aria-controls="config-content" class="w-full flex items-center justify-between gap-2 p-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white">
                     <span class="shrink-0" data-i18n="configHeading">Configuration</span>
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span id="config-active-deck-badge" class="text-[10px] font-mono font-semibold text-theme-accent truncate max-w-[165px]">Maths</span>
@@ -516,7 +516,7 @@
 
         <!-- Submit & Undo (épinglé en bas, jamais masqué) -->
         <div id="left-panel-footer" class="shrink-0 px-4 py-3 border-t border-theme-border bg-theme-panel z-10">
-            <div id="msg-box" class="hidden text-xs text-center p-2 mb-2 rounded font-bold transition-all"></div>
+            <div id="msg-box" role="status" aria-live="polite" aria-atomic="true" class="hidden text-xs text-center p-2 mb-2 rounded font-bold transition-all"></div>
             <div id="editing-card-banner" class="hidden items-center justify-between gap-2 bg-theme-accent/20 border border-theme-accent rounded-lg px-2.5 py-1.5 mb-2 text-[11px]">
                 <span id="editing-card-label" class="font-bold text-theme-accent truncate" data-i18n="editingCardBanner">Modification d'une carte du lot</span>
                 <button type="button" id="btn-cancel-edit-card" class="prefix-btn text-[10px] px-2 py-0.5 shrink-0" title="Quitter la modification sans enregistrer" data-i18n-title="quitEditTitle" data-i18n="quitBtn">Quitter</button>
@@ -546,7 +546,7 @@
                     <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd> Valider ·
                     <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd> Annuler
                 </div>
-                <button type="button" id="daily-card-counter" class="ml-auto inline-flex items-center gap-1 text-[10px] font-mono text-gray-400 hover:text-theme-accent px-1.5 py-0.5 rounded bg-theme-dark border border-theme-border shrink-0 transition-colors" title="Cartes créées aujourd'hui">
+                <button type="button" id="daily-card-counter" class="ml-auto inline-flex items-center gap-1 text-[10px] font-mono text-gray-400 hover:text-theme-accent px-1.5 py-0.5 rounded bg-theme-dark border border-theme-border shrink-0 transition-colors" title="0 cards created today">
                     <span>0 ajd</span>
                 </button>
             </div>
@@ -884,7 +884,7 @@
     </div>
 
     <!-- NOTIFICATION FLOTTANTE MOBILE -->
-    <div id="mobile-toast" class="hidden md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-lg border border-theme-border bg-theme-panel/95 backdrop-blur shadow-xl text-xs font-bold pointer-events-none whitespace-normal break-words text-center leading-snug"></div>
+    <div id="mobile-toast" role="status" aria-live="polite" aria-atomic="true" class="hidden md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-lg border border-theme-border bg-theme-panel/95 backdrop-blur shadow-xl text-xs font-bold pointer-events-none whitespace-normal break-words text-center leading-snug"></div>
 
     <!-- BARRE DE NAVIGATION MOBILE (< 768px) -->
     <nav id="mobile-nav-bar" class="md:hidden shrink-0 flex items-stretch border-t border-theme-border bg-theme-panel z-30" aria-label="Navigation mobile" data-i18n-aria="mobileNavAria">
@@ -902,7 +902,7 @@
     </nav>
 
     <!-- MODALE D'AIDE DÉTAILLÉE -->
-    <div id="tutorial-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div id="tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tutorial-modal-title" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
         <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-2xl max-h-[86vh] shadow-2xl relative flex flex-col gap-3.5 overflow-hidden">
             <button type="button" id="btn-close-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -910,10 +910,10 @@
 
             <div class="shrink-0 pr-6 flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0">
-                    <h2 class="text-lg font-bold text-theme-accent" data-i18n="helpTitle">Guide complet — AnkiCreator</h2>
+                    <h2 id="tutorial-modal-title" class="text-lg font-bold text-theme-accent" data-i18n="helpTitle">Guide complet — AnkiCreator</h2>
                     <p class="text-xs text-gray-400 mt-0.5" data-i18n="helpSubtitle">Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad</p>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
                     <button type="button" id="btn-replay-tour" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpReplayTourBtn">Tutoriel interactif</button>
                     <button type="button" id="btn-replay-topics" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpTopicsBtn">En savoir plus</button>
                     <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold" data-i18n="helpLangLabel">Langue</span>
@@ -951,7 +951,7 @@
                 </button>
             </div>
 
-            <div class="overflow-y-auto flex-1 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-300">
+            <div class="modal-scroll-body overflow-y-auto flex-1 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-300">
                 <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec1Title">1. PDF, Captures & Annotations</h3>
                     <ul id="help-sec1-list" class="space-y-1.5 leading-snug"></ul>
@@ -984,14 +984,14 @@
     </div>
 
     <!-- MODALE EXPORT .APKG / SUPER .APKG (GRANDE FENÊTRE 2 COLONNES) -->
-    <div id="export-apkg-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div id="export-apkg-modal" role="dialog" aria-modal="true" aria-labelledby="export-apkg-modal-title" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
         <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-4xl max-h-[86vh] shadow-2xl relative flex flex-col gap-4 overflow-hidden">
             <button type="button" id="btn-close-export-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
 
             <div class="shrink-0">
-                <h2 class="text-lg font-bold text-theme-accent" data-i18n="exportTitle">Exporter les paquets Anki (.apkg)</h2>
+                <h2 id="export-apkg-modal-title" class="text-lg font-bold text-theme-accent" data-i18n="exportTitle">Exporter les paquets Anki (.apkg)</h2>
                 <p id="apkg-modal-summary" class="text-xs text-gray-400 mt-0.5">0 carte · 0 paquet · 0 image</p>
             </div>
 
@@ -1006,22 +1006,22 @@
                     <div id="apkg-modal-search-wrap" class="hidden shrink-0">
                         <input type="text" id="apkg-modal-search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher une carte ou un paquet..." data-i18n-placeholder="exportSearchPlaceholder" class="w-full rounded px-2.5 py-1.5 text-xs">
                     </div>
-                    <div id="apkg-modal-card-list" class="overflow-y-auto flex-1 min-h-[160px] flex flex-col gap-2 pr-1"></div>
+                    <div id="apkg-modal-card-list" class="modal-scroll-body overflow-y-auto flex-1 min-h-[160px] flex flex-col gap-2 pr-1"></div>
                 </div>
 
                 <!-- Colonne droite (5/12) : Options d'export claires -->
-                <div class="md:col-span-5 flex flex-col gap-3 bg-theme-dark border border-theme-border rounded-lg p-4 overflow-y-auto">
+                <div class="modal-scroll-body md:col-span-5 flex flex-col gap-3 bg-theme-dark border border-theme-border rounded-lg p-4 overflow-y-auto">
                     <!-- Choix du format (visible uniquement s'il y a ≥ 2 paquets) -->
                     <div id="apkg-export-style-block" class="hidden flex-col gap-1.5">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="exportFormatHeading">Format d'export</span>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button type="button" id="btn-export-style-super" class="toggle-btn active py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
                                 <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 8.5 12 14l10-5.5L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 13.5L12 19l10-5.5"/></svg><span data-i18n="exportSuperTitle">1 Super .apkg</span></span>
-                                <span class="text-[10px] opacity-75 font-normal" data-i18n="exportSuperSub">Recommandé (1 import)</span>
+                                <span class="text-[10px] font-normal" data-i18n="exportSuperSub">Recommandé (1 import)</span>
                             </button>
                             <button type="button" id="btn-export-style-zip" class="toggle-btn py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
                                 <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM9 6V4h6v2"/></svg><span data-i18n="exportZipTitle">Séparés (.zip)</span></span>
-                                <span class="text-[10px] opacity-75 font-normal" data-i18n="exportZipSub">1 fichier par paquet</span>
+                                <span class="text-[10px] font-normal" data-i18n="exportZipSub">1 fichier par paquet</span>
                             </button>
                         </div>
                     </div>
@@ -1064,14 +1064,14 @@
     </div>
 
     <!-- MODALE ÉDITEUR / FUSIONNEUR DE CHEMINS .APKG (GRANDE FENÊTRE 2 COLONNES) -->
-    <div id="apkg-paths-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div id="apkg-paths-modal" role="dialog" aria-modal="true" aria-labelledby="apkg-paths-modal-title" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
         <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-5xl max-h-[88vh] shadow-2xl relative flex flex-col gap-3.5 overflow-hidden">
             <button type="button" id="btn-close-apkg-paths" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
 
             <div class="shrink-0">
-                <h2 class="text-lg font-bold text-theme-accent" data-i18n="pathsTitle">Éditer & fusionner des paquets (.apkg)</h2>
+                <h2 id="apkg-paths-modal-title" class="text-lg font-bold text-theme-accent" data-i18n="pathsTitle">Éditer & fusionner des paquets (.apkg)</h2>
                 <p id="apkg-paths-summary" class="text-xs text-gray-400 mt-0.5" data-i18n="pathsSubtitleEmpty">Importe un ou plusieurs fichiers .apkg (simples ou Super .apkg) pour corriger leurs chemins</p>
                 <p class="text-[11px] text-gray-500 mt-0.5" data-i18n="pathsExistingCardsNote">Note : l'importateur d'Anki ne déplace pas les cartes qui existent déjà dans ta collection.</p>
             </div>
@@ -1088,10 +1088,10 @@
             <!-- Espace de travail 2 colonnes (visible dès qu'au moins 1 fichier est chargé) -->
             <div id="apkg-paths-workspace" class="hidden grid-cols-1 md:grid-cols-12 gap-4 flex-1 min-h-0 overflow-hidden">
                 <!-- Colonne gauche (8/12) : Liste large des fichiers et chemins -->
-                <div id="apkg-paths-list" class="md:col-span-8 overflow-y-auto min-h-[160px] flex flex-col gap-2.5 pr-1"></div>
+                <div id="apkg-paths-list" class="modal-scroll-body md:col-span-8 overflow-y-auto min-h-[160px] flex flex-col gap-2.5 pr-1"></div>
 
                 <!-- Colonne droite (4/12) : Actions en lot + Export -->
-                <div id="apkg-paths-batch-bar" class="hidden md:col-span-4 flex-col gap-3 bg-theme-dark border border-theme-border rounded-lg p-3.5 overflow-y-auto">
+                <div id="apkg-paths-batch-bar" class="modal-scroll-body hidden md:col-span-4 flex-col gap-3 bg-theme-dark border border-theme-border rounded-lg p-3.5 overflow-y-auto">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="pathsBatchHeading">Actions en lot</span>
                         <button type="button" id="btn-apkg-paths-clear" class="hidden text-[11px] text-red-400 hover:underline" data-i18n="clearAllBtn">Tout vider</button>
@@ -1151,12 +1151,12 @@
     </div>
 
     <!-- MODALE ANNOTATION DE CAPTURE -->
-    <div id="annotate-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2 sm:p-3">
+    <div id="annotate-modal" role="dialog" aria-modal="true" aria-labelledby="annotate-modal-title" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2 sm:p-3">
         <div class="bg-theme-panel border border-theme-border rounded-xl p-3 sm:p-4 w-[96vw] h-[94dvh] max-w-6xl shadow-2xl relative flex flex-col gap-2.5 overflow-hidden">
             <!-- En-tête -->
             <div class="flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
-                    <h2 class="text-sm sm:text-base font-bold text-theme-accent truncate" data-i18n="annTitle">Annoter la capture</h2>
+                    <h2 id="annotate-modal-title" class="text-sm sm:text-base font-bold text-theme-accent truncate" data-i18n="annTitle">Annoter la capture</h2>
                     <span id="ann-target-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-theme-dark border border-theme-border text-gray-300 shrink-0">Verso</span>
                     <span class="desktop-kbd-only hidden md:inline text-[11px] text-gray-400 truncate" data-i18n="annDesktopHint">Ctrl/Cmd + molette pour zoomer · Espace + glisser pour déplacer</span>
                     <span class="touch-only-hint hidden text-[11px] text-gray-400 truncate" data-i18n="annTouchHint">Pincer à 2 doigts pour zoomer et déplacer</span>
@@ -1441,7 +1441,7 @@
                 <p id="tour-hub-subtitle" class="text-xs text-gray-400 mt-1 leading-snug" data-i18n="tourPart2Subtitle">Choisis une fonction ci-dessous pour une démo guidée en direct, ou commence tout de suite à créer tes cartes.</p>
             </div>
 
-            <div id="tour-hub-list" class="overflow-y-auto flex-1 min-h-0 flex flex-col gap-2 pr-0.5"></div>
+            <div id="tour-hub-list" class="modal-scroll-body overflow-y-auto flex-1 min-h-0 flex flex-col gap-2 pr-0.5"></div>
 
             <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-theme-border/50 shrink-0">
                 <button type="button" id="btn-tour-hub-back" class="prefix-btn px-3 py-1.5 rounded-lg text-xs font-bold" data-i18n="tourHubBackBtn">← Revoir Partie 1</button>
@@ -1451,16 +1451,16 @@
     </div>
 
     <!-- MENU CONTEXTUEL DES PDF CHARGÉS (mode compact ou multi-PDF) -->
-    <div id="pdf-tabs-popover" class="hidden fixed z-50 w-72 max-w-[calc(100vw-16px)] rounded-lg border border-theme-border bg-theme-panel shadow-2xl overflow-hidden flex-col" role="dialog" aria-label="PDF ouverts" data-i18n-aria="openPdfsAria">
+    <div id="pdf-tabs-popover" class="hidden fixed z-40 w-72 max-w-[calc(100vw-16px)] rounded-lg border border-theme-border bg-theme-panel shadow-2xl overflow-hidden flex-col" role="dialog" aria-label="PDF ouverts" data-i18n-aria="openPdfsAria">
         <div class="flex items-center justify-between gap-2 px-2.5 py-2 border-b border-theme-border bg-theme-dark/70">
             <span id="pdf-tabs-popover-title" class="text-[11px] font-bold uppercase tracking-wider text-gray-300" data-i18n="loadedPdfsHeading">PDF chargés</span>
             <button type="button" id="btn-pdf-popover-add" class="prefix-btn text-[10px] font-bold px-2 py-0.5 shrink-0" data-i18n="addPdfShortBtn">+ Ajouter</button>
         </div>
-        <div id="pdf-tabs-popover-list" class="max-h-[48vh] overflow-y-auto divide-y divide-theme-border/40"></div>
+        <div id="pdf-tabs-popover-list" class="modal-scroll-body max-h-[48vh] overflow-y-auto divide-y divide-theme-border/40"></div>
     </div>
 
     <!-- BULLE FLOTTANTE TEXTE PDF SÉLECTIONNÉ (au niveau body pour éviter contain: layout de #right-panel) -->
-    <div id="pdf-text-popover" class="hidden fixed z-50 items-center gap-1 bg-theme-panel/95 backdrop-blur border border-theme-accent rounded-lg p-1 shadow-2xl" role="toolbar" aria-label="Actions sur le texte sélectionné" data-i18n-aria="textPopoverAria">
+    <div id="pdf-text-popover" class="hidden fixed z-40 items-center gap-1 bg-theme-panel/95 backdrop-blur border border-theme-accent rounded-lg p-1 shadow-2xl" role="toolbar" aria-label="Actions sur le texte sélectionné" data-i18n-aria="textPopoverAria">
         <button type="button" id="btn-pdf-text-front" class="prefix-btn text-[11px] font-bold px-2 py-1" data-i18n="sendToFrontBtn">→ Recto</button>
         <button type="button" id="btn-pdf-text-back" class="prefix-btn text-[11px] font-bold px-2 py-1" data-i18n="sendToBackBtn">→ Verso</button>
         <button type="button" id="btn-pdf-text-copy" class="prefix-btn text-[11px] px-1.5 py-1" title="Copier le texte sélectionné" data-i18n-title="copyTextTitle" aria-label="Copier le texte sélectionné" data-i18n-aria="copyTextTitle">
@@ -1469,7 +1469,7 @@
     </div>
 
     <!-- BULLE D'INFO STATUT ANKICONNECT -->
-    <div id="status-popover" class="hidden fixed z-50 rounded-lg border border-theme-border bg-theme-panel p-3 shadow-2xl text-xs" role="dialog" aria-label="Statut AnkiConnect" data-i18n-aria="ankiPopoverAria">
+    <div id="status-popover" class="hidden fixed z-40 rounded-lg border border-theme-border bg-theme-panel p-3 shadow-2xl text-xs" role="dialog" aria-label="Statut AnkiConnect" data-i18n-aria="ankiPopoverAria">
         <div class="status-popover-head flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <span id="status-popover-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span>

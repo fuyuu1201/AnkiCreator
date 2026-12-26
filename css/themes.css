@@ -5,6 +5,7 @@
 /* 1. Forêt (Défaut) */
 :root,
 html[data-theme="forest"] {
+    color-scheme: dark;
     --c-bg: #171d18;
     --c-panel: #1f2720;
     --c-well: #131814;
@@ -13,8 +14,8 @@ html[data-theme="forest"] {
     --c-primary: #93be76;
     --c-secondary: #f6d878;
     --c-text: #f3efe4;
-    --c-muted: #9ba897;
-    --c-dim: #738270;
+    --c-muted: #a2b19e;
+    --c-dim: #8a9b86;
     --c-accent-fg: #131814;
     --c-header: #171d18;
     --c-glow: rgba(147, 190, 118, 0.16);
@@ -24,6 +25,7 @@ html[data-theme="forest"] {
 
 /* 2. Espace */
 html[data-theme="space"] {
+    color-scheme: dark;
     --c-bg: #1b1f26;
     --c-panel: #232832;
     --c-well: #171a20;
@@ -32,8 +34,8 @@ html[data-theme="space"] {
     --c-primary: #d4e66c;
     --c-secondary: #7de2e6;
     --c-text: #dce4f0;
-    --c-muted: #929eb3;
-    --c-dim: #6f7b91;
+    --c-muted: #9aa7bd;
+    --c-dim: #8896ae;
     --c-accent-fg: #14171c;
     --c-header: #171a20;
     --c-glow: rgba(125, 226, 230, 0.16);
@@ -44,6 +46,7 @@ html[data-theme="space"] {
 /* 3. Minimal — Studio Sombre (Obsidienne & Platine) */
 html[data-theme="minimal"],
 html[data-theme="minimal"][data-minimal-mode="dark"] {
+    color-scheme: dark;
     --c-bg: #0b0c0e;
     --c-panel: #111216;
     --c-well: #16181d;
@@ -52,8 +55,8 @@ html[data-theme="minimal"][data-minimal-mode="dark"] {
     --c-primary: #f2f3f5;
     --c-secondary: #d4d7df;
     --c-text: #eceef2;
-    --c-muted: #8b909d;
-    --c-dim: #5d626f;
+    --c-muted: #989dab;
+    --c-dim: #828897;
     --c-accent-fg: #0b0c0e;
     --c-header: #111216;
     --c-glow: rgba(242, 243, 245, 0.08);
@@ -86,6 +89,7 @@ html[data-theme="minimal"][data-minimal-mode="dark"] {
 
 /* 3b. Minimal — Studio Clair (Porcelaine & Encre Architecturale) */
 html[data-theme="minimal"][data-minimal-mode="light"] {
+    color-scheme: light;
     --c-bg: #f3f4f6;
     --c-panel: #fbfbfc;
     --c-well: #ffffff;
@@ -94,8 +98,8 @@ html[data-theme="minimal"][data-minimal-mode="light"] {
     --c-primary: #141518;
     --c-secondary: #1e2026;
     --c-text: #16171b;
-    --c-muted: #666b76;
-    --c-dim: #989da8;
+    --c-muted: #525763;
+    --c-dim: #626773;
     --c-accent-fg: #ffffff;
     --c-header: #fbfbfc;
     --c-glow: rgba(20, 21, 24, 0.07);
@@ -128,6 +132,7 @@ html[data-theme="minimal"][data-minimal-mode="light"] {
 
 /* 4. Scrapbook & Planche d'étude (Papier chaud, encre bleue & timbres) */
 html[data-theme="scrapbook"] {
+    color-scheme: light;
     --c-bg: #f4efe4;
     --c-panel: #fbf8f1;
     --c-well: #ffffff;
@@ -136,8 +141,8 @@ html[data-theme="scrapbook"] {
     --c-primary: #28559a;
     --c-secondary: #28559a;
     --c-text: #1e242b;
-    --c-muted: #57606f;
-    --c-dim: #7c8594;
+    --c-muted: #4b5463;
+    --c-dim: #5b6472;
     --c-accent-fg: #ffffff;
     --c-header: #efe9dc;
     --c-glow: rgba(40, 85, 154, 0.14);
@@ -167,13 +172,23 @@ body {
 }
 .bg-theme-dark { background-color: var(--c-well) !important; }
 .bg-theme-dark\/90 { background-color: color-mix(in srgb, var(--c-well) 90%, transparent) !important; }
-.bg-theme-accent { background-color: var(--c-primary) !important; }
+.bg-theme-accent {
+    background-color: var(--c-primary) !important;
+    color: var(--c-accent-fg) !important;
+}
+.bg-theme-accent.text-black,
+.bg-theme-accent.prefix-btn,
+.bg-theme-accent > * {
+    color: var(--c-accent-fg) !important;
+}
 .bg-theme-accent\/20 {
     background-color: color-mix(in srgb, var(--c-primary) 16%, transparent) !important;
 }
 
 .border-theme-border { border-color: var(--c-border) !important; }
+.border-theme-border\/40 { border-color: color-mix(in srgb, var(--c-border) 40%, transparent) !important; }
 .border-theme-border\/50 { border-color: var(--c-border-soft) !important; }
+.border-theme-border\/60 { border-color: color-mix(in srgb, var(--c-border) 60%, transparent) !important; }
 .border-theme-border\/70 { border-color: color-mix(in srgb, var(--c-border) 70%, transparent) !important; }
 .border-theme-accent { border-color: var(--c-primary) !important; }
 .border-theme-accent\/70 { border-color: color-mix(in srgb, var(--c-primary) 70%, transparent) !important; }
@@ -271,6 +286,12 @@ textarea::placeholder {
     background-color: var(--c-well);
     border: 1px solid var(--c-border);
     color: var(--c-muted);
+}
+
+.prefix-btn.bg-theme-accent {
+    background-color: var(--c-primary) !important;
+    border-color: var(--c-primary) !important;
+    color: var(--c-accent-fg) !important;
 }
 
 .math-btn:hover,
@@ -940,8 +961,14 @@ html[data-theme="minimal"] #btn-shortcuts-save:active {
 }
 
 html[data-theme="minimal"] .bg-theme-accent,
-html[data-theme="minimal"] .bg-theme-accent * {
+html[data-theme="minimal"] .bg-theme-accent *,
+html[data-theme="minimal"] .prefix-btn.bg-theme-accent {
     color: var(--c-accent-fg) !important;
+}
+
+html[data-theme="minimal"] .prefix-btn.bg-theme-accent {
+    background-color: var(--c-primary) !important;
+    border-color: var(--c-primary) !important;
 }
 
 /* Clavier Math & petits boutons tactiles */
@@ -1103,17 +1130,26 @@ html[data-theme="minimal"][data-minimal-mode="light"] .hover\:bg-theme-border:ho
     background-color: #eceef2 !important;
 }
 
+html[data-theme="minimal"][data-minimal-mode="light"] .text-gray-200 {
+    color: #343842 !important;
+}
+
 html[data-theme="minimal"][data-minimal-mode="light"] .text-green-400 {
-    color: #15803d !important;
+    color: #166534 !important;
 }
 
 html[data-theme="minimal"][data-minimal-mode="light"] .text-red-400 {
-    color: #dc2626 !important;
+    color: #b91c1c !important;
 }
 
 html[data-theme="minimal"][data-minimal-mode="light"] .bg-green-500\/20 {
     background-color: rgba(22, 163, 74, 0.1) !important;
     border-color: rgba(22, 163, 74, 0.25) !important;
+}
+
+html[data-theme="minimal"][data-minimal-mode="light"] .bg-red-500\/20 {
+    background-color: rgba(220, 38, 38, 0.1) !important;
+    border-color: rgba(220, 38, 38, 0.28) !important;
 }
 
 /* Scrollbar ultra-discrète */
@@ -1188,6 +1224,33 @@ html[data-theme="scrapbook"] .text-white {
     color: #1e242b !important;
 }
 
+html[data-theme="scrapbook"] .text-gray-200 {
+    color: #2d3748 !important;
+}
+
+html[data-theme="scrapbook"] .text-green-400 {
+    color: #166534 !important;
+}
+
+html[data-theme="scrapbook"] .text-red-400 {
+    color: #b91c1c !important;
+}
+
+html[data-theme="scrapbook"] .bg-green-500\/20 {
+    background-color: rgba(22, 163, 74, 0.12) !important;
+    border-color: rgba(22, 163, 74, 0.28) !important;
+}
+
+html[data-theme="scrapbook"] .bg-red-500\/20 {
+    background-color: rgba(220, 38, 38, 0.11) !important;
+    border-color: rgba(220, 38, 38, 0.28) !important;
+}
+
+html[data-theme="scrapbook"] .bg-theme-accent,
+html[data-theme="scrapbook"] .bg-theme-accent * {
+    color: #ffffff !important;
+}
+
 html[data-theme="scrapbook"] .capture-del-btn,
 html[data-theme="scrapbook"] .capture-edit-btn {
     color: #ffffff !important;
@@ -1234,24 +1297,25 @@ html[data-theme="scrapbook"] #scrapbook-backdrop {
    ========================================================================== */
 
 html[data-theme="pastel"] {
+    color-scheme: light;
     --c-bg: #fff6f9;
     --c-panel: #fffdf9;
     --c-well: #fff2f6;
     --c-border: #efc6d7;
     --c-border-soft: #f4d8e4;
     --c-primary: #e56a9d;
-    --c-secondary: #e56a9d;
+    --c-secondary: #a32c60;
     --c-text: #4a2a3a;
-    --c-muted: #8a5e74;
-    --c-dim: #a77d92;
-    --c-accent-fg: #ffffff;
+    --c-muted: #6d4358;
+    --c-dim: #784f64;
+    --c-accent-fg: #2f1120;
     --c-header: #ffeef5;
     --c-glow: rgba(229, 106, 157, 0.22);
     --c-shadow: rgba(186, 114, 146, 0.16);
     --c-focus-bg: #fffdfd;
 
     --pastel-pink: #f48cb5;
-    --pastel-pink-deep: #d95d91;
+    --pastel-pink-deep: #a32c60;
     --pastel-pink-soft: #ffe8f1;
     --pastel-green: #79bf63;
     --pastel-green-soft: #eef8e8;
@@ -1299,11 +1363,11 @@ html[data-theme="pastel"] #app-header::after {
 }
 
 html[data-theme="pastel"] #app-title {
-    color: #d95d91 !important;
+    color: #a32c60 !important;
     text-shadow: 1px 1px 0 #ffffff, 0 0 8px rgba(244, 140, 181, 0.25);
 }
 
-html[data-theme="pastel"] #logo-pastel {
+html[data-theme="pastel"] #logo-pastel:not(.hidden):not([hidden]) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1364,16 +1428,27 @@ html[data-theme="pastel"] .border-theme-border\/50 { border-color: #f4d8e4 !impo
 html[data-theme="pastel"] .border-theme-accent { border-color: #e56a9d !important; }
 
 html[data-theme="pastel"] .text-theme-text { color: #4a2a3a !important; }
-html[data-theme="pastel"] .text-theme-accent { color: #d45288 !important; }
+html[data-theme="pastel"] .text-theme-accent { color: #a32c60 !important; }
 html[data-theme="pastel"] .text-white { color: #4a2a3a !important; }
+html[data-theme="pastel"] .text-gray-200 { color: #4a2a3a !important; }
 html[data-theme="pastel"] .capture-del-btn,
 html[data-theme="pastel"] .capture-edit-btn { color: #ffffff !important; }
 html[data-theme="pastel"] .text-gray-300 { color: #5b3849 !important; }
-html[data-theme="pastel"] .text-gray-400 { color: #8c5f75 !important; }
-html[data-theme="pastel"] .text-gray-500 { color: #a77d92 !important; }
+html[data-theme="pastel"] .text-gray-400 { color: #6d4358 !important; }
+html[data-theme="pastel"] .text-gray-500 { color: #784f64 !important; }
+html[data-theme="pastel"] .text-green-400 { color: #166534 !important; }
+html[data-theme="pastel"] .text-red-400 { color: #b91c1c !important; }
+html[data-theme="pastel"] .bg-green-500\/20 {
+    background-color: rgba(22, 163, 74, 0.12) !important;
+    border-color: rgba(22, 163, 74, 0.28) !important;
+}
+html[data-theme="pastel"] .bg-red-500\/20 {
+    background-color: rgba(220, 38, 38, 0.11) !important;
+    border-color: rgba(220, 38, 38, 0.28) !important;
+}
 
 html[data-theme="pastel"] .hover\:bg-theme-border:hover { background-color: #ffe2ee !important; }
-html[data-theme="pastel"] .hover\:text-theme-accent:hover { color: #d45288 !important; }
+html[data-theme="pastel"] .hover\:text-theme-accent:hover { color: #a32c60 !important; }
 html[data-theme="pastel"] .hover\:text-white:hover { color: #4a2a3a !important; }
 
 /* --- Champs texte, zones d'images & focus --- */
@@ -1424,8 +1499,13 @@ html[data-theme="pastel"] .toggle-btn:hover {
 html[data-theme="pastel"] .toggle-btn.active {
     background: linear-gradient(180deg, #f382b0 0%, #e16296 100%) !important;
     border-color: #c9467c !important;
-    color: #ffffff !important;
+    color: #2f1120 !important;
     box-shadow: 0 2px 0 #c9467c !important;
+}
+
+html[data-theme="pastel"] .quality-seg-btn.active {
+    background-color: #e56a9d !important;
+    color: #2f1120 !important;
 }
 
 html[data-theme="pastel"] #btn-quick-edit.active,
@@ -1440,31 +1520,31 @@ html[data-theme="pastel"] #btn-text-auto-exit.active {
 html[data-theme="pastel"] .math-delim-btn {
     background-color: #eef7e9 !important;
     border-color: #b7dea8 !important;
-    color: #3d7b31 !important;
+    color: #2b6121 !important;
 }
 
 html[data-theme="pastel"] .math-op-btn {
     background-color: #fff2f7 !important;
     border-color: #f0bdd3 !important;
-    color: #b94476 !important;
+    color: #9e2b5c !important;
 }
 
 html[data-theme="pastel"] .math-greek-btn {
     background-color: #eef6ff !important;
     border-color: #bdd9f5 !important;
-    color: #3a6fa3 !important;
+    color: #295785 !important;
 }
 
 html[data-theme="pastel"] #math-target-badge {
     background-color: #eef8e8 !important;
     border: 1px solid #b5dc9f !important;
-    color: #3d7b31 !important;
+    color: #2b6121 !important;
 }
 
 html[data-theme="pastel"] #math-env-status.is-outside {
     background-color: #fff2f7 !important;
     border-color: #e56a9d !important;
-    color: #c9467c !important;
+    color: #a32c60 !important;
 }
 
 html[data-theme="pastel"] #math-env-status.is-inside {
@@ -1485,6 +1565,9 @@ html[data-theme="pastel"] .math-delim-btn.is-needed {
 }
 
 /* Boutons d'action principaux (Créer la carte / Télécharger / Mode actif) */
+html[data-theme="pastel"] .bg-theme-accent,
+html[data-theme="pastel"] .bg-theme-accent *,
+html[data-theme="pastel"] .prefix-btn.bg-theme-accent,
 html[data-theme="pastel"] #btn-submit,
 html[data-theme="pastel"] #btn-download-apkg,
 html[data-theme="pastel"] #btn-shortcuts-save,
@@ -1497,7 +1580,29 @@ html[data-theme="pastel"] #btn-mode-apkg.bg-theme-accent,
 html[data-theme="pastel"] #btn-lang-fr.bg-theme-accent,
 html[data-theme="pastel"] #btn-lang-en.bg-theme-accent {
     background: linear-gradient(180deg, #f584b2 0%, #e16296 100%) !important;
-    color: #ffffff !important;
+    color: #2f1120 !important;
+    border-color: #c9467c !important;
+}
+
+html[data-theme="pastel"] .bg-theme-accent *,
+html[data-theme="pastel"] #btn-submit *,
+html[data-theme="pastel"] #btn-download-apkg *,
+html[data-theme="pastel"] #btn-shortcuts-save * {
+    background: transparent !important;
+    border-color: transparent !important;
+}
+
+html[data-theme="pastel"] #btn-submit,
+html[data-theme="pastel"] #btn-download-apkg,
+html[data-theme="pastel"] #btn-shortcuts-save,
+html[data-theme="pastel"] #btn-apkg-paths-merge,
+html[data-theme="pastel"] #btn-apkg-paths-download-all,
+html[data-theme="pastel"] #btn-ann-save.bg-theme-accent,
+html[data-theme="pastel"] #btn-ann-save-split.bg-theme-accent,
+html[data-theme="pastel"] #btn-mode-direct.bg-theme-accent,
+html[data-theme="pastel"] #btn-mode-apkg.bg-theme-accent,
+html[data-theme="pastel"] #btn-lang-fr.bg-theme-accent,
+html[data-theme="pastel"] #btn-lang-en.bg-theme-accent {
     border: 1.5px solid #c9467c !important;
     box-shadow: 0 2px 0 #c9467c, 0 4px 12px rgba(229, 106, 157, 0.28) !important;
 }
@@ -1541,7 +1646,7 @@ html[data-theme="pastel"] #pdf-toolbar .pastel-mac-dots {
 html[data-theme="pastel"] #btn-open-pdf {
     background-color: #ffffff !important;
     border: 1.5px solid #e796b8 !important;
-    color: #c9467c !important;
+    color: #a32c60 !important;
     border-radius: 6px !important;
     box-shadow: 0 1px 0 #eab7cd;
 }
@@ -1553,14 +1658,14 @@ html[data-theme="pastel"] #btn-open-pdf:hover {
 html[data-theme="pastel"] .pdf-tab {
     background-color: #fce7f0 !important;
     border: 1.5px solid #eab7cd !important;
-    color: #7c4d63 !important;
+    color: #6d4358 !important;
     border-radius: 7px !important;
 }
 
 html[data-theme="pastel"] .pdf-tab.active {
     background-color: #ffffff !important;
     border-color: #e56a9d !important;
-    color: #c9467c !important;
+    color: #a32c60 !important;
     box-shadow: 0 1px 0 #eab7cd !important;
 }
 
@@ -1675,8 +1780,8 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     justify-content: space-between;
     font-family: 'Silkscreen', monospace;
     font-size: 10px;
-    color: #ffffff;
-    text-shadow: 0 1px 0 rgba(168, 66, 109, 0.55);
+    color: #3b1629;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .pastel-empty-card-dots {
@@ -1724,13 +1829,13 @@ html[data-theme="pastel"] #pastel-room-backdrop {
 .pastel-empty-title {
     font-family: 'Silkscreen', monospace;
     font-size: 12px;
-    color: #d95d91;
+    color: #a32c60;
     margin-bottom: 3px;
 }
 
 .pastel-empty-sub {
     font-size: 12.5px;
-    color: #7d5267;
+    color: #6d4358;
     margin-bottom: 10px;
 }
 
@@ -1752,19 +1857,19 @@ html[data-theme="pastel"] #pastel-room-backdrop {
 .pastel-stamp-pink {
     background-color: #ffe8f1;
     border-color: #e796b8;
-    color: #c9467c;
+    color: #a32c60;
 }
 
 .pastel-stamp-green {
     background-color: #eef8e8;
     border-color: #97cf84;
-    color: #3d7b31;
+    color: #2b6121;
 }
 
 .pastel-stamp-blue {
     background-color: #edf6ff;
     border-color: #96c2eb;
-    color: #376b9e;
+    color: #295785;
 }
 
 /* --- Particules flottantes douces --- */

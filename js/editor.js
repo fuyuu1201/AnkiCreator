@@ -513,6 +513,7 @@
         draftShortcuts = cloneShortcuts(rectoShortcuts);
         setShortcutsFeedback('');
         renderShortcutsEditorRows();
+        AnkiApp.modalFocus?.trackNativeDialog(shortcutsDialog);
         if (typeof shortcutsDialog.showModal === 'function') {
             shortcutsDialog.showModal();
         } else {
@@ -926,6 +927,7 @@
         mathEditorTab = 'main';
         setMathShortcutsFeedback('');
         renderMathShortcutsEditorRows();
+        AnkiApp.modalFocus?.trackNativeDialog(mathShortcutsDialog);
         if (typeof mathShortcutsDialog.showModal === 'function') {
             mathShortcutsDialog.showModal();
         } else {
