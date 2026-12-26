@@ -102,13 +102,16 @@
         const [snap] = state.undoStack.splice(idx, 1);
         updateButton();
 
-        state.isRestoringUndo = true;
         try {
+            const frontBefore = dom.frontInput.value;
+            const backBefore = dom.backInput.value;
+            const draftGenBefore = state.draftGeneration;
+
             if (snap.type === 'submit' && snap.createdNoteId) {
                 try {
                     await AnkiApp.anki.apiCall('deleteNotes', { notes: [snap.createdNoteId] });
                 } catch (err) {
-                    state.undoStack.push(snap);
+                    state.undoStack.splice(Math.min(idx, state.undoStack.length), 0, snap);
                     if (state.undoStack.length > MAX_UNDO_STEPS) state.undoStack.shift();
                     updateButton();
                     if (err?.isAnkiConnectTimeout) {
@@ -120,27 +123,44 @@
                 }
             }
 
-            utils.bumpDraftGeneration?.();
-            dom.frontInput.value = snap.front;
-            dom.backInput.value = snap.back;
-            state.captures = {
-                recto: snap.captures.recto.map(utils.cloneCapture),
-                verso: snap.captures.verso.map(utils.cloneCapture)
-            };
-            if (Array.isArray(snap.tags)) {
-                AnkiApp.editor?.setActiveTags?.(snap.tags, { pushUndo: false });
+            const userEditedDuringAwait = Boolean(
+                snap.type === 'submit' &&
+                snap.createdNoteId &&
+                (
+                    dom.frontInput.value !== frontBefore ||
+                    dom.backInput.value !== backBefore ||
+                    state.draftGeneration !== draftGenBefore
+                )
+            );
+
+            if (!userEditedDuringAwait) {
+                state.isRestoringUndo = true;
+                try {
+                    utils.bumpDraftGeneration?.();
+                    dom.frontInput.value = snap.front;
+                    dom.backInput.value = snap.back;
+                    state.captures = {
+                        recto: snap.captures.recto.map(utils.cloneCapture),
+                        verso: snap.captures.verso.map(utils.cloneCapture)
+                    };
+                    if (Array.isArray(snap.tags)) {
+                        AnkiApp.editor?.setActiveTags?.(snap.tags, { pushUndo: false });
+                    }
+
+                    state.targetCapture = snap.targetCapture || 'verso';
+                    dom.btnTargetRecto.classList.toggle('active', state.targetCapture === 'recto');
+                    dom.btnTargetVerso.classList.toggle('active', state.targetCapture === 'verso');
+
+                    AnkiApp.editor.renderCaptures();
+                    AnkiApp.editor.saveDraft?.();
+                    utils.updateMathPreview('recto');
+                    utils.updateMathPreview('verso');
+                    state.lastTypingPushTime = 0;
+                    state.lastTypingField = null;
+                } finally {
+                    state.isRestoringUndo = false;
+                }
             }
-
-            state.targetCapture = snap.targetCapture || 'verso';
-            dom.btnTargetRecto.classList.toggle('active', state.targetCapture === 'recto');
-            dom.btnTargetVerso.classList.toggle('active', state.targetCapture === 'verso');
-
-            AnkiApp.editor.renderCaptures();
-            AnkiApp.editor.saveDraft?.();
-            utils.updateMathPreview('recto');
-            utils.updateMathPreview('verso');
-            state.lastTypingPushTime = 0;
-            state.lastTypingField = null;
 
             if (snap.type === 'submit' && snap.createdNoteId) {
                 AnkiApp.stats?.decrement(1);

@@ -1002,13 +1002,18 @@
         draftOp = null;
 
         let valid = true;
-        if (opToCommit.type === 'arrow' || opToCommit.type === 'rect' || opToCommit.type === 'mask') {
+        if (opToCommit.type === 'arrow') {
             const { w, h } = getDisplaySize();
             const pxDist = Math.hypot(
                 (opToCommit.x2 - opToCommit.x1) * (w || 1),
                 (opToCommit.y2 - opToCommit.y1) * (h || 1)
             );
             valid = pxDist >= 4;
+        } else if (opToCommit.type === 'rect' || opToCommit.type === 'mask') {
+            const { w, h } = getDisplaySize();
+            const pxW = Math.abs(opToCommit.x2 - opToCommit.x1) * (w || 1);
+            const pxH = Math.abs(opToCommit.y2 - opToCommit.y1) * (h || 1);
+            valid = pxW >= 2 && pxH >= 2 && Math.hypot(pxW, pxH) >= 4;
         }
 
         if (valid) {
@@ -1336,14 +1341,16 @@
         if (!isOpen()) return;
         if (e.target === textInput) return;
 
-        if (e.code === 'Space' && !e.repeat) {
-            if (!isDrawing && !isPanning && e.target?.closest?.('button, a, input, textarea, select, [role="button"]')) {
+        if (e.code === 'Space') {
+            if (!spacePressed && !isDrawing && !isPanning && e.target?.closest?.('button, a, input, textarea, select, [role="button"]')) {
                 return;
             }
             e.preventDefault();
             e.stopPropagation();
-            spacePressed = true;
-            updateCursor();
+            if (!e.repeat) {
+                spacePressed = true;
+                updateCursor();
+            }
             return;
         }
 

@@ -215,12 +215,33 @@ img {
 
     const saveCardWithMediaToDB = async (cardMeta, mediaRecords = [], removedMediaIds = []) => {
         try {
+            const keepIds = new Set(mediaRecords.map((r) => r.id));
+            for (const m of [...(cardMeta?.rectoMedia || []), ...(cardMeta?.versoMedia || [])]) {
+                if (m?.id) keepIds.add(m.id);
+            }
             await withTx([CARDS_STORE, MEDIA_STORE], 'readwrite', (tx) => {
                 const mediaStore = tx.objectStore(MEDIA_STORE);
                 const cardsStore = tx.objectStore(CARDS_STORE);
-                for (const rec of mediaRecords) mediaStore.put(rec);
-                for (const oldId of removedMediaIds) mediaStore.delete(oldId);
-                cardsStore.put(cardMeta);
+                const writeAll = (liveExisting) => {
+                    const toDelete = new Set(removedMediaIds);
+                    if (liveExisting) {
+                        for (const m of [...(liveExisting.rectoMedia || []), ...(liveExisting.versoMedia || [])]) {
+                            if (m?.id && !keepIds.has(m.id)) toDelete.add(m.id);
+                        }
+                    }
+                    for (const oldId of toDelete) {
+                        if (!keepIds.has(oldId)) mediaStore.delete(oldId);
+                    }
+                    for (const rec of mediaRecords) mediaStore.put(rec);
+                    cardsStore.put(cardMeta);
+                };
+                if (cardMeta?.id) {
+                    const existingReq = cardsStore.get(cardMeta.id);
+                    existingReq.onsuccess = () => writeAll(existingReq.result);
+                    existingReq.onerror = () => writeAll(null);
+                } else {
+                    writeAll(null);
+                }
             });
         } catch (e) {
             console.warn('Persistance IndexedDB échouée :', e);
@@ -397,6 +418,7 @@ img {
             cfgContent.classList.remove('hidden');
             cfgContent.classList.add('flex');
             cfgChevron?.classList.add('rotate-180');
+            document.getElementById('btn-toggle-config')?.setAttribute('aria-expanded', 'true');
         }
 
         if (currentClean.length >= 2) {
@@ -1515,8 +1537,13 @@ img {
     };
 
     let activeReadyDownloadKeyHandler = null;
+    let activeReadyDownloadCloseTimer = null;
 
     const showIOSDownloadSheet = (blob, filename) => {
+        if (activeReadyDownloadCloseTimer) {
+            clearTimeout(activeReadyDownloadCloseTimer);
+            activeReadyDownloadCloseTimer = null;
+        }
         const existing = document.getElementById('anki-ios-download-sheet');
         if (existing) {
             AnkiApp.modalFocus?.deactivate(existing, { restoreFocus: false });
@@ -1531,8 +1558,11 @@ img {
             activeReadyDownloadUrl = null;
         }
 
-        const url = URL.createObjectURL(blob);
-        activeReadyDownloadUrl = url;
+        const myUrl = URL.createObjectURL(blob);
+        activeReadyDownloadUrl = myUrl;
+        let myKeyHandler = null;
+        let myCloseTimer = null;
+        let closed = false;
 
         const overlay = document.createElement('div');
         overlay.id = 'anki-ios-download-sheet';
@@ -1546,25 +1576,39 @@ img {
         card.style.maxWidth = '24rem';
 
         const closeSheet = () => {
+            if (closed) return;
+            closed = true;
+            if (myCloseTimer) {
+                clearTimeout(myCloseTimer);
+                if (activeReadyDownloadCloseTimer === myCloseTimer) {
+                    activeReadyDownloadCloseTimer = null;
+                }
+                myCloseTimer = null;
+            }
             overlay.remove();
-            if (activeReadyDownloadKeyHandler) {
-                document.removeEventListener('keydown', activeReadyDownloadKeyHandler, true);
-                activeReadyDownloadKeyHandler = null;
+            if (myKeyHandler) {
+                document.removeEventListener('keydown', myKeyHandler, true);
+                if (activeReadyDownloadKeyHandler === myKeyHandler) {
+                    activeReadyDownloadKeyHandler = null;
+                }
+                myKeyHandler = null;
             }
             AnkiApp.modalFocus?.deactivate(overlay);
-            const toRevoke = activeReadyDownloadUrl;
-            activeReadyDownloadUrl = null;
-            if (toRevoke) setTimeout(() => URL.revokeObjectURL(toRevoke), 60000);
+            if (activeReadyDownloadUrl === myUrl) {
+                activeReadyDownloadUrl = null;
+            }
+            setTimeout(() => URL.revokeObjectURL(myUrl), 60000);
         };
 
-        activeReadyDownloadKeyHandler = (e) => {
+        myKeyHandler = (e) => {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 closeSheet();
             }
         };
-        document.addEventListener('keydown', activeReadyDownloadKeyHandler, true);
+        activeReadyDownloadKeyHandler = myKeyHandler;
+        document.addEventListener('keydown', myKeyHandler, true);
 
         const closeIconBtn = document.createElement('button');
         closeIconBtn.type = 'button';
@@ -1625,7 +1669,7 @@ img {
         }
 
         const dlLink = document.createElement('a');
-        dlLink.href = url;
+        dlLink.href = myUrl;
         dlLink.download = filename;
         dlLink.className = shareFile
             ? 'prefix-btn w-full rounded-lg font-bold text-xs flex items-center justify-center gap-2'
@@ -1637,7 +1681,9 @@ img {
         }
         dlLink.innerHTML = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg><span>${utils.escapeHtml(t('iosDownloadBtn'))}</span>`;
         dlLink.addEventListener('click', () => {
-            setTimeout(closeSheet, 1500);
+            if (myCloseTimer) clearTimeout(myCloseTimer);
+            myCloseTimer = setTimeout(closeSheet, 1500);
+            activeReadyDownloadCloseTimer = myCloseTimer;
         });
         actions.appendChild(dlLink);
 

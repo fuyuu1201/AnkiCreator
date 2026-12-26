@@ -132,13 +132,22 @@
 
     const isZstdBytes = (bytes) => isZstdAt(bytes, 0);
 
+    const MAX_ZSTD_WINDOW_BYTES = 128n * 1024n * 1024n;
+    const MAX_ZSTD_FRAMES = 4096;
+
     // Walks every concatenated Zstd frame (RFC 8878) and skippable frame to block multi-frame window/FCS pre-allocation bombs
     const validateAllZstdFrames = (bytes, maxBytes) => {
         const limit = BigInt(Math.max(0, maxBytes));
+        const maxSingleWin = limit < MAX_ZSTD_WINDOW_BYTES ? limit : MAX_ZSTD_WINDOW_BYTES;
         let offset = 0;
         let cumulativeDeclared = 0n;
+        let cumulativeWindow = 0n;
+        let frameCount = 0;
 
         while (offset < bytes.length) {
+            if (++frameCount > MAX_ZSTD_FRAMES) {
+                throw new Error(t('apkgTooLargeErr'));
+            }
             if (isZstdSkippableAt(bytes, offset)) {
                 const frameSize = (
                     (bytes[offset + 4]) |
@@ -168,7 +177,11 @@
                 const mantissa = wd & 0x07;
                 const windowBase = 1n << BigInt(10 + exponent);
                 const winSize = windowBase + (windowBase >> 3n) * BigInt(mantissa);
-                if (winSize > limit) {
+                if (winSize > maxSingleWin) {
+                    throw new Error(t('apkgTooLargeErr'));
+                }
+                cumulativeWindow += winSize;
+                if (cumulativeWindow > limit) {
                     throw new Error(t('apkgTooLargeErr'));
                 }
             }
@@ -563,7 +576,12 @@
             else if (f.fieldNum === 6 && f.wireType === 0) cfg.plainText = f.val !== 0n;
             else if (f.fieldNum === 7 && f.wireType === 0) cfg.collapsed = f.val !== 0n;
             else if (f.fieldNum === 8 && f.wireType === 0) cfg.excludeFromSearch = f.val !== 0n;
-            else if (f.fieldNum === 9 && f.wireType === 0) cfg.id = Number(f.val);
+            else if (f.fieldNum === 9 && f.wireType === 0) {
+                const signedId = BigInt.asIntN(64, f.val);
+                if (signedId >= BigInt(Number.MIN_SAFE_INTEGER) && signedId <= BigInt(Number.MAX_SAFE_INTEGER)) {
+                    cfg.id = Number(signedId);
+                }
+            }
             else if (f.fieldNum === 10 && f.wireType === 0) cfg.tag = Number(f.val);
             else if (f.fieldNum === 11 && f.wireType === 0) cfg.preventDeletion = f.val !== 0n;
         }
@@ -861,23 +879,28 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
 
-    const MEDIA_REF_RE = /\b(src\s*=\s*")([^"]*)(")|\b(src\s*=\s*')([^']*)(')|(\[sound:)([^\]]+)(\])/gi;
+    const MEDIA_REF_RE = /\b(src\s*=\s*")([^"]*)(")|\b(src\s*=\s*')([^']*)(')|\b(src\s*=\s*)([^\s>"']+)()|(\[sound:)([^\]]+)(\])/gi;
 
     const replaceAllMediaRefs = (text, mediaRenameMap) => {
         if (!text || mediaRenameMap.size === 0) return text;
         const encodedLookup = new Map();
         for (const [oldName, newName] of mediaRenameMap.entries()) {
-            const enc = encodeURI(oldName);
-            if (enc !== oldName && !mediaRenameMap.has(enc)) {
-                encodedLookup.set(enc, encodeURI(newName));
+            const encUri = encodeURI(oldName);
+            if (encUri !== oldName && !mediaRenameMap.has(encUri)) {
+                encodedLookup.set(encUri, encodeURI(newName));
+            }
+            const encComp = encodeURIComponent(oldName);
+            if (encComp !== oldName && !mediaRenameMap.has(encComp) && !encodedLookup.has(encComp)) {
+                encodedLookup.set(encComp, encodeURIComponent(newName));
             }
         }
-        return String(text).replace(MEDIA_REF_RE, (full, p1, v1, s1, p2, v2, s2, p3, v3, s3) => {
+        return String(text).replace(MEDIA_REF_RE, (full, p1, v1, s1, p2, v2, s2, p3, v3, s3, p4, v4, s4) => {
             const isDbl = p1 !== undefined;
             const isSgl = p2 !== undefined;
-            const pre = isDbl ? p1 : (isSgl ? p2 : p3);
-            const rawVal = isDbl ? v1 : (isSgl ? v2 : v3);
-            const post = isDbl ? s1 : (isSgl ? s2 : s3);
+            const isUnq = p3 !== undefined;
+            const pre = isDbl ? p1 : (isSgl ? p2 : (isUnq ? p3 : p4));
+            const rawVal = isDbl ? v1 : (isSgl ? v2 : (isUnq ? v3 : v4));
+            const post = isDbl ? s1 : (isSgl ? s2 : (isUnq ? s3 : s4));
 
             const decoded = decodeHtmlEntities(rawVal);
             let mapped = mediaRenameMap.get(decoded);
@@ -886,7 +909,12 @@
             }
             if (mapped === undefined) return full;
 
-            return `${pre}${isDbl || isSgl ? encodeHtmlAttr(mapped) : mapped}${post}`;
+            if (isDbl || isSgl) return `${pre}${encodeHtmlAttr(mapped)}${post}`;
+            if (isUnq) {
+                const attrVal = encodeHtmlAttr(mapped);
+                return /\s/.test(mapped) ? `${pre}"${attrVal}"` : `${pre}${attrVal}`;
+            }
+            return `${pre}${mapped}${post}`;
         });
     };
 

@@ -1210,7 +1210,12 @@
 
         // Récupère les dimensions de la page 1 (ou depuis le cache de l'onglet)
         if (!tab.pageMetrics) {
-            const firstPage = await pdfDoc.getPage(1);
+            let firstPage;
+            try {
+                firstPage = await pdfDoc.getPage(1);
+            } catch {
+                return;
+            }
             if (sessionId !== activeSessionId) return;
             const vp1 = firstPage.getViewport({ scale: 1 });
             tab.pageMetrics = Array.from({ length: numPages }, () => ({
@@ -1675,6 +1680,12 @@
                                 if (loaded.objectUrl) URL.revokeObjectURL(loaded.objectUrl);
                                 return null;
                             }
+                            if (state.activePdfTabId !== targetTab.id && (IS_IPAD_OR_TOUCH || (targetTab.fileSize || 0) > LARGE_PDF_BYTES)) {
+                                targetTab.numPages = targetTab.numPages || loaded.pdfDoc?.numPages || null;
+                                try { loaded.pdfDoc?.destroy?.(); } catch {}
+                                if (loaded.objectUrl) URL.revokeObjectURL(loaded.objectUrl);
+                                return null;
+                            }
                             if (targetTab.pdfDoc && targetTab.pdfDoc !== loaded.pdfDoc) {
                                 try { targetTab.pdfDoc.destroy?.(); } catch {}
                             }
@@ -1727,7 +1738,9 @@
             top: targetTab.scrollTop || 0
         });
 
-        hibernateInactiveTabs(targetTab.id);
+        if (state.activePdfTabId === targetTab.id && state.pdfTabs.includes(targetTab)) {
+            hibernateInactiveTabs(targetTab.id);
+        }
     };
 
     const closeTab = async (tabId) => {

@@ -94,7 +94,7 @@
             ? [...state.savedDeckPaths]
             : [];
 
-        const lastDeck = (dom.deckInput?.value || readStorage('anki_last_deck', '') || '').trim() || null;
+        const lastDeck = (dom.deckHiddenInput?.value || readStorage('anki_last_deck', '') || '').trim() || null;
         const lastModel = (dom.modelInput?.value || readStorage('anki_last_model', '') || '').trim() || null;
 
         const rectoShortcuts = AnkiApp.editor?.getRectoShortcuts?.() || [];
@@ -229,8 +229,12 @@
         if (typeof decks.lastDeck === 'string' && decks.lastDeck.trim()) {
             const cleanDeck = decks.lastDeck.trim().slice(0, MAX_DECK_PATH_LEN);
             writeStorage('anki_last_deck', cleanDeck);
-            if (dom.deckInput) dom.deckInput.value = cleanDeck;
-            if (dom.deckSearchInput) dom.deckSearchInput.value = cleanDeck;
+            if (dom.deckHiddenInput) dom.deckHiddenInput.value = cleanDeck;
+            if (dom.deckSearchInput) {
+                dom.deckSearchInput.value = cleanDeck.split('::').pop() || cleanDeck;
+                dom.deckSearchInput.title = cleanDeck;
+            }
+            if (state.appMode !== 'apkg') utils?.updateActiveDeckBadge?.(cleanDeck);
         }
 
         // 12. Dernier type de note (modèle)

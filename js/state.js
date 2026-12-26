@@ -325,7 +325,12 @@ AnkiApp.state.activeMathTarget = AnkiApp.dom.frontInput;
 
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif']);
 
-const DANGEROUS_MATHJAX_MACRO_RE = /(\\+)(href|style|class|cssId|data|require)(?![a-zA-Z])/g;
+const TEX_COMMENT_GAP = '(?:%[^\\n]*\\r?\\n[ \\t]*)*';
+const DANGEROUS_MATHJAX_CMDS = ['href', 'style', 'class', 'cssId', 'data', 'require', 'csname'];
+const DANGEROUS_MATHJAX_MACRO_RE = new RegExp(
+    `(\\\\+)(${DANGEROUS_MATHJAX_CMDS.map((cmd) => cmd.split('').join(TEX_COMMENT_GAP)).join('|')})(?!${TEX_COMMENT_GAP}[a-zA-Z])`,
+    'g'
+);
 
 const neutralizeDangerousLatexMacros = (str = '') =>
     String(str).replace(DANGEROUS_MATHJAX_MACRO_RE, (full, slashes, cmd) =>
@@ -1099,13 +1104,39 @@ AnkiApp.modalFocus = (() => {
             if (idx !== -1) stack.splice(idx, 1);
             const meta = metaMap.get(modalEl);
             metaMap.delete(modalEl);
-            if (restoreFocus && meta?.opener && stack.length === 0) {
+            if (restoreFocus && stack.length === 0 && meta?.opener) {
                 const openerToRestore = meta.opener;
                 if (pendingRestoreRaf) cancelAnimationFrame(pendingRestoreRaf);
                 pendingRestoreRaf = requestAnimationFrame(() => {
                     pendingRestoreRaf = 0;
                     if (stack.length === 0 && !document.querySelector('dialog[open]')) {
                         restoreOpener(openerToRestore);
+                    }
+                });
+            } else if (restoreFocus && stack.length > 0) {
+                const topModal = stack[stack.length - 1];
+                const openerToRestore = meta?.opener;
+                if (pendingRestoreRaf) cancelAnimationFrame(pendingRestoreRaf);
+                pendingRestoreRaf = requestAnimationFrame(() => {
+                    pendingRestoreRaf = 0;
+                    if (
+                        stack[stack.length - 1] !== topModal ||
+                        !topModal.isConnected ||
+                        topModal.classList.contains('hidden') ||
+                        document.querySelector('dialog[open]')
+                    ) {
+                        return;
+                    }
+                    if (openerToRestore && topModal.contains(openerToRestore) && !openerToRestore.disabled) {
+                        restoreOpener(openerToRestore);
+                        return;
+                    }
+                    const focusables = getFocusable(topModal);
+                    if (focusables.length > 0) {
+                        try { focusables[0].focus({ preventScroll: true }); } catch { focusables[0].focus(); }
+                    } else {
+                        if (!topModal.hasAttribute('tabindex')) topModal.setAttribute('tabindex', '-1');
+                        try { topModal.focus({ preventScroll: true }); } catch { topModal.focus(); }
                     }
                 });
             }

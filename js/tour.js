@@ -238,7 +238,9 @@
         const currentlyCollapsed = content.classList.contains('hidden');
         if (savedConfigWasCollapsed === null) savedConfigWasCollapsed = currentlyCollapsed;
         content.classList.toggle('hidden', !expand);
-        if (chevron) chevron.classList.toggle('rotate-180', expand);
+        content.classList.toggle('flex', Boolean(expand));
+        if (chevron) chevron.classList.toggle('rotate-180', Boolean(expand));
+        document.getElementById('btn-toggle-config')?.setAttribute('aria-expanded', String(Boolean(expand)));
     };
 
     const setMathExpanded = (expand) => {
@@ -953,7 +955,11 @@
 
         tooltipEl?.classList.add('hidden');
         hubEl?.classList.remove('hidden');
-        overlay?.classList.remove('hidden');
+        if (pausedForModalId) {
+            overlay?.classList.add('hidden');
+        } else {
+            overlay?.classList.remove('hidden');
+        }
         setFullBackdrop();
         if (!pausedForModalId && hubEl) {
             AnkiApp.modalFocus?.activate(hubEl);
@@ -1086,11 +1092,15 @@
             });
         }
 
-        overlay?.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            positionSpotlight();
-            setTimeout(positionSpotlight, 80);
-        });
+        if (pausedForModalId) {
+            overlay?.classList.add('hidden');
+        } else {
+            overlay?.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                positionSpotlight();
+                setTimeout(positionSpotlight, 80);
+            });
+        }
 
         if (step.interactiveCrop) {
             captureWatchInterval = setInterval(() => {
@@ -1326,6 +1336,16 @@
             }).observe(dlgEl, { attributes: true, attributeFilter: ['open'] });
         }
     });
+
+    if (document.body && 'MutationObserver' in window) {
+        new MutationObserver(() => {
+            if (!active) return;
+            const sheetOpen = Boolean(document.getElementById('anki-ios-download-sheet'));
+            if (!sheetOpen && pausedForModalId === 'anki-ios-download-sheet') {
+                resumeTourFromModal('anki-ios-download-sheet');
+            }
+        }).observe(document.body, { childList: true });
+    }
 
     // --- Filtre d'interactions : autorise les clics dans TOUTES les zones lumineuses (cible + boutons colores) et bloque le fond assombri ---
     const isPointInAllowedRects = (x, y) => currentAllowedRects.some(
