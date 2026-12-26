@@ -256,12 +256,14 @@ AnkiApp.state = {
     captures: { recto: [], verso: [] },
     targetCapture: 'verso',
     quickEditMode: safeGetItem('anki_creator_quick_edit', '0') === '1',
+    hideMathEnvHint: safeGetItem('anki_hide_math_env_hint', '0') === '1',
     activeMathTarget: null,
     ankiDecks: [],
     filteredDecks: [],
     highlightedDeckIndex: -1,
     currentTheme: safeGetItem('anki_creator_theme', 'forest'),
     undoStack: [],
+    draftGeneration: 0,
     lastTypingPushTime: 0,
     lastTypingField: null,
     isRestoringUndo: false,
@@ -321,6 +323,29 @@ AnkiApp.dom = {
 
 AnkiApp.state.activeMathTarget = AnkiApp.dom.frontInput;
 
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif']);
+
+const DANGEROUS_MATHJAX_MACRO_RE = /(\\+)(href|style|class|cssId|data|require)(?![a-zA-Z])/g;
+
+const neutralizeDangerousLatexMacros = (str = '') =>
+    String(str).replace(DANGEROUS_MATHJAX_MACRO_RE, (full, slashes, cmd) =>
+        (slashes.length % 2 === 1 ? slashes.slice(0, -1) + cmd : full)
+    );
+
+const stripUnsafePreviewLinks = (root) => {
+    if (!root) return;
+    root.querySelectorAll('[href], [xlink\\:href]').forEach((el) => {
+        el.removeAttribute('href');
+        el.removeAttribute('xlink:href');
+    });
+    root.querySelectorAll('a').forEach((a) => {
+        const parent = a.parentNode;
+        if (!parent) return;
+        while (a.firstChild) parent.insertBefore(a.firstChild, a);
+        a.remove();
+    });
+};
+
 const mathPreviewTimeouts = { recto: null, verso: null };
 
 AnkiApp.utils = {
@@ -333,7 +358,14 @@ AnkiApp.utils = {
     },
 
     formatTextHtml(rawText = '') {
-        return AnkiApp.utils.escapeHtml(rawText).replace(/\n/g, '<br>');
+        const stripped = String(rawText).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+        const neutralized = neutralizeDangerousLatexMacros(stripped);
+        return AnkiApp.utils.escapeHtml(neutralized).replace(/\n/g, '<br>');
+    },
+
+    bumpDraftGeneration() {
+        AnkiApp.state.draftGeneration = (Number(AnkiApp.state.draftGeneration) || 0) + 1;
+        return AnkiApp.state.draftGeneration;
     },
 
     extractBase64(input) {
@@ -413,7 +445,11 @@ AnkiApp.utils = {
             wrapperEl.classList.add('flex');
             boxEl.innerHTML = AnkiApp.utils.formatTextHtml(inputEl.value);
             if (window.MathJax && MathJax.typesetPromise) {
-                MathJax.typesetPromise([boxEl]).catch((err) => console.log(err.message));
+                MathJax.typesetPromise([boxEl])
+                    .then(() => stripUnsafePreviewLinks(boxEl))
+                    .catch((err) => console.log(err.message));
+            } else {
+                stripUnsafePreviewLinks(boxEl);
             }
         }, 250);
     },
@@ -803,21 +839,22 @@ AnkiApp.utils = {
 
                     resolve(compressed);
                 } catch {
-                    resolve(rawDataUrl);
+                    resolve(options.rejectOnError ? null : rawDataUrl);
                 } finally {
                     canvas.width = 0;
                     canvas.height = 0;
                 }
             };
-            img.onerror = () => resolve(rawDataUrl);
+            img.onerror = () => resolve(options.rejectOnError ? null : rawDataUrl);
             img.src = rawDataUrl;
         });
     },
 
     getImageExtension(dataUrl) {
-        const match = /^data:image\/([a-zA-Z0-9+.-]+);/.exec(dataUrl || '');
+        const match = /^data:image\/([a-zA-Z0-9]+);/.exec(dataUrl || '');
         if (!match) return 'webp';
         const subtype = match[1].toLowerCase();
+        if (!ALLOWED_IMAGE_EXTENSIONS.has(subtype)) return 'webp';
         return subtype === 'jpeg' ? 'jpg' : subtype;
     },
 
@@ -900,14 +937,17 @@ AnkiApp.favorites = {
     },
     setAll(rawList) {
         if (!Array.isArray(rawList)) return;
+        const MAX_FAVORITES = 500;
+        const MAX_PATH_LEN = 300;
         const seen = new Set();
         const cleanList = [];
-        rawList.forEach((item) => {
-            const clean = normalizePathStr(item);
-            if (!clean || seen.has(clean)) return;
+        for (const item of rawList) {
+            if (cleanList.length >= MAX_FAVORITES) break;
+            const clean = normalizePathStr(String(item ?? '').slice(0, MAX_PATH_LEN));
+            if (!clean || seen.has(clean)) continue;
             seen.add(clean);
             cleanList.push(clean);
-        });
+        }
         if (rawList.length > 0 && cleanList.length === 0) return;
         AnkiApp.state.pathFavorites = cleanList;
         saveFavorites();

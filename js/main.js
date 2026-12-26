@@ -599,9 +599,17 @@
             return;
         }
         const isCmdZ = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z';
+        const isOtherEditableField = (el) => {
+            if (!el || el === dom.frontInput || el === dom.backInput) return false;
+            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return true;
+            if (el.isContentEditable || el.closest?.('[contenteditable="true"]')) return true;
+            return false;
+        };
 
         if (isCmdZ) {
-            if (e.target === dom.deckSearchInput) return;
+            if (AnkiApp.tour?.isActive?.()) return;
+            if (isOtherEditableField(document.activeElement) || isOtherEditableField(e.target)) return;
+            if (e.repeat) return;
             e.preventDefault();
             undo.perform();
             return;
@@ -642,6 +650,8 @@
         }
 
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+            if (AnkiApp.tour?.isActive?.()) return;
+            if (e.repeat) return;
             e.preventDefault();
             anki.submitToAnki();
         }
@@ -743,4 +753,5 @@
     setTimeout(() => {
         if (state.appMode === 'direct') anki.checkAnki();
     }, 800);
+    try { navigator.storage?.persist?.().catch?.(() => {}); } catch {}
 })();

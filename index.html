@@ -146,6 +146,10 @@
     <!-- Configuration MathJax (chargé localement si lib/ installé, sinon CDN) -->
     <script>
         window.MathJax = {
+            tex: {
+                packages: { '[-]': ['html', 'require'] },
+                autoload: { html: [], require: [] }
+            },
             options: {
                 ignoreHtmlClass: 'tex2jax_ignore',
                 processHtmlClass: 'tex2jax_process'
@@ -413,6 +417,9 @@
                 </div>
                 <div id="math-env-tip" class="hidden" role="note">
                     <span data-i18n="mathEnvExplain">Anki et MathJax n'affichent les symboles qu'à l'intérieur de \( … \) (en ligne) ou \[ … \] (bloc). Sinon, \frac reste du texte brut.</span>
+                    <div class="mt-1.5 flex justify-end">
+                        <button type="button" id="btn-hide-math-env-hint" class="text-[11px] font-semibold text-theme-accent hover:underline" data-i18n="mathEnvHideBtn">J'ai compris, masquer</button>
+                    </div>
                 </div>
 
                 <!-- Étape 2 : Symboles & opérateurs (à utiliser dans \( … \) ou \[ … \], 100 % personnalisable) -->
@@ -514,14 +521,14 @@
                 <span id="editing-card-label" class="font-bold text-theme-accent truncate" data-i18n="editingCardBanner">Modification d'une carte du lot</span>
                 <button type="button" id="btn-cancel-edit-card" class="prefix-btn text-[10px] px-2 py-0.5 shrink-0" title="Quitter la modification sans enregistrer" data-i18n-title="quitEditTitle" data-i18n="quitBtn">Quitter</button>
             </div>
-            <div id="apkg-export-bar" class="hidden items-center justify-between gap-2 bg-theme-dark border border-theme-border rounded-lg px-2.5 py-1.5 mb-2">
-                <span id="apkg-queue-count" class="text-xs font-semibold text-gray-300 truncate">0 carte prête</span>
+            <div id="apkg-export-bar" class="hidden flex-wrap items-center justify-between gap-2 gap-y-1.5 bg-theme-dark border border-theme-border rounded-lg px-2.5 py-1.5 mb-2">
+                <button type="button" id="apkg-queue-count" disabled class="text-xs font-semibold text-gray-300 truncate min-w-0 text-left hover:text-theme-accent hover:underline disabled:opacity-75 disabled:no-underline disabled:hover:text-gray-300 disabled:pointer-events-none transition-colors cursor-pointer" data-i18n-title="queueCountOpenTitle">0 carte prête</button>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="btn-new-deck-bar" class="prefix-btn text-[11px] font-semibold px-2 py-1" title="Garder ce paquet en mémoire et passer à un nouveau paquet" data-i18n-title="newDeckTitle" data-i18n="newDeckBtn">
                         + Paquet
                     </button>
                     <button type="button" id="btn-open-export-modal" disabled class="prefix-btn text-[11px] font-bold px-2.5 py-1 disabled:opacity-40 disabled:pointer-events-none" data-i18n="exportBtn">
-                        Exporter
+                        Gérer / Exporter
                     </button>
                 </div>
             </div>
@@ -934,6 +941,16 @@
                 <div id="config-sync-feedback" class="hidden text-[11px] font-semibold"></div>
             </div>
 
+            <div id="help-options-bar" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold text-theme-accent" data-i18n="helpMathHintLabel">Indicateur LaTeX</div>
+                    <p class="text-[11px] text-gray-400 leading-snug" data-i18n="helpMathHintDesc">Affiche le rappel « Ouvre \( … \) d'abord » dans le clavier Math</p>
+                </div>
+                <button type="button" id="btn-toggle-math-env-hint" role="switch" aria-checked="true" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1.5 shrink-0">
+                    <span id="math-env-hint-toggle-label">Affiché</span>
+                </button>
+            </div>
+
             <div class="overflow-y-auto flex-1 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-300">
                 <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-1.5">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="helpSec1Title">1. PDF, Captures & Annotations</h3>
@@ -1056,6 +1073,7 @@
             <div class="shrink-0">
                 <h2 class="text-lg font-bold text-theme-accent" data-i18n="pathsTitle">Éditer & fusionner des paquets (.apkg)</h2>
                 <p id="apkg-paths-summary" class="text-xs text-gray-400 mt-0.5" data-i18n="pathsSubtitleEmpty">Importe un ou plusieurs fichiers .apkg (simples ou Super .apkg) pour corriger leurs chemins</p>
+                <p class="text-[11px] text-gray-500 mt-0.5" data-i18n="pathsExistingCardsNote">Note : l'importateur d'Anki ne déplace pas les cartes qui existent déjà dans ta collection.</p>
             </div>
 
             <div id="apkg-paths-feedback" class="hidden p-2 rounded text-xs font-bold text-center shrink-0"></div>

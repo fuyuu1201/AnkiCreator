@@ -443,7 +443,9 @@
         );
     });
 
-    const extractImageFromCanvas = async (source, x, y, w, h) => {
+    const extractImageFromCanvas = async (source, x, y, w, h, captureCtx = null) => {
+        const targetSide = captureCtx?.targetSide || state.targetCapture;
+        const expectedDraftGeneration = captureCtx?.expectedDraftGeneration ?? state.draftGeneration;
         const preset = utils.getCaptureQualityPreset();
         const temp = document.createElement('canvas');
         temp.width = Math.max(1, Math.round(w));
@@ -451,7 +453,11 @@
         try {
             temp.getContext('2d', { alpha: false }).drawImage(source, x, y, w, h, 0, 0, temp.width, temp.height);
             const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(temp, preset);
-            AnkiApp.editor.addCaptureDataUrl(compressedDataUrl, { width: temp.width, height: temp.height });
+            AnkiApp.editor.addCaptureDataUrl(
+                compressedDataUrl,
+                { width: temp.width, height: temp.height },
+                { targetSide, expectedDraftGeneration }
+            );
         } finally {
             temp.width = 0;
             temp.height = 0;
@@ -460,6 +466,10 @@
 
     // Re-rend uniquement la zone découpée en haute netteté si le zoom affiché est sous-résolu
     const extractImage = async (source, x, y, w, h, pageNum = null, renderScale = 0) => {
+        const captureCtx = {
+            targetSide: state.targetCapture,
+            expectedDraftGeneration: state.draftGeneration
+        };
         const preset = utils.getCaptureQualityPreset();
         const minScale = preset.minCaptureScale ?? MIN_CAPTURE_SCALE;
         const maxW = preset.maxWidth ?? CAPTURE_MAX_W;
@@ -498,7 +508,7 @@
                     }).promise;
 
                     const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(temp, preset);
-                    AnkiApp.editor.addCaptureDataUrl(compressedDataUrl, { width: cropW, height: cropH });
+                    AnkiApp.editor.addCaptureDataUrl(compressedDataUrl, { width: cropW, height: cropH }, captureCtx);
                     return;
                 } catch (err) {
                     console.warn('Re-rendu HD de capture ignoré, repli canvas :', err);
@@ -511,7 +521,7 @@
         }
 
         if (source.width > 0 && source.height > 0) {
-            await extractImageFromCanvas(source, x, y, w, h);
+            await extractImageFromCanvas(source, x, y, w, h, captureCtx);
         }
     };
 
@@ -1909,7 +1919,8 @@
                     length: file.size,
                     rangeChunkSize: CHUNK_SIZE,
                     disableAutoFetch: true,
-                    disableStream: true
+                    disableStream: true,
+                    isEvalSupported: false
                 });
                 const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
                 return { pdfDoc, objectUrl: null, password: passwordState.value };
@@ -1925,7 +1936,8 @@
                 url: objectUrl,
                 rangeChunkSize: CHUNK_SIZE,
                 disableAutoFetch: true,
-                disableStream: false
+                disableStream: false,
+                isEvalSupported: false
             });
             const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
             return { pdfDoc, objectUrl, password: passwordState.value };
@@ -1933,7 +1945,7 @@
             URL.revokeObjectURL(objectUrl);
             if (objErr?.isPasswordCancelled || objErr?.name === 'PasswordException') throw objErr;
             const buffer = await file.arrayBuffer();
-            const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+            const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false });
             const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
             return { pdfDoc, objectUrl: null, password: passwordState.value };
         }

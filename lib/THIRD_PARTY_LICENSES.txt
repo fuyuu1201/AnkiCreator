@@ -1,0 +1,43 @@
+Third-Party Libraries Included in lib/
+=======================================
+
+AnkiCreator bundles the following third-party open-source libraries in `lib/`
+so the app can run 100% offline. Each library remains copyright of its
+respective authors and is distributed under its own license:
+
+1. PDF.js (v2.16.105)
+   Files:   lib/pdf.min.js, lib/pdf.worker.min.js
+   Source:  https://github.com/mozilla/pdf.js
+   License: Apache License 2.0
+   URL:     https://www.apache.org/licenses/LICENSE-2.0
+
+2. JSZip (v3.10.1)
+   Files:   lib/jszip.min.js
+   Source:  https://github.com/Stuk/jszip
+   License: Dual-licensed under MIT or GPLv3
+   URL:     https://github.com/Stuk/jszip/blob/main/LICENSE.markdown
+
+3. sql.js (v1.10.3) & SQLite (v3.45.2)
+   Files:   lib/sql-wasm.js, lib/sql-wasm.wasm, lib/sql-wasm-data.js
+   Source:  https://github.com/sql-js/sql.js
+   License: MIT License (sql.js) / Public Domain (SQLite)
+   URL:     https://github.com/sql-js/sql.js/blob/master/LICENSE
+
+4. MathJax (v3.2.2)
+   Files:   lib/tex-mml-svg.js
+   Source:  https://github.com/mathjax/MathJax
+   License: Apache License 2.0
+   URL:     https://www.apache.org/licenses/LICENSE-2.0
+
+5. fzstd (v0.1.1)
+   Files:   lib/fzstd.min.js
+   Source:  https://github.com/101arrowz/fzstd
+   License: MIT License
+   URL:     https://github.com/101arrowz/fzstd/blob/master/LICENSE
+
+6. @jsquash/webp & libwebp
+   Files:   lib/webp_enc.js, lib/webp_enc.wasm, lib/webp_enc_classic.js, lib/webp_enc_data.js
+   Source:  https://github.com/jamsinclair/jSquash (wrapper) / https://chromium.googlesource.com/webm/libwebp (encoder)
+   License: Apache License 2.0 (@jsquash/webp) / BSD-3-Clause (libwebp)
+   URL:     https://github.com/jamsinclair/jSquash/blob/main/LICENSE
+            https://chromium.googlesource.com/webm/libwebp/+/refs/heads/main/COPYING

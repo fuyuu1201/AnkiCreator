@@ -5,16 +5,32 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const MAX_UNDO_STEPS = IS_IPAD_OR_TOUCH ? 16 : 32;
 
+    const getActiveScope = () => state.editingCardId || null;
+
+    const findLastScopedIndex = (scope = getActiveScope()) => {
+        for (let i = state.undoStack.length - 1; i >= 0; i--) {
+            if ((state.undoStack[i].editingCardId || null) === scope) return i;
+        }
+        return -1;
+    };
+
     const updateButton = () => {
         if (!dom.btnUndo) return;
-        if (state.undoStack.length === 0) {
+        const idx = findLastScopedIndex();
+        if (idx === -1) {
             dom.btnUndo.disabled = true;
             dom.btnUndo.title = t('undoNothingTitle');
         } else {
             dom.btnUndo.disabled = false;
-            const last = state.undoStack[state.undoStack.length - 1];
+            const last = state.undoStack[idx];
             dom.btnUndo.title = t('undoActionTitle', { label: last.label });
         }
+    };
+
+    const purgeEditingScope = (cardId) => {
+        if (!cardId) return;
+        state.undoStack = state.undoStack.filter((s) => (s.editingCardId || null) !== cardId);
+        updateButton();
     };
 
     const isSameCaptureList = (a, b) =>
@@ -31,6 +47,7 @@
     const createSnapshot = (label, type = 'action', extra = {}) => ({
         label,
         type,
+        editingCardId: state.editingCardId || null,
         front: dom.frontInput.value,
         back: dom.backInput.value,
         captures: {
@@ -44,7 +61,9 @@
 
     const pushSnapshot = (snap) => {
         if (state.isRestoringUndo || !snap) return;
-        const top = state.undoStack[state.undoStack.length - 1];
+        const snapScope = snap.editingCardId || null;
+        const topIdx = findLastScopedIndex(snapScope);
+        const top = topIdx !== -1 ? state.undoStack[topIdx] : null;
 
         if (
             top &&
@@ -73,13 +92,19 @@
         pushSnapshot(createSnapshot(label, type, extra));
     };
 
+    let isPerformingUndo = false;
+
     const perform = async () => {
-        if (state.undoStack.length === 0) return;
-        const snap = state.undoStack.pop();
+        if (isPerformingUndo) return;
+        const idx = findLastScopedIndex();
+        if (idx === -1) return;
+        isPerformingUndo = true;
+        const [snap] = state.undoStack.splice(idx, 1);
         updateButton();
 
         state.isRestoringUndo = true;
         try {
+            utils.bumpDraftGeneration?.();
             dom.frontInput.value = snap.front;
             dom.backInput.value = snap.back;
             state.captures = {
@@ -106,8 +131,15 @@
                     await AnkiApp.anki.apiCall('deleteNotes', { notes: [snap.createdNoteId] });
                     AnkiApp.stats?.decrement(1);
                     utils.showMessage(t('undoCardRemovedAnki'));
-                } catch {
-                    utils.showMessage(t('undoDraftRestored'));
+                } catch (err) {
+                    state.undoStack.push(snap);
+                    if (state.undoStack.length > MAX_UNDO_STEPS) state.undoStack.shift();
+                    updateButton();
+                    if (err?.isAnkiConnectTimeout) {
+                        utils.showMessage(t('undoAnkiTimeoutErr'), true);
+                    } else {
+                        utils.showMessage(t('undoAnkiDeleteFailedErr'), true);
+                    }
                 }
             } else if (snap.type === 'export_add' && snap.exportedCardId) {
                 if (AnkiApp.exporter) {
@@ -121,10 +153,11 @@
             }
         } finally {
             state.isRestoringUndo = false;
+            isPerformingUndo = false;
         }
     };
 
     dom.btnUndo.addEventListener('click', perform);
     window.addEventListener('anki-lang-changed', updateButton);
-    AnkiApp.undo = { push, pushSnapshot, createSnapshot, perform, updateButton };
+    AnkiApp.undo = { push, pushSnapshot, createSnapshot, perform, updateButton, purgeEditingScope };
 })();

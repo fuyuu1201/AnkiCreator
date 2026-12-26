@@ -227,4 +227,98 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
 
         expect(errors).toEqual([]);
     });
+
+    test('Tour preserves existing Front draft across full Part 1 walkthrough and reload', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+
+        await page.locator('#card-front').fill('My precious unsaved draft');
+        await expect(page.locator('#apkg-queue-count')).toContainText('0 card');
+
+        // Launch tour from help button
+        await page.locator('#btn-help').click();
+        await page.locator('#btn-replay-tour').click();
+        await expect(page.locator('#tour-overlay')).toBeVisible();
+
+        // Step through all Part 1 steps (including Export step)
+        for (let i = 0; i < 12; i++) {
+            if (await page.locator('#tour-hub').isVisible()) break;
+            await page.locator('#btn-tour-next').click();
+            await page.waitForTimeout(120);
+        }
+        await expect(page.locator('#tour-hub')).toBeVisible();
+        await page.locator('#btn-tour-hub-close').click();
+        await expect(page.locator('#tour-hub')).toBeHidden();
+
+        // Draft must survive intact & synthetic demo card must be removed
+        await expect(page.locator('#card-front')).toHaveValue('My precious unsaved draft');
+        await expect(page.locator('#apkg-queue-count')).toContainText('0 card');
+
+        // Survives reload too
+        await page.reload();
+        await expect(page.locator('#card-front')).toHaveValue('My precious unsaved draft');
+
+        expect(errors).toEqual([]);
+    });
+
+    test('Shortcuts ignore key repeat, respect other editable fields, pause during tour, and tour restores Anki mode', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+
+        // Queue one card, then test repeated Ctrl+Enter doesn't duplicate
+        await page.locator('#card-front').fill('Q1');
+        await page.locator('#card-back').fill('A1');
+        await page.evaluate(() => {
+            const ev1 = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, repeat: true, bubbles: true, cancelable: true });
+            document.dispatchEvent(ev1);
+        });
+        await expect(page.locator('#apkg-queue-count')).toContainText('0 card');
+
+        await page.locator('#btn-submit').click();
+        await expect(page.locator('#apkg-queue-count')).toContainText('1 card');
+
+        // Queue a second card so we have 2 cards to verify repeated Ctrl+Z
+        await page.locator('#card-front').fill('Q2');
+        await page.locator('#card-back').fill('A2');
+        await page.locator('#btn-submit').click();
+        await expect(page.locator('#apkg-queue-count')).toContainText('2 cards');
+
+        // Ctrl+Z inside tag input must NOT undo a queued card
+        await page.locator('#card-tags-input').focus();
+        await page.locator('#card-tags-input').fill('math');
+        await page.evaluate(() => {
+            const input = document.getElementById('card-tags-input');
+            const ev = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
+            input.dispatchEvent(ev);
+        });
+        await expect(page.locator('#apkg-queue-count')).toContainText('2 cards');
+
+        // Repeated Ctrl+Z (repeat: true) must NOT undo a queued card
+        await page.locator('#card-front').focus();
+        await page.evaluate(() => {
+            const ev = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, repeat: true, bubbles: true, cancelable: true });
+            document.dispatchEvent(ev);
+        });
+        await expect(page.locator('#apkg-queue-count')).toContainText('2 cards');
+
+        // Switch to Anki (direct) mode, start tour, verify mode switches to apkg and shortcuts are ignored
+        await page.locator('#btn-mode-direct').click();
+        expect(await page.evaluate(() => window.AnkiApp.state.appMode)).toBe('direct');
+
+        await page.locator('#btn-help').click();
+        await page.locator('#btn-replay-tour').click();
+        await expect(page.locator('#tour-overlay')).toBeVisible();
+        expect(await page.evaluate(() => window.AnkiApp.state.appMode)).toBe('apkg');
+
+        await page.evaluate(() => {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+        });
+        await expect(page.locator('#apkg-queue-count')).toContainText('2 cards');
+
+        // Closing the tour restores previous Anki (direct) mode
+        await page.locator('#btn-tour-skip').click();
+        await expect(page.locator('#tour-overlay')).toBeHidden();
+        expect(await page.evaluate(() => window.AnkiApp.state.appMode)).toBe('direct');
+
+        expect(errors).toEqual([]);
+    });
 });

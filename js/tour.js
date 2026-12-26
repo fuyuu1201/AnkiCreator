@@ -12,13 +12,15 @@
     let currentStepIdx = 0;
 
     let demoTabId = null;
-    let demoCardIds = [];
+    let demoCardIds = []; // [{ id, countInStats }]
+    let demoCaptureIds = new Set();
     let demoAddedFrontText = false;
-    let preExistingCaptureIds = new Set();
+    let demoFrontTextValue = null;
     let prevAlsoHighlightEls = [];
     let positionRaf = 0;
     let captureWatchInterval = 0;
 
+    let savedAppMode = null;
     let savedConfigWasCollapsed = null;
     let savedMathWasCollapsed = null;
     let savedTextModeWasOn = null;
@@ -148,7 +150,7 @@
             return Boolean(
                 localStorage.getItem(TOUR_STORAGE_KEY) ||
                 localStorage.getItem('anki_creator_mode') ||
-                localStorage.getItem('anki_creator_stats_v1')
+                localStorage.getItem('anki_daily_stats_v1')
             );
         } catch {
             return true;
@@ -322,7 +324,23 @@
         return { left, top, right, bottom, width: right - left, height: bottom - top };
     };
 
+    const hasRealUserDraft = () => {
+        if (state.editingCardId) return true;
+        if ((dom.backInput?.value || '').trim().length > 0) return true;
+        const frontVal = dom.frontInput?.value || '';
+        if (frontVal.trim().length > 0 && !(demoAddedFrontText && frontVal === demoFrontTextValue)) {
+            return true;
+        }
+        if ((state.activeTags || []).length > 0) return true;
+        const hasNonDemoCapture = [
+            ...(state.captures.recto || []),
+            ...(state.captures.verso || [])
+        ].some((c) => !demoCaptureIds.has(c.id));
+        return hasNonDemoCapture;
+    };
+
     const autoCropSampleTheoremIfNeeded = () => {
+        if (hasRealUserDraft()) return;
         if (state.captures.verso.length > 0 || state.captures.recto.length > 0) return;
         const pageCanvas = dom.zoomLayer?.querySelector('.pdf-page-wrapper canvas');
         let dataUrl = null;
@@ -364,8 +382,10 @@
             c.height = 0;
         }
         if (dataUrl) {
+            const capId = `tour_cap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            demoCaptureIds.add(capId);
             state.captures.verso.push({
-                id: `tour_cap_${Date.now()}`,
+                id: capId,
                 dataUrl,
                 originalDataUrl: dataUrl,
                 annotations: []
@@ -375,24 +395,27 @@
     };
 
     const setDemoFrontText = (text) => {
-        if (!dom.frontInput.value.trim() || demoAddedFrontText) {
+        if (hasRealUserDraft()) return;
+        const cur = dom.frontInput.value;
+        if (!cur.trim() || (demoAddedFrontText && cur === demoFrontTextValue)) {
             dom.frontInput.value = text;
             utils.updateMathPreview('recto');
             demoAddedFrontText = true;
+            demoFrontTextValue = text;
         }
     };
 
     const ensureDemoCardInQueue = async () => {
         if (state.exportQueue.length > prevQueueCount && demoCardIds.length > 0) return;
         if (state.exportQueue.length === 0) {
-            autoCropSampleTheoremIfNeeded();
-            setDemoFrontText(i18n?.isEnglish?.() ? 'Pythagorean Theorem?' : 'Théorème de Pythagore ?');
-            const beforeIds = new Set(state.exportQueue.map((c) => c.id));
-            await AnkiApp.exporter?.addCurrentCard?.();
-            state.exportQueue.forEach((c) => {
-                if (!beforeIds.has(c.id)) demoCardIds.push(c.id);
+            const demoFront = i18n?.isEnglish?.() ? 'Pythagorean Theorem?' : 'Théorème de Pythagore ?';
+            const demoCardId = await AnkiApp.exporter?.addSyntheticDemoCard?.({
+                rectoText: demoFront,
+                versoText: 'a² + b² = c²'
             });
-            demoAddedFrontText = false;
+            if (demoCardId && !demoCardIds.some((d) => d.id === demoCardId)) {
+                demoCardIds.push({ id: demoCardId, countInStats: false });
+            }
         }
     };
 
@@ -1082,7 +1105,9 @@
                 if (!active || pausedForModalId || viewMode !== 'part1') return;
                 if (state.exportQueue.length > prevQueueCount) {
                     const last = state.exportQueue[state.exportQueue.length - 1];
-                    if (last && !demoCardIds.includes(last.id)) demoCardIds.push(last.id);
+                    if (last && !demoCardIds.some((d) => d.id === last.id) && !hasRealUserDraft()) {
+                        demoCardIds.push({ id: last.id, countInStats: true });
+                    }
                     clearInterval(captureWatchInterval);
                     setTimeout(() => {
                         if (active && viewMode === 'part1' && currentStepIdx === idx) renderStep(idx + 1);
@@ -1093,28 +1118,35 @@
     };
 
     const cleanupDemoArtifacts = async () => {
-        const removedDemoCards = demoCardIds.length;
-        for (const cardId of demoCardIds) {
+        let statsToDecrement = 0;
+        for (const entry of demoCardIds) {
+            const cardId = typeof entry === 'string' ? entry : entry.id;
+            if (!cardId) continue;
             try { await AnkiApp.exporter?.removeCardById?.(cardId); } catch {}
+            if (typeof entry === 'object' && entry.countInStats) statsToDecrement++;
         }
-        if (removedDemoCards > 0) {
-            AnkiApp.stats?.increment?.(-removedDemoCards);
+        if (statsToDecrement > 0) {
+            AnkiApp.stats?.increment?.(-statsToDecrement);
         }
         demoCardIds = [];
 
-        const hadNewRecto = state.captures.recto.some((c) => !preExistingCaptureIds.has(c.id));
-        const hadNewVerso = state.captures.verso.some((c) => !preExistingCaptureIds.has(c.id));
-        if (hadNewRecto || hadNewVerso) {
-            state.captures.recto = state.captures.recto.filter((c) => preExistingCaptureIds.has(c.id));
-            state.captures.verso = state.captures.verso.filter((c) => preExistingCaptureIds.has(c.id));
-            AnkiApp.editor?.renderCaptures?.();
+        if (demoCaptureIds.size > 0) {
+            const hadDemoRecto = state.captures.recto.some((c) => demoCaptureIds.has(c.id));
+            const hadDemoVerso = state.captures.verso.some((c) => demoCaptureIds.has(c.id));
+            if (hadDemoRecto || hadDemoVerso) {
+                state.captures.recto = state.captures.recto.filter((c) => !demoCaptureIds.has(c.id));
+                state.captures.verso = state.captures.verso.filter((c) => !demoCaptureIds.has(c.id));
+                AnkiApp.editor?.renderCaptures?.();
+            }
+            demoCaptureIds.clear();
         }
 
-        if (demoAddedFrontText) {
+        if (demoAddedFrontText && dom.frontInput.value === demoFrontTextValue) {
             dom.frontInput.value = '';
             utils.updateMathPreview('recto');
-            demoAddedFrontText = false;
         }
+        demoAddedFrontText = false;
+        demoFrontTextValue = null;
 
         if (savedTextModeWasOn !== null) {
             if (Boolean(state.pdfTextMode) !== savedTextModeWasOn) {
@@ -1157,6 +1189,11 @@
             setMathExpanded(!savedMathWasCollapsed);
             savedMathWasCollapsed = null;
         }
+
+        if (savedAppMode !== null && state.appMode !== savedAppMode) {
+            AnkiApp.exporter?.setMode?.(savedAppMode);
+        }
+        savedAppMode = null;
     };
 
     const stop = async () => {
@@ -1173,17 +1210,16 @@
     };
 
     const initSessionState = () => {
+        savedAppMode = state.appMode;
         if (state.appMode !== 'apkg') {
             AnkiApp.exporter?.setMode?.('apkg');
         }
         active = true;
         pausedForModalId = null;
         demoCardIds = [];
-        preExistingCaptureIds = new Set([
-            ...state.captures.recto.map((c) => c.id),
-            ...state.captures.verso.map((c) => c.id)
-        ]);
+        demoCaptureIds = new Set();
         demoAddedFrontText = false;
+        demoFrontTextValue = null;
         savedConfigWasCollapsed = null;
         savedMathWasCollapsed = null;
         savedTextModeWasOn = null;

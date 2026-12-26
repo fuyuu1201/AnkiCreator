@@ -157,6 +157,17 @@
 
     // API AnkiConnect
     const apiCall = async (action, params = {}, timeoutMs = 8000) => {
+        // Protection anti-clickjacking : refuse les appels AnkiConnect si l'app est intégrée dans une iframe
+        let isFramed = false;
+        try {
+            isFramed = window.self !== window.top;
+        } catch {
+            isFramed = true;
+        }
+        if (isFramed) {
+            throw new Error('AnkiConnect is disabled inside an embedded frame.');
+        }
+
         const controller = 'AbortController' in window ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
         try {
@@ -169,8 +180,10 @@
                     signal: controller ? controller.signal : undefined
                 });
             } catch (networkErr) {
-                const err = new Error(networkErr?.message || 'AnkiConnect unreachable');
-                err.isAnkiConnectUnreachable = true;
+                const isTimeout = networkErr?.name === 'AbortError';
+                const err = new Error(networkErr?.message || (isTimeout ? 'AnkiConnect timeout' : 'AnkiConnect unreachable'));
+                if (isTimeout) err.isAnkiConnectTimeout = true;
+                else err.isAnkiConnectUnreachable = true;
                 throw err;
             }
             const result = await res.json();
@@ -293,83 +306,122 @@
         return parts.join('<br>');
     };
 
+    let isSubmittingToAnki = false;
+
     const submitToAnki = async () => {
         if (state.appMode === 'apkg' && AnkiApp.exporter) {
             return AnkiApp.exporter.addCurrentCard();
         }
+        if (isSubmittingToAnki) return;
 
-        const rectoText = dom.frontInput.value.trim();
-        const versoText = dom.backInput.value.trim();
+        const submittedFrontRaw = dom.frontInput.value;
+        const submittedBackRaw = dom.backInput.value;
+        const rectoText = submittedFrontRaw.trim();
+        const versoText = submittedBackRaw.trim();
         const deck = dom.deckHiddenInput.value.trim() || 'Default';
         const model = dom.modelInput.value.trim() || t('defaultModelName');
 
         if (!rectoText && state.captures.recto.length === 0) return utils.showMessage(t('frontEmptyErr'), true);
         if (!versoText && state.captures.verso.length === 0) return utils.showMessage(t('backEmptyErr'), true);
 
-        try {
-            localStorage.setItem('anki_last_deck', deck);
-            localStorage.setItem('anki_last_model', model);
-        } catch {}
-
-        // Détecte automatiquement les noms de champs du modèle Anki (ex: Front/Back ou Recto/Verso)
-        let frontFieldName = (model.toLowerCase() === 'basic' || i18n?.isEnglish?.()) ? 'Front' : 'Recto';
-        let backFieldName = (model.toLowerCase() === 'basic' || i18n?.isEnglish?.()) ? 'Back' : 'Verso';
-        try {
-            const fieldNames = await apiCall('modelFieldNames', { modelName: model }, 2500);
-            if (Array.isArray(fieldNames) && fieldNames.length >= 2) {
-                frontFieldName = fieldNames[0];
-                backFieldName = fieldNames[1];
-            }
-        } catch {}
-
-        const ts = Date.now();
-        const pictures = [];
-        const filenameByData = new Map();
-        const fieldsObj = {};
-        fieldsObj[frontFieldName] = buildFieldHtml(rectoText, state.captures.recto, 'r', ts, pictures, filenameByData);
-        fieldsObj[backFieldName] = buildFieldHtml(versoText, state.captures.verso, 'v', ts, pictures, filenameByData);
+        const submittedRectoCaps = state.captures.recto.map(utils.cloneCapture);
+        const submittedVersoCaps = state.captures.verso.map(utils.cloneCapture);
+        const submittedRectoIds = new Set(submittedRectoCaps.map((c) => c.id));
+        const submittedVersoIds = new Set(submittedVersoCaps.map((c) => c.id));
         const tags = AnkiApp.editor?.getActiveTags?.() || [];
+        const submittedTagsKey = tags.join('\n');
 
-        const payload = {
-            note: {
-                deckName: deck,
-                modelName: model,
-                fields: fieldsObj,
-                tags,
-                picture: pictures
-            }
-        };
-
+        isSubmittingToAnki = true;
         const btn = document.getElementById('btn-submit');
         const originalTxt = btn.innerHTML;
         btn.innerHTML = utils.escapeHtml(t('sendingBtn'));
         btn.disabled = true;
 
-        const pendingSnap = AnkiApp.undo.createSnapshot(t('undoCreateCard'), 'submit');
         try {
+            try {
+                localStorage.setItem('anki_last_deck', deck);
+                localStorage.setItem('anki_last_model', model);
+            } catch {}
+
+            // Détecte automatiquement les noms de champs du modèle Anki (ex: Front/Back ou Recto/Verso)
+            let frontFieldName = (model.toLowerCase() === 'basic' || i18n?.isEnglish?.()) ? 'Front' : 'Recto';
+            let backFieldName = (model.toLowerCase() === 'basic' || i18n?.isEnglish?.()) ? 'Back' : 'Verso';
+            try {
+                const fieldNames = await apiCall('modelFieldNames', { modelName: model }, 2500);
+                if (Array.isArray(fieldNames) && fieldNames.length >= 2) {
+                    frontFieldName = fieldNames[0];
+                    backFieldName = fieldNames[1];
+                }
+            } catch {}
+
+            const ts = Date.now();
+            const pictures = [];
+            const filenameByData = new Map();
+            const fieldsObj = {};
+            fieldsObj[frontFieldName] = buildFieldHtml(rectoText, submittedRectoCaps, 'r', ts, pictures, filenameByData);
+            fieldsObj[backFieldName] = buildFieldHtml(versoText, submittedVersoCaps, 'v', ts, pictures, filenameByData);
+
+            const payload = {
+                note: {
+                    deckName: deck,
+                    modelName: model,
+                    fields: fieldsObj,
+                    tags,
+                    picture: pictures
+                }
+            };
+
+            const pendingSnap = {
+                ...AnkiApp.undo.createSnapshot(t('undoCreateCard'), 'submit'),
+                front: submittedFrontRaw,
+                back: submittedBackRaw,
+                captures: { recto: submittedRectoCaps, verso: submittedVersoCaps },
+                tags: [...tags]
+            };
+
             const createdNoteId = await apiCall('addNote', payload);
             pendingSnap.createdNoteId = createdNoteId;
             AnkiApp.undo.pushSnapshot(pendingSnap);
             AnkiApp.stats?.increment(1);
             utils.showMessage(t('cardCreatedMsg'));
-            dom.frontInput.value = '';
-            dom.backInput.value = '';
-            utils.updateMathPreview('recto');
-            utils.updateMathPreview('verso');
-            state.captures = { recto: [], verso: [] };
+
+            const frontUnchanged = dom.frontInput.value === submittedFrontRaw;
+            const backUnchanged = dom.backInput.value === submittedBackRaw;
+            if (frontUnchanged) {
+                dom.frontInput.value = '';
+                utils.updateMathPreview('recto');
+            }
+            if (backUnchanged) {
+                dom.backInput.value = '';
+                utils.updateMathPreview('verso');
+            }
+            state.captures.recto = state.captures.recto.filter((c) => !submittedRectoIds.has(c.id));
+            state.captures.verso = state.captures.verso.filter((c) => !submittedVersoIds.has(c.id));
             AnkiApp.editor.renderCaptures();
-            AnkiApp.editor.clearActiveTagsIfNotSticky?.();
-            AnkiApp.editor.clearDraft?.();
-            utils.setMathTarget(dom.frontInput, t('frontLabel'));
+
+            const currentTagsKey = (state.activeTags || []).join('\n');
+            if (frontUnchanged && backUnchanged && state.captures.recto.length === 0 && state.captures.verso.length === 0) {
+                utils.bumpDraftGeneration?.();
+                if (currentTagsKey === submittedTagsKey) {
+                    AnkiApp.editor.clearActiveTagsIfNotSticky?.();
+                }
+                AnkiApp.editor.clearDraft?.();
+                utils.setMathTarget(dom.frontInput, t('frontLabel'));
+            } else {
+                AnkiApp.editor.saveDraft?.();
+            }
             checkAnki();
         } catch (err) {
-            if (err?.isAnkiConnectUnreachable) {
+            if (err?.isAnkiConnectTimeout) {
+                utils.showMessage(t('ankiConnectTimeoutErr'), true);
+            } else if (err?.isAnkiConnectUnreachable) {
                 showAnkiConnectUnreachableError();
                 checkAnki();
             } else {
                 utils.showMessage(formatAnkiError(err, { model, deck }), true);
             }
         } finally {
+            isSubmittingToAnki = false;
             btn.innerHTML = originalTxt;
             btn.disabled = false;
         }

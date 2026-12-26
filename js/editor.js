@@ -112,9 +112,13 @@
     syncQuickEditBtn();
 
     // Détection de la position du curseur dans un bloc LaTeX (\( … \), \[ … \], $$ … $$)
+    const HIDE_MATH_ENV_HINT_KEY = 'anki_hide_math_env_hint';
     const mathEnvStatusEl = document.getElementById('math-env-status');
     const mathEnvStatusLabelEl = document.getElementById('math-env-status-label');
     const mathEnvTipEl = document.getElementById('math-env-tip');
+    const btnHideMathEnvHint = document.getElementById('btn-hide-math-env-hint');
+    const btnToggleMathEnvHint = document.getElementById('btn-toggle-math-env-hint');
+    const mathEnvHintToggleLabelEl = document.getElementById('math-env-hint-toggle-label');
     const mathSymbolsSectionEl = document.getElementById('math-symbols-section');
     const mathDelimButtons = Array.from(document.querySelectorAll('#math-env-bar [data-math-delim]'));
 
@@ -123,6 +127,35 @@
         mathEnvTipEl.classList.add('hidden');
         mathEnvStatusEl?.setAttribute('aria-expanded', 'false');
     };
+
+    const syncMathEnvHintUI = () => {
+        const hidden = Boolean(state.hideMathEnvHint);
+        mathEnvStatusEl?.classList.toggle('hidden', hidden);
+        if (hidden) closeMathEnvTip();
+        if (btnToggleMathEnvHint) {
+            btnToggleMathEnvHint.setAttribute('aria-checked', String(!hidden));
+            btnToggleMathEnvHint.classList.toggle('bg-theme-accent', !hidden);
+            btnToggleMathEnvHint.classList.toggle('text-black', !hidden);
+        }
+        if (mathEnvHintToggleLabelEl) {
+            mathEnvHintToggleLabelEl.textContent = t(hidden ? 'toggleHidden' : 'toggleShown');
+        }
+    };
+
+    const setHideMathEnvHint = (hidden) => {
+        state.hideMathEnvHint = Boolean(hidden);
+        try { localStorage.setItem(HIDE_MATH_ENV_HINT_KEY, state.hideMathEnvHint ? '1' : '0'); } catch {}
+        syncMathEnvHintUI();
+    };
+
+    btnHideMathEnvHint?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setHideMathEnvHint(true);
+    });
+
+    btnToggleMathEnvHint?.addEventListener('click', () => {
+        setHideMathEnvHint(!state.hideMathEnvHint);
+    });
 
     mathEnvStatusEl?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1093,8 +1126,16 @@
         updateMathEnvState();
     };
 
-    const addCaptureDataUrl = (dataUrl, dims = null) => {
-        const targetSide = state.targetCapture;
+    const addCaptureDataUrl = (dataUrl, dims = null, options = {}) => {
+        if (
+            typeof options.expectedDraftGeneration === 'number' &&
+            options.expectedDraftGeneration !== state.draftGeneration
+        ) {
+            return;
+        }
+        const targetSide = options.targetSide === 'recto' || options.targetSide === 'verso'
+            ? options.targetSide
+            : state.targetCapture;
         AnkiApp.undo.push(t('undoAddCapture', { side: sideLabel(targetSide) }));
         const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
 
@@ -1126,6 +1167,16 @@
     };
 
     // Collage presse-papier (Cmd/Ctrl + V)
+    const ALLOWED_PASTE_IMAGE_MIMES = new Set([
+        'image/png',
+        'image/jpeg',
+        'image/jpg',
+        'image/webp',
+        'image/gif',
+        'image/bmp',
+        'image/avif'
+    ]);
+
     document.addEventListener('paste', (e) => {
         const items = e.clipboardData?.items;
         if (!items) return;
@@ -1134,11 +1185,28 @@
             if (item.type.startsWith('image/')) {
                 hasImage = true;
                 e.preventDefault();
+                if (!ALLOWED_PASTE_IMAGE_MIMES.has(item.type.toLowerCase())) {
+                    utils.showMessage(t('pasteUnsupportedImgErr'), true);
+                    break;
+                }
                 const blob = item.getAsFile();
+                if (!blob) {
+                    utils.showMessage(t('pasteUnsupportedImgErr'), true);
+                    break;
+                }
+                const capturedSide = state.targetCapture;
+                const capturedGen = state.draftGeneration;
                 const reader = new FileReader();
                 reader.onload = async (ev) => {
-                    const compressed = await utils.compressImageDataUrl(ev.target.result);
-                    addCaptureDataUrl(compressed);
+                    const compressed = await utils.compressImageDataUrl(ev.target.result, { rejectOnError: true });
+                    if (!compressed) {
+                        utils.showMessage(t('pasteUnsupportedImgErr'), true);
+                        return;
+                    }
+                    addCaptureDataUrl(compressed, null, {
+                        targetSide: capturedSide,
+                        expectedDraftGeneration: capturedGen
+                    });
                 };
                 reader.readAsDataURL(blob);
                 break;
@@ -1310,7 +1378,7 @@
     const getSavedTags = () => utils.parseTags(state.savedTags || []);
 
     const setSavedTags = (list) => {
-        state.savedTags = utils.parseTags(list || []);
+        state.savedTags = utils.parseTags(list || []).slice(0, 1000).map((tag) => tag.slice(0, 100));
         saveSavedTagsToStorage();
         renderTagsUI();
     };
@@ -1473,6 +1541,7 @@
     restoreDraft();
     renderTagsUI();
     updateMathEnvState();
+    syncMathEnvHintUI();
 
     window.addEventListener('anki-lang-changed', () => {
         if (!hasCustomShortcutsSaved()) {
@@ -1486,13 +1555,15 @@
         const activeTarget = state.activeMathTarget || dom.frontInput;
         utils.setMathTarget(activeTarget, sideLabel(activeTarget === dom.backInput ? 'verso' : 'recto'));
         updateMathEnvState();
+        syncMathEnvHintUI();
     });
 
     const setRectoShortcuts = (list) => {
         if (!Array.isArray(list)) return;
         const cleaned = list
+            .slice(0, 200)
             .filter((item) => item && typeof item.label === 'string' && typeof item.text === 'string' && item.label.trim() && item.text.trim())
-            .map((item) => ({ label: item.label.trim(), text: item.text }));
+            .map((item) => ({ label: item.label.trim().slice(0, 64), text: item.text.slice(0, 1000) }));
         if (list.length > 0 && cleaned.length === 0) return;
         rectoShortcuts = cleaned;
         saveRectoShortcuts(rectoShortcuts);
@@ -1502,10 +1573,11 @@
     const setMathShortcuts = (list) => {
         if (!Array.isArray(list)) return;
         const cleaned = list
+            .slice(0, 200)
             .filter((s) => s && typeof s.label === 'string' && typeof s.snippet === 'string' && s.label.trim() && s.snippet.trim())
             .map((s) => ({
-                label: s.label.trim(),
-                snippet: s.snippet,
+                label: s.label.trim().slice(0, 64),
+                snippet: s.snippet.slice(0, 1000),
                 group: s.group === 'extra' ? 'extra' : 'main',
                 style: s.style === 'greek' ? 'greek' : 'op',
                 font: s.font || '',
@@ -1532,6 +1604,8 @@
         renderCaptures,
         addCaptureDataUrl,
         updateMathEnvState,
+        syncMathEnvHintUI,
+        setHideMathEnvHint,
         saveDraft,
         clearDraft,
         getActiveTags,

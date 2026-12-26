@@ -95,6 +95,23 @@
     // ZSTANDARD + PROTOBUF (Anki 2.1.50+ / 23.10+ / 24+ / AnkiMobile iPad)
     // =========================================================================
 
+    const MAX_APKG_FILE_BYTES = 512 * 1024 * 1024;
+    const MAX_DECOMPRESSED_TOTAL_BYTES = 1024 * 1024 * 1024;
+    const MAX_SINGLE_ENTRY_BYTES = 512 * 1024 * 1024;
+    const MAX_MEDIA_ENTRIES = 50000;
+
+    const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+    const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+    const sanitizePlainObject = (obj) => {
+        const clean = {};
+        if (!isPlainObject(obj)) return clean;
+        for (const [k, v] of Object.entries(obj)) {
+            if (DANGEROUS_KEYS.has(k)) continue;
+            clean[k] = v;
+        }
+        return clean;
+    };
+
     const isZstdBytes = (bytes) => (
         bytes instanceof Uint8Array &&
         bytes.length >= 4 &&
@@ -104,19 +121,100 @@
         bytes[3] === 0xFD
     );
 
-    const ensureZstdDecompressor = async () => {
-        if (typeof window.fzstd?.decompress === 'function') return window.fzstd.decompress;
+    // Parse uniquement l'en-tête de frame Zstd (Frame_Content_Size est optionnel : retourne null s'il est absent)
+    const readZstdDeclaredSize = (bytes) => {
+        if (!isZstdBytes(bytes) || bytes.length < 6) return null;
+        const fhd = bytes[4];
+        const fcsFlag = (fhd >>> 6) & 0x03;
+        const singleSegment = (fhd & 0x20) !== 0;
+        const dictIdFlag = fhd & 0x03;
+        let offset = 5 + (singleSegment ? 0 : 1);
+        const dictIdSize = dictIdFlag === 0 ? 0 : (dictIdFlag === 3 ? 4 : dictIdFlag);
+        offset += dictIdSize;
+
+        let fcsSize = 0;
+        if (fcsFlag === 0) fcsSize = singleSegment ? 1 : 0;
+        else if (fcsFlag === 1) fcsSize = 2;
+        else if (fcsFlag === 2) fcsSize = 4;
+        else if (fcsFlag === 3) fcsSize = 8;
+
+        if (fcsSize === 0 || offset + fcsSize > bytes.length) return null;
+
+        let val = 0n;
+        for (let i = 0; i < fcsSize; i++) {
+            val |= BigInt(bytes[offset + i]) << BigInt(i * 8);
+        }
+        if (fcsFlag === 1) val += 256n;
+        return val > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(val);
+    };
+
+    const readZstdWindowSize = (bytes) => {
+        if (!isZstdBytes(bytes) || bytes.length < 6) return null;
+        const fhd = bytes[4];
+        const singleSegment = (fhd & 0x20) !== 0;
+        if (singleSegment) return null;
+        const wd = bytes[5];
+        const exponent = wd >>> 3;
+        const mantissa = wd & 0x07;
+        const windowLog = 10 + exponent;
+        const windowBase = 1n << BigInt(windowLog);
+        const windowAdd = (windowBase >> 3n) * BigInt(mantissa);
+        const total = windowBase + windowAdd;
+        return total > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(total);
+    };
+
+    const ensureZstdLibrary = async () => {
+        if (typeof window.fzstd?.decompress === 'function' || typeof window.fzstd?.Decompress === 'function') {
+            return window.fzstd;
+        }
         if (typeof window.__ANKI_ENSURE_FZSTD__ === 'function') {
             await window.__ANKI_ENSURE_FZSTD__();
         }
-        if (typeof window.fzstd?.decompress === 'function') return window.fzstd.decompress;
+        if (typeof window.fzstd?.decompress === 'function' || typeof window.fzstd?.Decompress === 'function') {
+            return window.fzstd;
+        }
         throw new Error(t('zstdLibMissingErr'));
     };
 
-    const maybeDecompressZstd = async (bytes) => {
+    const maybeDecompressZstd = async (bytes, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
         if (!isZstdBytes(bytes)) return bytes;
-        const decompress = await ensureZstdDecompressor();
-        return decompress(bytes);
+        if (maxBytes <= 0) throw new Error(t('apkgTooLargeErr'));
+        const declaredSize = readZstdDeclaredSize(bytes);
+        if (declaredSize !== null && declaredSize > maxBytes) {
+            throw new Error(t('apkgTooLargeErr'));
+        }
+        const fz = await ensureZstdLibrary();
+        if (typeof fz.Decompress === 'function') {
+            const winSize = readZstdWindowSize(bytes);
+            if (winSize !== null && winSize > MAX_SINGLE_ENTRY_BYTES) {
+                throw new Error(t('apkgTooLargeErr'));
+            }
+            const chunks = [];
+            let totalOut = 0;
+            const dec = new fz.Decompress((chunk) => {
+                if (!chunk || chunk.byteLength === 0) return;
+                totalOut += chunk.byteLength;
+                if (totalOut > maxBytes) {
+                    throw new Error(t('apkgTooLargeErr'));
+                }
+                chunks.push(new Uint8Array(chunk));
+            });
+            dec.push(bytes, true);
+            if (chunks.length === 0) return new Uint8Array(0);
+            if (chunks.length === 1) return chunks[0];
+            const out = new Uint8Array(totalOut);
+            let offset = 0;
+            for (const c of chunks) {
+                out.set(c, offset);
+                offset += c.byteLength;
+            }
+            return out;
+        }
+        const out = fz.decompress(bytes);
+        if (out && out.byteLength > maxBytes) {
+            throw new Error(t('apkgTooLargeErr'));
+        }
+        return out;
     };
 
     const readVarintBigInt = (bytes, state) => {
@@ -125,42 +223,75 @@
         while (state.offset < bytes.length) {
             const b = bytes[state.offset++];
             result |= BigInt(b & 0x7f) << shift;
-            if ((b & 0x80) === 0) break;
+            if ((b & 0x80) === 0) return result;
             shift += 7n;
-            if (shift > 70n) break;
+            if (shift > 70n) {
+                state.truncated = true;
+                return result;
+            }
         }
+        state.truncated = true;
         return result;
     };
 
-    const readProtobufFields = (bytes) => {
+    const readProtobufFields = (bytes, { strict = false } = {}) => {
         const fields = [];
         if (!(bytes instanceof Uint8Array) || bytes.length === 0) return fields;
-        const state = { offset: 0 };
+        const state = { offset: 0, truncated: false };
         while (state.offset < bytes.length) {
             const tagBig = readVarintBigInt(bytes, state);
-            if (tagBig === 0n) break;
+            if (state.truncated || tagBig === 0n || tagBig > 0xFFFFFFFFn) {
+                if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                break;
+            }
             const tag = Number(tagBig);
             const fieldNum = tag >>> 3;
             const wireType = tag & 7;
+            if (fieldNum === 0) {
+                if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                break;
+            }
             if (wireType === 0) {
                 const val = readVarintBigInt(bytes, state);
+                if (state.truncated) {
+                    if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                    break;
+                }
                 fields.push({ fieldNum, wireType, val });
             } else if (wireType === 1) {
-                if (state.offset + 8 > bytes.length) break;
+                if (state.offset + 8 > bytes.length) {
+                    if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                    break;
+                }
                 fields.push({ fieldNum, wireType, bytes: bytes.subarray(state.offset, state.offset + 8) });
                 state.offset += 8;
             } else if (wireType === 2) {
-                const len = Number(readVarintBigInt(bytes, state));
-                if (len < 0 || state.offset + len > bytes.length) break;
+                const lenBig = readVarintBigInt(bytes, state);
+                if (state.truncated || lenBig > BigInt(bytes.length)) {
+                    if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                    break;
+                }
+                const len = Number(lenBig);
+                if (len < 0 || state.offset + len > bytes.length) {
+                    if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                    break;
+                }
                 fields.push({ fieldNum, wireType, bytes: bytes.subarray(state.offset, state.offset + len) });
                 state.offset += len;
             } else if (wireType === 5) {
-                if (state.offset + 4 > bytes.length) break;
+                if (state.offset + 4 > bytes.length) {
+                    if (strict) throw new Error(t('apkgDamagedMediaErr'));
+                    break;
+                }
                 fields.push({ fieldNum, wireType, bytes: bytes.subarray(state.offset, state.offset + 4) });
                 state.offset += 4;
             } else {
+                if (strict) throw new Error(t('apkgDamagedMediaErr'));
                 break;
             }
+        }
+        if (strict && state.offset !== bytes.length) {
+            throw new Error(t('apkgDamagedMediaErr'));
         }
         return fields;
     };
@@ -168,10 +299,10 @@
     const decodeMediaEntriesProtobuf = (bytes) => {
         const map = {};
         let idx = 0;
-        for (const f of readProtobufFields(bytes)) {
+        for (const f of readProtobufFields(bytes, { strict: true })) {
             if (f.fieldNum === 1 && f.wireType === 2) {
                 let name = '';
-                for (const sub of readProtobufFields(f.bytes)) {
+                for (const sub of readProtobufFields(f.bytes, { strict: true })) {
                     if (sub.fieldNum === 1 && sub.wireType === 2) {
                         name = utf8Decoder.decode(sub.bytes);
                     }
@@ -185,17 +316,34 @@
         return map;
     };
 
-    const extractMediaMapFromZip = async (zip) => {
+    const hasNumberedMediaEntries = (zip) =>
+        Object.keys(zip.files).some((k) => /^\d+$/.test(k) && !zip.files[k].dir);
+
+    const extractMediaMapFromZip = async (zip, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
+        const hasNumbered = hasNumberedMediaEntries(zip);
         const mediaEntry = zip.file('media');
-        if (!mediaEntry) return {};
+        if (!mediaEntry) {
+            if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
+            return {};
+        }
         const rawBytes = await mediaEntry.async('uint8array');
-        if (!rawBytes || rawBytes.length === 0) return {};
+        if (!rawBytes || rawBytes.length === 0) {
+            if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
+            return {};
+        }
 
-        const bytes = await maybeDecompressZstd(rawBytes);
-        if (!bytes || bytes.length === 0) return {};
+        const bytes = await maybeDecompressZstd(rawBytes, maxBytes);
+        if (!bytes || bytes.length === 0) {
+            if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
+            return {};
+        }
 
-        // Vérifier si c'est du JSON classique ({...}) ou du Protobuf Anki v3 (MediaEntries)
-        let firstNonWs = 0;
+        // Ignore optional UTF-8 BOM (EF BB BF) + leading whitespace
+        let startIdx = 0;
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+            startIdx = 3;
+        }
+        let firstNonWs = startIdx;
         while (
             firstNonWs < bytes.length &&
             (bytes[firstNonWs] === 0x20 || bytes[firstNonWs] === 0x09 || bytes[firstNonWs] === 0x0A || bytes[firstNonWs] === 0x0D)
@@ -203,16 +351,26 @@
             firstNonWs++;
         }
 
+        let map;
         if (firstNonWs < bytes.length && bytes[firstNonWs] === 0x7B /* '{' */) {
+            let parsed;
             try {
-                const parsed = JSON.parse(utf8Decoder.decode(bytes));
-                if (parsed && typeof parsed === 'object') return parsed;
+                parsed = JSON.parse(utf8Decoder.decode(bytes.subarray(startIdx)));
             } catch {
-                // Bascule vers Protobuf si JSON invalide
+                throw new Error(t('apkgDamagedMediaErr'));
             }
+            if (!isPlainObject(parsed)) {
+                throw new Error(t('apkgDamagedMediaErr'));
+            }
+            map = sanitizePlainObject(parsed);
+        } else {
+            map = decodeMediaEntriesProtobuf(bytes);
         }
 
-        return decodeMediaEntriesProtobuf(bytes);
+        if (hasNumbered && Object.keys(map).length === 0) {
+            throw new Error(t('apkgDamagedMediaErr'));
+        }
+        return map;
     };
 
     const decodeNotetypeConfig = (bytes) => {
@@ -287,7 +445,7 @@
     };
 
     const hasTable = (db, tableName) => {
-        const res = db.exec(`SELECT name FROM sqlite_master WHERE type='table' AND name='${tableName}'`);
+        const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name = ?", [tableName]);
         return res.length > 0 && res[0].values.length > 0;
     };
 
@@ -299,12 +457,19 @@
         return null;
     };
 
-    const openApkgDatabase = async (zip, dbEntryName, SQL) => {
+    const openApkgDatabase = async (zip, dbEntryName, SQL, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
         const entry = zip.file(dbEntryName);
         if (!entry) throw new Error(t('apkgDbNotFoundErr', { name: dbEntryName }));
+        const declaredUncompressed = entry._data?.uncompressedSize;
+        if (typeof declaredUncompressed === 'number' && declaredUncompressed > maxBytes) {
+            throw new Error(t('apkgTooLargeErr'));
+        }
         const rawBytes = await entry.async('uint8array');
-        const dbBytes = await maybeDecompressZstd(rawBytes);
-        return new SQL.Database(dbBytes);
+        if (rawBytes.byteLength > MAX_SINGLE_ENTRY_BYTES) {
+            throw new Error(t('apkgTooLargeErr'));
+        }
+        const dbBytes = await maybeDecompressZstd(rawBytes, maxBytes);
+        return { db: new SQL.Database(dbBytes), bytesUsed: dbBytes.byteLength };
     };
 
     const extractModelsAsV11 = (db, nowSec) => {
@@ -390,7 +555,7 @@
         if (colRes.length > 0 && colRes[0].values.length > 0 && colRes[0].values[0][0]) {
             try {
                 const parsed = JSON.parse(colRes[0].values[0][0]);
-                if (parsed && typeof parsed === 'object') return parsed;
+                if (isPlainObject(parsed)) return sanitizePlainObject(parsed);
             } catch {}
         }
         return {};
@@ -413,8 +578,11 @@
         if (colRes.length > 0 && colRes[0].values.length > 0 && colRes[0].values[0][0]) {
             try {
                 const decksObj = JSON.parse(colRes[0].values[0][0]);
-                for (const [did, deckData] of Object.entries(decksObj)) {
-                    map.set(String(did), String(deckData?.name || 'Default'));
+                if (isPlainObject(decksObj)) {
+                    for (const [did, deckData] of Object.entries(decksObj)) {
+                        if (DANGEROUS_KEYS.has(did) || !isPlainObject(deckData)) continue;
+                        map.set(String(did), String(deckData.name || 'Default'));
+                    }
                 }
             } catch {}
         }
@@ -424,8 +592,7 @@
     const fnv1aHashBytes = (bytes) => {
         let h1 = 0x811c9dc5;
         let h2 = 0x9e3779b9;
-        const step = bytes.length > 65536 ? Math.floor(bytes.length / 4096) : 1;
-        for (let i = 0; i < bytes.length; i += step) {
+        for (let i = 0; i < bytes.length; i++) {
             const b = bytes[i];
             h1 ^= b;
             h1 = Math.imul(h1, 16777619);
@@ -436,6 +603,9 @@
     };
 
     const inspectApkgFile = async (file) => {
+        if (file && typeof file.size === 'number' && file.size > MAX_APKG_FILE_BYTES) {
+            throw new Error(t('apkgTooLargeErr'));
+        }
         await ensureEngine();
         if (typeof window.JSZip !== 'function') {
             throw new Error(t('jszipLibMissingErr'));
@@ -444,14 +614,20 @@
         // Conserver le buffer en mémoire évite les erreurs iOS/iPadOS Safari sur iCloud Drive lors de l'export
         const buffer = await file.arrayBuffer();
         const zip = await window.JSZip.loadAsync(buffer);
+        if (Object.keys(zip.files).length > MAX_MEDIA_ENTRIES + 50) {
+            throw new Error(t('apkgTooManyEntriesErr'));
+        }
 
         const dbEntryName = pickDbEntryName(zip);
         if (!dbEntryName) {
             throw new Error(t('apkgInvalidFileErr', { name: file.name }));
         }
 
+        // Fail closed early if media map is damaged or missing while numbered media files exist
+        await extractMediaMapFromZip(zip, MAX_SINGLE_ENTRY_BYTES);
+
         const SQL = await getSqlJs();
-        const db = await openApkgDatabase(zip, dbEntryName, SQL);
+        const { db } = await openApkgDatabase(zip, dbEntryName, SQL);
 
         try {
             const hasDecksTable = hasTable(db, 'decks');
@@ -516,19 +692,69 @@
         }
     };
 
+    const decodeHtmlEntities = (str) =>
+        String(str || '')
+            .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+                const cp = parseInt(hex, 16);
+                return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : _;
+            })
+            .replace(/&#(\d+);/g, (_, dec) => {
+                const cp = parseInt(dec, 10);
+                return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : _;
+            })
+            .replace(/&quot;/gi, '"')
+            .replace(/&#39;|&apos;/gi, "'")
+            .replace(/&lt;/gi, '<')
+            .replace(/&gt;/gi, '>')
+            .replace(/&amp;/gi, '&');
+
+    const encodeHtmlAttr = (str) =>
+        String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+    const MEDIA_REF_RE = /\b(src\s*=\s*")([^"]*)(")|\b(src\s*=\s*')([^']*)(')|(\[sound:)([^\]]+)(\])/gi;
+
     const replaceAllMediaRefs = (text, mediaRenameMap) => {
         if (!text || mediaRenameMap.size === 0) return text;
-        let out = String(text);
+        const encodedLookup = new Map();
         for (const [oldName, newName] of mediaRenameMap.entries()) {
-            if (out.includes(oldName)) {
-                out = out.split(oldName).join(newName);
-            }
-            const encodedOld = encodeURI(oldName);
-            if (encodedOld !== oldName && out.includes(encodedOld)) {
-                out = out.split(encodedOld).join(encodeURI(newName));
+            const enc = encodeURI(oldName);
+            if (enc !== oldName && !mediaRenameMap.has(enc)) {
+                encodedLookup.set(enc, encodeURI(newName));
             }
         }
-        return out;
+        return String(text).replace(MEDIA_REF_RE, (full, p1, v1, s1, p2, v2, s2, p3, v3, s3) => {
+            const isDbl = p1 !== undefined;
+            const isSgl = p2 !== undefined;
+            const pre = isDbl ? p1 : (isSgl ? p2 : p3);
+            const rawVal = isDbl ? v1 : (isSgl ? v2 : v3);
+            const post = isDbl ? s1 : (isSgl ? s2 : s3);
+
+            const decoded = decodeHtmlEntities(rawVal);
+            let mapped = mediaRenameMap.get(decoded);
+            if (mapped === undefined) {
+                mapped = encodedLookup.get(decoded);
+            }
+            if (mapped === undefined) return full;
+
+            return `${pre}${isDbl || isSgl ? encodeHtmlAttr(mapped) : mapped}${post}`;
+        });
+    };
+
+    const sanitizeImportedMediaFilename = (raw) => {
+        if (typeof raw !== 'string') return '';
+        let cleaned = raw.replace(/[\x00-\x1F\x7F]/g, '').trim();
+        if (!cleaned) return '';
+        if (cleaned.includes('/') || cleaned.includes('\\') || cleaned.includes('..')) {
+            const parts = cleaned.split(/[\\/]+/).filter((p) => p && p !== '.' && p !== '..');
+            cleaned = parts.length > 0 ? parts[parts.length - 1] : '';
+        }
+        if (!cleaned || cleaned === '.' || cleaned === '..') return '';
+        return cleaned;
     };
 
     const getSourceArrayBuffer = async (fileItem) => {
@@ -691,12 +917,20 @@
             const insertCard = outDb.prepare('INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             const insertRevlog = outDb.prepare('INSERT INTO revlog VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
 
+            let totalDecompressedBytes = 0;
+
             try {
                 for (let fIdx = 0; fIdx < fileItems.length; fIdx++) {
                     const fileItem = fileItems[fIdx];
                     const freshBuf = await getSourceArrayBuffer(fileItem);
                     const srcZip = await window.JSZip.loadAsync(freshBuf);
-                    const srcDb = await openApkgDatabase(srcZip, fileItem.dbEntryName, SQL);
+                    const remainingBudgetForDb = Math.min(MAX_SINGLE_ENTRY_BYTES, MAX_DECOMPRESSED_TOTAL_BYTES - totalDecompressedBytes);
+                    const { db: srcDb, bytesUsed: dbBytesUsed } = await openApkgDatabase(srcZip, fileItem.dbEntryName, SQL, remainingBudgetForDb);
+                    totalDecompressedBytes += dbBytesUsed;
+                    if (totalDecompressedBytes > MAX_DECOMPRESSED_TOTAL_BYTES) {
+                        srcDb.close();
+                        throw new Error(t('apkgTooLargeErr'));
+                    }
 
                     try {
                         // 1. Lire crt (date de création collection) et dconf (si v11)
@@ -711,8 +945,11 @@
                                     const rawDconf = colMeta[0].values[0][1];
                                     if (rawDconf && typeof rawDconf === 'string' && rawDconf.trim().startsWith('{')) {
                                         const parsedDconf = JSON.parse(rawDconf);
-                                        if (parsedDconf && Object.keys(parsedDconf).length > 0) {
-                                            mergedDconf = parsedDconf;
+                                        if (isPlainObject(parsedDconf)) {
+                                            const safeDconf = sanitizePlainObject(parsedDconf);
+                                            if (Object.keys(safeDconf).length > 0) {
+                                                mergedDconf = safeDconf;
+                                            }
                                         }
                                     }
                                 }
@@ -723,15 +960,34 @@
 
                         // 2. Extraire et décompresser les médias (JSON v2 OU Protobuf+Zstd v3)
                         const mediaRenameMap = new Map();
-                        const srcMediaMap = await extractMediaMapFromZip(srcZip);
-                        for (const [zipKey, origFilename] of Object.entries(srcMediaMap)) {
+                        const remainingForMap = Math.min(MAX_SINGLE_ENTRY_BYTES, MAX_DECOMPRESSED_TOTAL_BYTES - totalDecompressedBytes);
+                        const srcMediaMap = await extractMediaMapFromZip(srcZip, remainingForMap);
+                        const mediaEntries = Object.entries(srcMediaMap);
+                        if (mediaEntries.length > MAX_MEDIA_ENTRIES) {
+                            throw new Error(t('apkgTooManyEntriesErr'));
+                        }
+                        for (const [zipKey, origFilename] of mediaEntries) {
                             const fileInZip = srcZip.file(zipKey);
-                            if (!fileInZip || !origFilename) continue;
+                            if (!fileInZip || typeof origFilename !== 'string' || !origFilename) continue;
+                            const sanitizedOrig = sanitizeImportedMediaFilename(origFilename);
+                            if (!sanitizedOrig) continue;
+                            const remainingBudget = Math.min(MAX_SINGLE_ENTRY_BYTES, MAX_DECOMPRESSED_TOTAL_BYTES - totalDecompressedBytes);
+                            const declaredEntrySize = fileInZip._data?.uncompressedSize;
+                            if (typeof declaredEntrySize === 'number' && declaredEntrySize > remainingBudget) {
+                                throw new Error(t('apkgTooLargeErr'));
+                            }
                             const rawData = await fileInZip.async('uint8array');
-                            const data = await maybeDecompressZstd(rawData);
+                            const data = await maybeDecompressZstd(rawData, remainingBudget);
+                            totalDecompressedBytes += data.byteLength;
+                            if (totalDecompressedBytes > MAX_DECOMPRESSED_TOTAL_BYTES) {
+                                throw new Error(t('apkgTooLargeErr'));
+                            }
                             const hashSig = fnv1aHashBytes(data);
 
-                            let finalFilename = String(origFilename);
+                            let finalFilename = sanitizedOrig;
+                            if (finalFilename !== origFilename) {
+                                mediaRenameMap.set(origFilename, finalFilename);
+                            }
                             if (usedMediaHashesByName.has(finalFilename)) {
                                 if (usedMediaHashesByName.get(finalFilename) === hashSig) {
                                     // Média strictement identique déjà inclus : on réutilise sans doublon ni renommage
@@ -743,7 +999,7 @@
                                     attempt++;
                                     candidate = `m${fIdx + 1}_${attempt}_${finalFilename}`;
                                 }
-                                mediaRenameMap.set(finalFilename, candidate);
+                                mediaRenameMap.set(origFilename, candidate);
                                 finalFilename = candidate;
                             }
 
@@ -779,6 +1035,7 @@
                         const firstLeafDid = Array.from(leafDids)[0] || 1;
 
                         for (const [origMidStr, modelObj] of Object.entries(srcModels)) {
+                            if (DANGEROUS_KEYS.has(origMidStr) || !isPlainObject(modelObj)) continue;
                             const fldsSig = (modelObj.flds || []).map(f => f.name).join('|');
                             const tmplsSig = (modelObj.tmpls || []).map(t => `${t.name}:${t.qfmt}:${t.afmt}`).join('|');
                             const sig = `${modelObj.name || ''}::${modelObj.type || 0}::${fldsSig}::${tmplsSig}::${modelObj.css || ''}`;
@@ -793,7 +1050,8 @@
                                 }
                                 const cloned = JSON.parse(JSON.stringify(modelObj));
                                 cloned.id = chosenMid;
-                                cloned.mod = nowSec;
+                                const origModelMod = Number(modelObj.mod);
+                                cloned.mod = Number.isFinite(origModelMod) && origModelMod > 0 ? Math.trunc(origModelMod) : nowSec;
                                 cloned.did = firstLeafDid;
                                 // Remapper un éventuel Deck Override (tmpl.did) vers le nouveau chemin
                                 if (Array.isArray(cloned.tmpls)) {
@@ -823,8 +1081,10 @@
                                 const sfld = mediaRenameMap.size > 0 && typeof row[7] === 'string'
                                     ? replaceAllMediaRefs(row[7], mediaRenameMap)
                                     : (row[7] ?? '');
+                                const origNoteMod = Number(row[3]);
+                                const noteMod = Number.isFinite(origNoteMod) && origNoteMod > 0 ? Math.trunc(origNoteMod) : nowSec;
                                 insertNote.run([
-                                    newNid, row[1], newMid, nowSec, -1,
+                                    newNid, row[1], newMid, noteMod, -1,
                                     row[5] ?? '', flds, sfld, row[8] ?? 0, row[9] ?? 0, row[10] ?? ''
                                 ]);
                             }

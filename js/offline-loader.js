@@ -162,7 +162,7 @@
     const loadMathJaxNonBlocking = () => {
         loadLocalThenCdn(
             'lib/tex-mml-svg.js',
-            'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js',
+            'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-svg.js',
             'mathjax'
         ).then(() => {
             status.isFullyOffline = status.pdf === 'local' && (status.jszip === 'local' || status.jszip === 'lazy');

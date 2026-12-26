@@ -5,8 +5,31 @@
     const CONFIG_FORMAT = 'ankicreator-config';
     const SCHEMA_VERSION = 1;
     const APP_VERSION = '1.3.1';
-    const MAX_CONFIG_FILE_BYTES = 5 * 1024 * 1024;
+    const MAX_CONFIG_FILE_BYTES = 512 * 1024;
+    const MAX_SHORTCUTS = 200;
+    const MAX_SHORTCUT_LABEL_LEN = 64;
+    const MAX_SHORTCUT_TEXT_LEN = 1000;
+    const MAX_DECK_PATHS = 500;
+    const MAX_DECK_PATH_LEN = 300;
+    const MAX_PATH_SEGMENTS = 20;
+    const MAX_SEGMENT_LEN = 100;
+    const MAX_MODEL_LEN = 120;
+    const MAX_TAGS = 1000;
+    const MAX_TAG_LEN = 100;
     const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+    const BASE_DEFAULTS = {
+        language: 'fr',
+        theme: 'forest',
+        minimalMode: 'dark',
+        appMode: 'apkg',
+        quickEditMode: false,
+        mathKeyboardOpen: false,
+        tourSeen: false,
+        captureQuality: 'standard',
+        keepTags: true,
+        hideMathEnvHint: false
+    };
 
     const isValidDailyStats = (val) => (
         Boolean(val) &&
@@ -56,8 +79,9 @@
         const quickEditMode = Boolean(state.quickEditMode);
         const mathKeyboardOpen = readStorage('anki_math_kb_open', '0') === '1';
         const tourSeen = readStorage('anki_creator_tour_seen_v1', '0') === '1';
-        const captureQuality = state.captureQuality || 'standard';
+        const captureQuality = state.captureQuality || BASE_DEFAULTS.captureQuality;
         const keepTags = Boolean(state.keepTags);
+        const hideMathEnvHint = Boolean(state.hideMathEnvHint);
         const savedTags = AnkiApp.editor?.getSavedTags?.() || [];
 
         const favorites = Array.isArray(AnkiApp.favorites?.getAll?.())
@@ -90,7 +114,8 @@
                 mathKeyboardOpen,
                 tourSeen,
                 captureQuality,
-                keepTags
+                keepTags,
+                hideMathEnvHint
             },
             tags: {
                 saved: savedTags
@@ -142,60 +167,67 @@
         const optional = cfg.optional && typeof cfg.optional === 'object' ? cfg.optional : {};
 
         // 1. Langue
-        if (settings.language === 'fr' || settings.language === 'en') {
-            AnkiApp.i18n?.setLang?.(settings.language);
-        }
+        const language = (settings.language === 'fr' || settings.language === 'en')
+            ? settings.language
+            : BASE_DEFAULTS.language;
+        AnkiApp.i18n?.setLang?.(language);
 
         // 2. Variante clair/sombre du thème Minimal
-        if (settings.minimalMode === 'dark' || settings.minimalMode === 'light') {
-            AnkiApp.themes?.setMinimalMode?.(settings.minimalMode, { animate: false });
-        }
+        const minimalMode = (settings.minimalMode === 'dark' || settings.minimalMode === 'light')
+            ? settings.minimalMode
+            : BASE_DEFAULTS.minimalMode;
+        AnkiApp.themes?.setMinimalMode?.(minimalMode, { animate: false });
 
         // 3. Thème principal
         const validThemes = AnkiApp.themes?.THEME_ORDER || ['forest', 'space', 'minimal', 'scrapbook', 'pastel'];
-        if (typeof settings.theme === 'string' && validThemes.includes(settings.theme)) {
-            AnkiApp.themes?.applyTheme?.(settings.theme);
-        }
+        const theme = (typeof settings.theme === 'string' && validThemes.includes(settings.theme))
+            ? settings.theme
+            : BASE_DEFAULTS.theme;
+        AnkiApp.themes?.applyTheme?.(theme);
 
         // 4. Mode (.apkg / AnkiConnect)
-        if (settings.appMode === 'apkg' || settings.appMode === 'direct') {
-            AnkiApp.exporter?.setMode?.(settings.appMode);
-        }
+        const appMode = (settings.appMode === 'apkg' || settings.appMode === 'direct')
+            ? settings.appMode
+            : BASE_DEFAULTS.appMode;
+        AnkiApp.exporter?.setMode?.(appMode);
 
         // 5. Édition auto
-        if (typeof settings.quickEditMode === 'boolean') {
-            AnkiApp.editor?.setQuickEditMode?.(settings.quickEditMode);
-        }
+        const quickEditMode = typeof settings.quickEditMode === 'boolean'
+            ? settings.quickEditMode
+            : BASE_DEFAULTS.quickEditMode;
+        AnkiApp.editor?.setQuickEditMode?.(quickEditMode);
 
         // 6. Clavier mathématique ouvert/replié
-        if (typeof settings.mathKeyboardOpen === 'boolean') {
-            AnkiApp.ui?.setMathKeyboardOpen?.(settings.mathKeyboardOpen);
-        }
+        const mathKeyboardOpen = typeof settings.mathKeyboardOpen === 'boolean'
+            ? settings.mathKeyboardOpen
+            : BASE_DEFAULTS.mathKeyboardOpen;
+        AnkiApp.ui?.setMathKeyboardOpen?.(mathKeyboardOpen);
 
         // 7. Tutoriel déjà vu
-        if (typeof settings.tourSeen === 'boolean') {
-            if (settings.tourSeen) writeStorage('anki_creator_tour_seen_v1', '1');
-            else removeStorage('anki_creator_tour_seen_v1');
-        }
+        const tourSeen = typeof settings.tourSeen === 'boolean'
+            ? settings.tourSeen
+            : BASE_DEFAULTS.tourSeen;
+        if (tourSeen) writeStorage('anki_creator_tour_seen_v1', '1');
+        else removeStorage('anki_creator_tour_seen_v1');
 
-        // 8. Chemins favoris
+        // 8. Chemins favoris (plafonnés)
         if (Array.isArray(decks.favorites)) {
-            AnkiApp.favorites?.setAll?.(decks.favorites);
+            AnkiApp.favorites?.setAll?.(decks.favorites.slice(0, MAX_DECK_PATHS).map((p) => String(p ?? '').slice(0, MAX_DECK_PATH_LEN)));
         }
 
-        // 9. Segments du chemin actif
+        // 9. Segments du chemin actif (plafonnés)
         if (Array.isArray(decks.exportPathSegments)) {
-            AnkiApp.exporter?.setPathSegments?.(decks.exportPathSegments);
+            AnkiApp.exporter?.setPathSegments?.(decks.exportPathSegments.slice(0, MAX_PATH_SEGMENTS).map((s) => String(s ?? '').slice(0, MAX_SEGMENT_LEN)));
         }
 
-        // 10. Chemins de paquets mémorisés
+        // 10. Chemins de paquets mémorisés (plafonnés)
         if (Array.isArray(decks.savedDeckPaths)) {
-            AnkiApp.exporter?.setSavedDeckPaths?.(decks.savedDeckPaths);
+            AnkiApp.exporter?.setSavedDeckPaths?.(decks.savedDeckPaths.slice(0, MAX_DECK_PATHS).map((p) => String(p ?? '').slice(0, MAX_DECK_PATH_LEN)));
         }
 
         // 11. Dernier paquet AnkiConnect
         if (typeof decks.lastDeck === 'string' && decks.lastDeck.trim()) {
-            const cleanDeck = decks.lastDeck.trim();
+            const cleanDeck = decks.lastDeck.trim().slice(0, MAX_DECK_PATH_LEN);
             writeStorage('anki_last_deck', cleanDeck);
             if (dom.deckInput) dom.deckInput.value = cleanDeck;
             if (dom.deckSearchInput) dom.deckSearchInput.value = cleanDeck;
@@ -203,7 +235,7 @@
 
         // 12. Dernier type de note (modèle)
         if (typeof decks.lastModel === 'string' && decks.lastModel.trim()) {
-            const cleanModel = decks.lastModel.trim();
+            const cleanModel = decks.lastModel.trim().slice(0, MAX_MODEL_LEN);
             writeStorage('anki_last_model', cleanModel);
             if (dom.modelInput) dom.modelInput.value = cleanModel;
             AnkiApp.ui?.syncModelSummaryLabel?.();
@@ -211,24 +243,52 @@
 
         // 13. Raccourcis Recto (appliqués après setLang pour ne pas être écrasés par les défauts de langue)
         if (Array.isArray(shortcuts.recto)) {
-            AnkiApp.editor?.setRectoShortcuts?.(shortcuts.recto);
+            const cappedRecto = shortcuts.recto.slice(0, MAX_SHORTCUTS).map((item) => (
+                item && typeof item === 'object'
+                    ? {
+                        ...item,
+                        label: typeof item.label === 'string' ? item.label.slice(0, MAX_SHORTCUT_LABEL_LEN) : item.label,
+                        text: typeof item.text === 'string' ? item.text.slice(0, MAX_SHORTCUT_TEXT_LEN) : item.text
+                    }
+                    : item
+            ));
+            AnkiApp.editor?.setRectoShortcuts?.(cappedRecto);
         }
 
         // 14. Raccourcis clavier Math LaTeX
         if (Array.isArray(shortcuts.math)) {
-            AnkiApp.editor?.setMathShortcuts?.(shortcuts.math);
+            const cappedMath = shortcuts.math.slice(0, MAX_SHORTCUTS).map((item) => (
+                item && typeof item === 'object'
+                    ? {
+                        ...item,
+                        label: typeof item.label === 'string' ? item.label.slice(0, MAX_SHORTCUT_LABEL_LEN) : item.label,
+                        snippet: typeof item.snippet === 'string' ? item.snippet.slice(0, MAX_SHORTCUT_TEXT_LEN) : item.snippet
+                    }
+                    : item
+            ));
+            AnkiApp.editor?.setMathShortcuts?.(cappedMath);
         }
 
-        // 15. Qualité de capture, tags favoris & option conserver les tags
-        if (typeof settings.captureQuality === 'string') {
-            utils?.setCaptureQuality?.(settings.captureQuality);
-        }
-        if (typeof settings.keepTags === 'boolean') {
-            AnkiApp.editor?.setKeepTags?.(settings.keepTags);
-        }
-        if (Array.isArray(tagsCfg.saved)) {
-            AnkiApp.editor?.setSavedTags?.(tagsCfg.saved);
-        }
+        // 15. Qualité de capture, indicateur LaTeX, tags favoris & option conserver les tags
+        const captureQuality = (typeof settings.captureQuality === 'string' && settings.captureQuality)
+            ? settings.captureQuality
+            : BASE_DEFAULTS.captureQuality;
+        utils?.setCaptureQuality?.(captureQuality);
+
+        const keepTags = typeof settings.keepTags === 'boolean'
+            ? settings.keepTags
+            : BASE_DEFAULTS.keepTags;
+        AnkiApp.editor?.setKeepTags?.(keepTags);
+
+        const hideMathEnvHint = typeof settings.hideMathEnvHint === 'boolean'
+            ? settings.hideMathEnvHint
+            : BASE_DEFAULTS.hideMathEnvHint;
+        AnkiApp.editor?.setHideMathEnvHint?.(hideMathEnvHint);
+
+        const cappedSavedTags = Array.isArray(tagsCfg.saved)
+            ? tagsCfg.saved.slice(0, MAX_TAGS).map((tag) => String(tag ?? '').slice(0, MAX_TAG_LEN))
+            : [];
+        AnkiApp.editor?.setSavedTags?.(cappedSavedTags);
 
         // 16. Statistiques quotidiennes (optionnel)
         if (isValidDailyStats(optional.dailyStats)) {

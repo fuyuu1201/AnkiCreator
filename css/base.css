@@ -287,6 +287,10 @@ html[lang="en"] #recto-container:empty::before {
     white-space: nowrap;
 }
 
+#math-env-status.hidden {
+    display: none;
+}
+
 #math-env-status:hover {
     filter: brightness(1.08);
 }

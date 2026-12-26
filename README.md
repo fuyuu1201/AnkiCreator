@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Open%20Web%20App-GitHub%20Pages-0969da?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Web App" />
   </a>
   &nbsp;
-  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.3.1-offline.zip">
+  <a href="https://github.com/fuyuu1201/AnkiCreator/releases/latest">
     <img src="https://img.shields.io/badge/Download%20Offline%20ZIP-Ready%20to%20Use-2ea043?style=for-the-badge&logo=github" alt="Download Offline ZIP" />
   </a>
 </p>
@@ -109,7 +109,7 @@ Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop a
 
 Prefer running from a local folder instead of the hosted browser app?
 
-1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest/download/AnkiCreator-v1.3.1-offline.zip)** and unzip it.
+1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest)** and unzip it.
 2. **Desktop (macOS / Windows / Linux):** Open `index.html` in your browser (or run `python3 -m http.server 8000` and open `http://localhost:8000`).
 3. **Android:** Open the unzipped folder with any local HTML viewer app, then open exported `.apkg` files in **AnkiDroid**.
 4. **iOS / iPadOS:**
@@ -118,7 +118,9 @@ Prefer running from a local folder instead of the hosted browser app?
 
 ### Optional: Connect Anki Desktop (AnkiConnect)
 1. Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) (`2055492159`) in Anki Desktop.
-2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` (and/or `"http://localhost:8000"` or `"null"` for local files) to `webCorsOriginList`, and restart Anki.
+2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` (and/or `"http://localhost:8000"` when serving locally with `python3 -m http.server 8000`) to `webCorsOriginList`, and restart Anki.
+   > [!WARNING]
+   > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** instead.
 3. Switch AnkiCreator's top toggle to **Anki** mode.
 
 ---

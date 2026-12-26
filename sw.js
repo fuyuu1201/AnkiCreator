@@ -1,4 +1,5 @@
-const CACHE_NAME = 'ankicreator-v70-offline-1';
+const CACHE_PREFIX = 'ankicreator-';
+const CACHE_NAME = 'ankicreator-v73-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -56,7 +57,7 @@ const cacheFreshAssets = async (cache, urls) => {
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
-        await cacheFreshAssets(cache, CORE_ASSETS);
+        await cache.addAll(CORE_ASSETS.map((url) => new Request(url, { cache: 'reload' })));
         await cacheFreshAssets(cache, OPTIONAL_ASSETS);
         await self.skipWaiting();
     })());
@@ -65,7 +66,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) =>
-            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+            Promise.all(
+                keys
+                    .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
+                    .map((k) => caches.delete(k))
+            )
         ).then(() => self.clients.claim())
     );
 });
@@ -86,6 +91,16 @@ self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
     if (req.url.startsWith('http://127.0.0.1:8765') || req.url.startsWith('http://localhost:8765')) return;
+
+    let url;
+    try {
+        url = new URL(req.url);
+    } catch {
+        return;
+    }
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin !== self.location.origin) {
+        return;
+    }
 
     // Réseau prioritaire pour HTML/JS/CSS (mise à jour immédiate sur iPad, repli cache hors-ligne)
     if (isAppCodeRequest(req)) {
@@ -111,7 +126,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
         caches.match(req).then((cached) => {
             const networkFetch = fetch(req).then((res) => {
-                if (res && (res.status === 200 || res.type === 'opaque')) {
+                if (res && res.status === 200) {
                     const copy = res.clone();
                     caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
                 }

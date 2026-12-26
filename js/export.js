@@ -7,6 +7,28 @@
     const DB_VERSION = 2;
     const CARDS_STORE = 'cards';
     const MEDIA_STORE = 'media';
+    const ANKI_CREATOR_MODEL_MOD = 1700000000;
+    const TAB_ID = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    const randomGuid = () => {
+        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&()*+,-./:;<=>?@[]^_`{|}~';
+        let out = '';
+        for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+    };
+
+    const queueChannel = (() => {
+        try {
+            if (window.location.protocol === 'file:' || typeof BroadcastChannel !== 'function') return null;
+            return new BroadcastChannel('ankicreator_queue_sync_v1');
+        } catch {
+            return null;
+        }
+    })();
+
+    const notifyOtherTabs = () => {
+        try { queueChannel?.postMessage({ type: 'queue-updated', tabId: TAB_ID }); } catch {}
+    };
 
     const DEFAULT_MODEL_CSS = `.card {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -77,14 +99,14 @@ img {
 
     const quickBytesHash = (u8) => {
         let h1 = 0x811c9dc5;
-        let h2 = 0x01000193;
+        let h2 = 0x9e3779b9;
         const len = u8.length;
-        const step = Math.max(1, Math.floor(len / 512));
-        for (let i = 0; i < len; i += step) {
-            h1 ^= u8[i];
+        for (let i = 0; i < len; i++) {
+            const b = u8[i];
+            h1 ^= b;
             h1 = Math.imul(h1, 16777619);
-            h2 ^= u8[len - 1 - i];
-            h2 = Math.imul(h2, 16777619);
+            h2 ^= b ^ (i & 0xff);
+            h2 = Math.imul(h2, 2246822519);
         }
         return `${len}_${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}`;
     };
@@ -201,7 +223,8 @@ img {
                 cardsStore.put(cardMeta);
             });
         } catch (e) {
-            console.warn('Persistance IndexedDB ignorée :', e);
+            console.warn('Persistance IndexedDB échouée :', e);
+            throw e;
         }
     };
 
@@ -228,14 +251,16 @@ img {
         }
     };
 
-    const clearQueueDB = async () => {
+    const deleteCardsAndMediaFromDB = async (cardIds = [], mediaIds = []) => {
         try {
             await withTx([CARDS_STORE, MEDIA_STORE], 'readwrite', (tx) => {
-                tx.objectStore(CARDS_STORE).clear();
-                tx.objectStore(MEDIA_STORE).clear();
+                const cardsStore = tx.objectStore(CARDS_STORE);
+                const mediaStore = tx.objectStore(MEDIA_STORE);
+                for (const cid of cardIds) cardsStore.delete(cid);
+                for (const mid of mediaIds) mediaStore.delete(mid);
             });
         } catch (e) {
-            console.warn('Nettoyage IndexedDB ignoré :', e);
+            console.warn('Suppression IndexedDB ignorée :', e);
         }
     };
 
@@ -245,46 +270,57 @@ img {
             const migratedList = [];
 
             for (const item of (rawItems || [])) {
-                const hasLegacyCaptures = Array.isArray(item.rectoCaptures) || Array.isArray(item.versoCaptures);
-                if (hasLegacyCaptures && !Array.isArray(item.rectoMedia)) {
-                    const mediaRecords = [];
-                    const rectoMedia = [];
-                    const versoMedia = [];
-                    (item.rectoCaptures || []).forEach((cap, idx) => {
-                        const { record, ref } = dataUrlToMediaRecord(cap, `r${idx}`);
-                        mediaRecords.push(record);
-                        rectoMedia.push(ref);
-                    });
-                    (item.versoCaptures || []).forEach((cap, idx) => {
-                        const { record, ref } = dataUrlToMediaRecord(cap, `v${idx}`);
-                        mediaRecords.push(record);
-                        versoMedia.push(ref);
-                    });
-                    const lightCard = {
-                        id: item.id,
-                        rectoText: item.rectoText || '',
-                        versoText: item.versoText || '',
-                        rectoMedia,
-                        versoMedia,
-                        deckPath: item.deckPath || 'Default',
-                        modelName: item.modelName || 'Basique',
-                        tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
-                        createdAt: item.createdAt || Date.now()
-                    };
-                    await saveCardWithMediaToDB(lightCard, mediaRecords);
-                    migratedList.push(lightCard);
-                } else {
-                    migratedList.push({
-                        id: item.id,
-                        rectoText: item.rectoText || '',
-                        versoText: item.versoText || '',
-                        rectoMedia: Array.isArray(item.rectoMedia) ? item.rectoMedia : [],
-                        versoMedia: Array.isArray(item.versoMedia) ? item.versoMedia : [],
-                        deckPath: item.deckPath || 'Default',
-                        modelName: item.modelName || 'Basique',
-                        tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
-                        createdAt: item.createdAt || Date.now()
-                    });
+                try {
+                    const hasLegacyCaptures = Array.isArray(item.rectoCaptures) || Array.isArray(item.versoCaptures);
+                    if (hasLegacyCaptures && !Array.isArray(item.rectoMedia)) {
+                        const mediaRecords = [];
+                        const rectoMedia = [];
+                        const versoMedia = [];
+                        (item.rectoCaptures || []).forEach((cap, idx) => {
+                            const { record, ref } = dataUrlToMediaRecord(cap, `r${idx}`);
+                            mediaRecords.push(record);
+                            rectoMedia.push(ref);
+                        });
+                        (item.versoCaptures || []).forEach((cap, idx) => {
+                            const { record, ref } = dataUrlToMediaRecord(cap, `v${idx}`);
+                            mediaRecords.push(record);
+                            versoMedia.push(ref);
+                        });
+                        const lightCard = {
+                            id: item.id,
+                            guid: typeof item.guid === 'string' && item.guid ? item.guid : randomGuid(),
+                            rectoText: item.rectoText || '',
+                            versoText: item.versoText || '',
+                            rectoMedia,
+                            versoMedia,
+                            deckPath: item.deckPath || 'Default',
+                            modelName: item.modelName || 'Basique',
+                            tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
+                            createdAt: item.createdAt || Date.now()
+                        };
+                        await saveCardWithMediaToDB(lightCard, mediaRecords);
+                        migratedList.push(lightCard);
+                    } else {
+                        const hadGuid = typeof item.guid === 'string' && item.guid.length > 0;
+                        const normalized = {
+                            id: item.id,
+                            guid: hadGuid ? item.guid : randomGuid(),
+                            rectoText: item.rectoText || '',
+                            versoText: item.versoText || '',
+                            rectoMedia: Array.isArray(item.rectoMedia) ? item.rectoMedia : [],
+                            versoMedia: Array.isArray(item.versoMedia) ? item.versoMedia : [],
+                            deckPath: item.deckPath || 'Default',
+                            modelName: item.modelName || 'Basique',
+                            tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
+                            createdAt: item.createdAt || Date.now()
+                        };
+                        if (!hadGuid) {
+                            await saveManyCardsMetaToDB([normalized]);
+                        }
+                        migratedList.push(normalized);
+                    }
+                } catch (cardErr) {
+                    console.warn('Migration de carte ignorée (enregistrement corrompu) :', item?.id, cardErr);
                 }
             }
 
@@ -679,6 +715,7 @@ img {
 
     const loadCapturesFromMediaRefs = async (refs = []) => {
         const list = [];
+        let missingCount = 0;
         for (const ref of refs) {
             const rec = await getMediaRecord(ref.id);
             const dataUrl = await mediaRecordToDataUrl(rec);
@@ -691,14 +728,26 @@ img {
                     naturalWidth: Number(ref.width) > 0 ? Math.round(Number(ref.width)) : 0,
                     naturalHeight: Number(ref.height) > 0 ? Math.round(Number(ref.height)) : 0
                 });
+            } else {
+                missingCount++;
             }
         }
-        return list;
+        return { captures: list, missingCount };
     };
 
     const startEditingCard = async (cardId) => {
         const card = state.exportQueue.find(c => c.id === cardId);
         if (!card) return;
+
+        const [rectoRes, versoRes] = await Promise.all([
+            loadCapturesFromMediaRefs(card.rectoMedia),
+            loadCapturesFromMediaRefs(card.versoMedia)
+        ]);
+
+        if (rectoRes.missingCount + versoRes.missingCount > 0) {
+            utils.showMessage(t('editMissingMediaErr'), true);
+            return;
+        }
 
         if (!state.editingCardId) {
             editingBackup = {
@@ -714,15 +763,11 @@ img {
             };
         }
 
-        const [rectoCaps, versoCaps] = await Promise.all([
-            loadCapturesFromMediaRefs(card.rectoMedia),
-            loadCapturesFromMediaRefs(card.versoMedia)
-        ]);
-
+        utils.bumpDraftGeneration?.();
         state.editingCardId = card.id;
         dom.frontInput.value = card.rectoText || '';
         dom.backInput.value = card.versoText || '';
-        state.captures = { recto: rectoCaps, verso: versoCaps };
+        state.captures = { recto: rectoRes.captures, verso: versoRes.captures };
         AnkiApp.editor?.setActiveTags?.(card.tags || [], { pushUndo: false });
         if (card.modelName) {
             dom.modelInput.value = card.modelName;
@@ -736,13 +781,16 @@ img {
         utils.updateMathPreview('verso');
         closeExportModal();
         updateEditingUI();
+        AnkiApp.undo?.updateButton?.();
         dom.frontInput.focus();
         utils.showMessage(t('cardLoadedForEditMsg'));
     };
 
     const cancelEditingCard = (restoreBackup = true) => {
         if (!state.editingCardId) return;
+        const finishedEditId = state.editingCardId;
         state.editingCardId = null;
+        utils.bumpDraftGeneration?.();
 
         if (restoreBackup && editingBackup) {
             dom.frontInput.value = editingBackup.front;
@@ -763,6 +811,7 @@ img {
             utils.updateMathPreview('verso');
         }
         editingBackup = null;
+        AnkiApp.undo?.purgeEditingScope?.(finishedEditId);
         updateEditingUI();
     };
 
@@ -778,6 +827,7 @@ img {
         if (countLabel) {
             if (deckCount > 1) countLabel.textContent = t('queueCardsDecks', { cards: count, decks: deckCount });
             else countLabel.textContent = t('queueCardsReady', { count, s: plural(count) });
+            countLabel.disabled = count === 0;
         }
         if (btnOpenModal) btnOpenModal.disabled = count === 0;
         if (btnSubmit && state.appMode === 'apkg') {
@@ -848,7 +898,33 @@ img {
     };
 
     // --- Ajout / Modification / Suppression de cartes (Blobs off-RAM) ---
+    let isAddingCard = false;
+
+    const addSyntheticDemoCard = async ({ rectoText = '', versoText = '', deckPath = null } = {}) => {
+        const cardItem = {
+            id: `tour_card_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            guid: randomGuid(),
+            rectoText: String(rectoText || ''),
+            versoText: String(versoText || ''),
+            rectoMedia: [],
+            versoMedia: [],
+            deckPath: deckPath || getDeckPath(),
+            modelName: dom.modelInput?.value?.trim?.() || t('defaultModelName'),
+            tags: [],
+            createdAt: Date.now()
+        };
+        try {
+            await saveCardWithMediaToDB(cardItem, []);
+        } catch (err) {
+            console.warn('Carte de démo non persistée :', err);
+        }
+        state.exportQueue.push(cardItem);
+        updateQueueUI();
+        return cardItem.id;
+    };
+
     const addCurrentCard = async () => {
+        if (isAddingCard) return;
         const rectoText = dom.frontInput.value.trim();
         const versoText = dom.backInput.value.trim();
         const modelName = dom.modelInput.value.trim() || t('defaultModelName');
@@ -858,6 +934,8 @@ img {
         if (!rectoText && state.captures.recto.length === 0) return utils.showMessage(t('frontEmptyErr'), true);
         if (!versoText && state.captures.verso.length === 0) return utils.showMessage(t('backEmptyErr'), true);
 
+        isAddingCard = true;
+        try {
         try { localStorage.setItem('anki_last_model', modelName); } catch {}
         registerDeckPathInMemory(deckPath);
 
@@ -875,24 +953,43 @@ img {
             versoMedia.push(ref);
         });
 
+        const showIdbWriteError = (err) => {
+            const isQuota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
+            utils.showMessage(t(isQuota ? 'idbQuotaErr' : 'idbSaveErr'), true);
+        };
+
         if (state.editingCardId) {
-            const existing = state.exportQueue.find(c => c.id === state.editingCardId);
+            const finishedEditId = state.editingCardId;
+            const existing = state.exportQueue.find(c => c.id === finishedEditId);
             if (existing) {
                 const oldMediaIds = [
                     ...(existing.rectoMedia || []).map(m => m.id),
                     ...(existing.versoMedia || []).map(m => m.id)
                 ];
-                existing.rectoText = rectoText;
-                existing.versoText = versoText;
-                existing.rectoMedia = rectoMedia;
-                existing.versoMedia = versoMedia;
-                existing.deckPath = deckPath;
-                existing.modelName = modelName;
-                existing.tags = tags;
-                await saveCardWithMediaToDB(existing, mediaRecords, oldMediaIds);
+                const updatedCard = {
+                    ...existing,
+                    guid: typeof existing.guid === 'string' && existing.guid ? existing.guid : randomGuid(),
+                    rectoText,
+                    versoText,
+                    rectoMedia,
+                    versoMedia,
+                    deckPath,
+                    modelName,
+                    tags
+                };
+                try {
+                    await saveCardWithMediaToDB(updatedCard, mediaRecords, oldMediaIds);
+                } catch (err) {
+                    showIdbWriteError(err);
+                    return;
+                }
+                Object.assign(existing, updatedCard);
             }
             state.editingCardId = null;
             editingBackup = null;
+            utils.bumpDraftGeneration?.();
+            AnkiApp.undo?.purgeEditingScope?.(finishedEditId);
+            notifyOtherTabs();
 
             dom.frontInput.value = '';
             dom.backInput.value = '';
@@ -911,6 +1008,7 @@ img {
 
         const cardItem = {
             id: `card_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            guid: randomGuid(),
             rectoText,
             versoText,
             rectoMedia,
@@ -921,10 +1019,18 @@ img {
             createdAt: Date.now()
         };
 
+        try {
+            await saveCardWithMediaToDB(cardItem, mediaRecords);
+        } catch (err) {
+            showIdbWriteError(err);
+            return;
+        }
+
         AnkiApp.undo.push(t('undoExportAdd'), 'export_add', { exportedCardId: cardItem.id });
+        utils.bumpDraftGeneration?.();
 
         state.exportQueue.push(cardItem);
-        await saveCardWithMediaToDB(cardItem, mediaRecords);
+        notifyOtherTabs();
         AnkiApp.stats?.increment(1);
         updateQueueUI();
 
@@ -939,6 +1045,9 @@ img {
         utils.setMathTarget(dom.frontInput, t('frontLabel'));
 
         utils.showMessage(t('cardAddedToBatchMsg', { deck: deckPath.split('::').pop(), count: state.exportQueue.length }));
+        } finally {
+            isAddingCard = false;
+        }
     };
 
     const removeCardById = async (cardId) => {
@@ -951,6 +1060,7 @@ img {
                 ...(removed.versoMedia || []).map(m => m.id)
             ];
             await deleteCardAndMediaFromDB(cardId, mediaIds);
+            notifyOtherTabs();
             updateQueueUI();
             renderModalCardList();
         }
@@ -969,6 +1079,7 @@ img {
             }
         });
         await saveManyCardsMetaToDB(changed);
+        notifyOtherTabs();
 
         state.savedDeckPaths = state.savedDeckPaths.map(p => (p === oldPath ? newPath : p));
         registerDeckPathInMemory(newPath);
@@ -991,12 +1102,18 @@ img {
             return;
         }
         if (state.editingCardId) cancelEditingCard(false);
+        const cardIds = state.exportQueue.map((c) => c.id);
+        const mediaIds = state.exportQueue.flatMap((c) => [
+            ...(c.rectoMedia || []).map((m) => m.id),
+            ...(c.versoMedia || []).map((m) => m.id)
+        ]);
         state.exportQueue = [];
         state.savedDeckPaths = [];
         inlineEditingDeckPath = null;
         openAccordionPaths.clear();
         saveDeckPathsMemory();
-        await clearQueueDB();
+        await deleteCardsAndMediaFromDB(cardIds, mediaIds);
+        notifyOtherTabs();
         updateQueueUI();
         renderModalCardList();
         utils.showMessage(t('batchCleared'));
@@ -1298,13 +1415,6 @@ img {
     };
 
     // --- Moteur SQLite + JSZip (chargé à la demande) ---
-    const randomGuid = () => {
-        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&()*+,-./:;<=>?@[]^_`{|}~';
-        let out = '';
-        for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
-        return out;
-    };
-
     const fieldChecksum = (sfld) => parseInt(sha1Hex(sfld).slice(0, 8), 16);
 
     const deterministicAnkiId = (namespace, label) => {
@@ -1627,7 +1737,7 @@ img {
                 const backFld = useEnglishFields ? 'Back' : 'Verso';
                 const cardTmplName = useEnglishFields ? 'Card 1' : 'Carte 1';
                 modelsObj[String(mid)] = {
-                    id: mid, name, type: 0, mod: nowSec, usn: -1, sortf: 0, did: primaryDeckId,
+                    id: mid, name, type: 0, mod: ANKI_CREATOR_MODEL_MOD, usn: -1, sortf: 0, did: primaryDeckId,
                     tmpls: [{
                         name: cardTmplName, ord: 0, qfmt: `{{${frontFld}}}`,
                         afmt: `{{FrontSide}}\n\n<hr id=answer>\n\n{{${backFld}}}`,
@@ -1676,6 +1786,7 @@ img {
                 insertCol.free();
             }
 
+            let missingMediaCount = 0;
             const buildSideHtmlAsync = async (rawText, mediaRefs, sidePrefix, cardIdx) => {
                 const parts = [];
                 if (rawText) parts.push(utils.formatTextHtml(rawText));
@@ -1683,7 +1794,10 @@ img {
                     const ref = mediaRefs[imgIdx];
                     const rec = await getMediaRecord(ref.id);
                     const u8 = await mediaRecordToUint8Array(rec);
-                    if (!u8) continue;
+                    if (!u8) {
+                        missingMediaCount++;
+                        continue;
+                    }
                     const hashKey = rec.hash || ref.id;
                     let filename = mediaFilenameByHash.get(hashKey);
                     if (!filename) {
@@ -1716,12 +1830,17 @@ img {
                     const csum = fieldChecksum(sfld);
                     const tagsField = utils.formatAnkiTagsField(item.tags || []);
 
-                    insertNote.run([nid, randomGuid(), mid, nowSec, -1, tagsField, flds, sfld, csum, 0, '']);
+                    const stableGuid = typeof item.guid === 'string' && item.guid ? item.guid : randomGuid();
+                    insertNote.run([nid, stableGuid, mid, nowSec, -1, tagsField, flds, sfld, csum, 0, '']);
                     insertCard.run([cid, nid, did, 0, nowSec, -1, 0, 0, idx + 1, 0, 0, 0, 0, 0, 0, 0, 0, '']);
                 }
             } finally {
                 insertNote.free();
                 insertCard.free();
+            }
+
+            if (missingMediaCount > 0) {
+                utils.showMessage(t('exportMissingMediaWarn', { count: missingMediaCount }), true);
             }
 
             sqliteBinary = db.export();
@@ -1824,8 +1943,31 @@ img {
         state.exportQueue = await loadQueueFromDB();
         state.exportQueue.forEach((c) => registerDeckPathInMemory(c.deckPath));
 
+        queueChannel?.addEventListener('message', async (ev) => {
+            if (!ev?.data || ev.data.type !== 'queue-updated' || ev.data.tabId === TAB_ID) return;
+            const prevEditingCard = state.editingCardId
+                ? state.exportQueue.find((c) => c.id === state.editingCardId)
+                : null;
+            state.exportQueue = await loadQueueFromDB();
+            if (state.editingCardId) {
+                const updatedEditingCard = state.exportQueue.find((c) => c.id === state.editingCardId);
+                if (
+                    !updatedEditingCard ||
+                    (prevEditingCard && JSON.stringify(prevEditingCard) !== JSON.stringify(updatedEditingCard))
+                ) {
+                    utils.showMessage(t('multiTabEditConflictWarn'), true);
+                }
+            }
+            updateQueueUI();
+            const exportModal = document.getElementById('export-apkg-modal');
+            if (exportModal && !exportModal.classList.contains('hidden')) {
+                renderModalCardList();
+            }
+        });
+
         document.getElementById('btn-mode-direct')?.addEventListener('click', () => setMode('direct'));
         document.getElementById('btn-mode-apkg')?.addEventListener('click', () => setMode('apkg'));
+        document.getElementById('apkg-queue-count')?.addEventListener('click', openExportModal);
         document.getElementById('btn-open-export-modal')?.addEventListener('click', openExportModal);
         document.getElementById('btn-close-export-modal')?.addEventListener('click', closeExportModal);
         document.getElementById('btn-download-apkg')?.addEventListener('click', generateAndDownloadExport);
@@ -1895,8 +2037,9 @@ img {
         if (!Array.isArray(segments)) return;
         const cleaned = segments
             .flatMap((s) => String(s ?? '').split('::'))
-            .map((s) => s.trim())
-            .filter(Boolean);
+            .map((s) => s.trim().slice(0, 100))
+            .filter(Boolean)
+            .slice(0, 20);
         if (cleaned.length === 0) return;
         state.exportPathSegments = cleaned;
         savePathSegments();
@@ -1905,14 +2048,16 @@ img {
 
     const setSavedDeckPaths = (paths) => {
         if (!Array.isArray(paths)) return;
+        const MAX_SAVED_DECKS = 500;
         const seen = new Set();
         const cleaned = [];
-        paths.forEach((p) => {
-            const norm = AnkiApp.favorites?.normalize(p) || String(p ?? '').trim();
-            if (!norm || norm === 'Default' || seen.has(norm)) return;
+        for (const p of paths) {
+            if (cleaned.length >= MAX_SAVED_DECKS) break;
+            const norm = AnkiApp.favorites?.normalize(String(p ?? '').slice(0, 300)) || String(p ?? '').slice(0, 300).trim();
+            if (!norm || norm === 'Default' || seen.has(norm)) continue;
             seen.add(norm);
             cleaned.push(norm);
-        });
+        }
         if (paths.length > 0 && cleaned.length === 0) return;
         state.savedDeckPaths = cleaned;
         saveDeckPathsMemory();
@@ -1920,7 +2065,7 @@ img {
     };
 
     AnkiApp.exporter = {
-        init, setMode, addCurrentCard, removeCardById, clearQueue,
+        init, setMode, addCurrentCard, addSyntheticDemoCard, removeCardById, clearQueue,
         getDeckPath, getSqlJs, ensureApkgEngine, deterministicAnkiId,
         startNewDeck, cancelEditingCard, triggerBlobDownload,
         setPathSegments, setSavedDeckPaths
