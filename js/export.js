@@ -235,7 +235,8 @@ img {
                 for (const card of cards) store.put(card);
             });
         } catch (e) {
-            console.warn('Persistance IndexedDB ignorée :', e);
+            console.warn('Persistance IndexedDB échouée :', e);
+            throw e;
         }
     };
 
@@ -315,7 +316,7 @@ img {
                             createdAt: item.createdAt || Date.now()
                         };
                         if (!hadGuid) {
-                            await saveManyCardsMetaToDB([normalized]);
+                            await saveManyCardsMetaToDB([normalized]).catch(() => {});
                         }
                         migratedList.push(normalized);
                     }
@@ -779,7 +780,7 @@ img {
         AnkiApp.editor.renderCaptures();
         utils.updateMathPreview('recto');
         utils.updateMathPreview('verso');
-        closeExportModal();
+        closeExportModal({ restoreFocus: false });
         updateEditingUI();
         AnkiApp.undo?.updateButton?.();
         dom.frontInput.focus();
@@ -984,6 +985,26 @@ img {
                     return;
                 }
                 Object.assign(existing, updatedCard);
+            } else {
+                const recreatedCard = {
+                    id: finishedEditId,
+                    guid: randomGuid(),
+                    rectoText,
+                    versoText,
+                    rectoMedia,
+                    versoMedia,
+                    deckPath,
+                    modelName,
+                    tags,
+                    createdAt: Date.now()
+                };
+                try {
+                    await saveCardWithMediaToDB(recreatedCard, mediaRecords);
+                } catch (err) {
+                    showIdbWriteError(err);
+                    return;
+                }
+                state.exportQueue.push(recreatedCard);
             }
             state.editingCardId = null;
             editingBackup = null;
@@ -1071,14 +1092,23 @@ img {
         inlineEditingDeckPath = null;
         if (!newPath || newPath === oldPath) { renderModalCardList(); return; }
 
-        const changed = [];
+        const changedPairs = [];
         state.exportQueue.forEach((card) => {
             if ((card.deckPath || 'Default') === oldPath) {
-                card.deckPath = newPath;
-                changed.push(card);
+                changedPairs.push({ card, next: { ...card, deckPath: newPath } });
             }
         });
-        await saveManyCardsMetaToDB(changed);
+        try {
+            await saveManyCardsMetaToDB(changedPairs.map((p) => p.next));
+        } catch (err) {
+            const isQuota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
+            utils.showMessage(t(isQuota ? 'idbQuotaErr' : 'idbSaveErr'), true);
+            renderModalCardList();
+            return;
+        }
+        changedPairs.forEach(({ card }) => {
+            card.deckPath = newPath;
+        });
         notifyOtherTabs();
 
         state.savedDeckPaths = state.savedDeckPaths.map(p => (p === oldPath ? newPath : p));
@@ -1410,12 +1440,12 @@ img {
         getSqlJs().catch(() => {});
     };
 
-    const closeExportModal = () => {
+    const closeExportModal = (options = {}) => {
         const modal = document.getElementById('export-apkg-modal');
         if (!modal || modal.classList.contains('hidden')) return;
         inlineEditingDeckPath = null;
         modal.classList.add('hidden');
-        AnkiApp.modalFocus?.deactivate(modal);
+        AnkiApp.modalFocus?.deactivate(modal, { restoreFocus: options.restoreFocus !== false });
     };
 
     // --- Moteur SQLite + JSZip (chargé à la demande) ---
@@ -1488,9 +1518,12 @@ img {
 
     const showIOSDownloadSheet = (blob, filename) => {
         const existing = document.getElementById('anki-ios-download-sheet');
-        if (existing) existing.remove();
+        if (existing) {
+            AnkiApp.modalFocus?.deactivate(existing, { restoreFocus: false });
+            existing.remove();
+        }
         if (activeReadyDownloadKeyHandler) {
-            document.removeEventListener('keydown', activeReadyDownloadKeyHandler);
+            document.removeEventListener('keydown', activeReadyDownloadKeyHandler, true);
             activeReadyDownloadKeyHandler = null;
         }
         if (activeReadyDownloadUrl) {
@@ -1901,8 +1934,8 @@ img {
             const rawName = document.getElementById('apkg-filename-input')?.value || getCleanSegments().pop();
             const finalFilename = `${sanitizeFilename(rawName).replace(/\.apkg$/i, '')}.apkg`;
 
+            closeExportModal({ restoreFocus: !isIOSOrIPadOS() });
             triggerBlobDownload(apkgBlob, finalFilename);
-            closeExportModal();
             utils.showMessage(isIOSOrIPadOS() ? t('fileReadyMsg', { name: finalFilename }) : t('fileDownloadedMsg', { name: finalFilename }));
         } catch (err) {
             console.error(err);
@@ -1936,8 +1969,8 @@ img {
                 bundleZip.file(filename, blob, { compression: 'STORE' });
             }
             const zipBlob = await bundleZip.generateAsync({ type: 'blob' });
+            closeExportModal({ restoreFocus: !isIOSOrIPadOS() });
             triggerBlobDownload(zipBlob, 'Paquets_Anki_Separes.zip');
-            closeExportModal();
             utils.showMessage(isIOSOrIPadOS() ? t('zipReadyMsg', { count: deckGroups.size }) : t('zipDownloadedMsg', { count: deckGroups.size }));
         } catch (err) {
             console.error(err);

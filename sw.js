@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v73-offline-1';
+const CACHE_NAME = 'ankicreator-v74-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -75,6 +75,16 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+const isIndexRequest = (req, url) => {
+    if (req.mode === 'navigate') return true;
+    try {
+        const scopePath = new URL(self.registration.scope).pathname;
+        return url.pathname === scopePath || url.pathname === `${scopePath}index.html`;
+    } catch {
+        return url.pathname === '/' || url.pathname.endsWith('/index.html');
+    }
+};
+
 const isAppCodeRequest = (req) => {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return false;
@@ -104,17 +114,18 @@ self.addEventListener('fetch', (event) => {
 
     // Réseau prioritaire pour HTML/JS/CSS (mise à jour immédiate sur iPad, repli cache hors-ligne)
     if (isAppCodeRequest(req)) {
+        const cacheKey = isIndexRequest(req, url) ? './index.html' : req;
         event.respondWith(
             fetch(req).then((res) => {
                 if (res && res.status === 200) {
                     const copy = res.clone();
                     event.waitUntil(
-                        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {})
+                        caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {})
                     );
                 }
                 return res;
             }).catch(() =>
-                caches.match(req).then((cached) =>
+                caches.match(cacheKey).then((cached) =>
                     cached || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)
                 )
             )

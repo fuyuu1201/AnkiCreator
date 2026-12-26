@@ -1129,6 +1129,7 @@
         const viewCenterY = (containerRect.top + containerRect.bottom) / 2;
 
         const toRender = [];
+        const visibleCandidates = [];
         const protectedSet = new Set();
         let closestPageNum = 1;
         let closestDist = Infinity;
@@ -1143,11 +1144,18 @@
             }
 
             if (bottom >= viewTop && top <= viewBottom) {
-                protectedSet.add(entry.pageNum);
+                visibleCandidates.push({ entry, dist: centerDist });
                 entry.lastUsed = performance.now();
-                if (entry.renderedScale !== state.baseScale && !(entry.renderPromise && entry.renderingScale === state.baseScale)) {
-                    toRender.push({ entry, dist: centerDist });
-                }
+            }
+        }
+
+        visibleCandidates.sort((a, b) => a.dist - b.dist);
+        const maxProtected = Math.min(MAX_RENDERED_PAGES, visibleCandidates.length);
+        for (let i = 0; i < maxProtected; i++) {
+            const entry = visibleCandidates[i].entry;
+            protectedSet.add(entry.pageNum);
+            if (entry.renderedScale !== state.baseScale && !(entry.renderPromise && entry.renderingScale === state.baseScale)) {
+                toRender.push(visibleCandidates[i]);
             }
         }
 
@@ -1157,7 +1165,6 @@
         if (toRender.length === 0 || activeRenderCount >= MAX_CONCURRENT_RENDERS) return;
 
         // Priorité absolue aux pages les plus proches du centre de l'écran
-        toRender.sort((a, b) => a.dist - b.dist);
         const sessionId = activeSessionId;
         const targetScale = state.baseScale;
 
@@ -1250,7 +1257,7 @@
                     await new Promise(r => setTimeout(r, 16));
                 }
             };
-            if (numPages > 1 && !isHeavyFile && !IS_IPAD_OR_TOUCH) setTimeout(probeRemainingPages, 100);
+            if (numPages > 1 && numPages <= 200 && !isHeavyFile && !IS_IPAD_OR_TOUCH) setTimeout(probeRemainingPages, 100);
         }
 
         if (!tab.hasCustomScale && window.innerWidth < 768 && tab.pageMetrics[0]?.width) {
@@ -1659,22 +1666,45 @@
             renderPdfTabs();
             if (dom.openPdfLabel) dom.openPdfLabel.textContent = t('openingPdf');
             try {
-                const { pdfDoc, objectUrl, password } = await loadPdfDocumentFast(targetTab.file, targetTab.password || '');
-                if (state.activePdfTabId !== targetTab.id) {
-                    try { await pdfDoc.destroy(); } catch {}
-                    if (objectUrl) URL.revokeObjectURL(objectUrl);
+                if (!targetTab._wakePromise) {
+                    targetTab._wakePromise = loadPdfDocumentFast(targetTab.file, targetTab.password || '')
+                        .then((loaded) => {
+                            targetTab._wakePromise = null;
+                            if (!state.pdfTabs.includes(targetTab)) {
+                                try { loaded.pdfDoc?.destroy?.(); } catch {}
+                                if (loaded.objectUrl) URL.revokeObjectURL(loaded.objectUrl);
+                                return null;
+                            }
+                            if (targetTab.pdfDoc && targetTab.pdfDoc !== loaded.pdfDoc) {
+                                try { targetTab.pdfDoc.destroy?.(); } catch {}
+                            }
+                            if (targetTab.objectUrl && targetTab.objectUrl !== loaded.objectUrl) {
+                                URL.revokeObjectURL(targetTab.objectUrl);
+                            }
+                            targetTab.pdfDoc = loaded.pdfDoc;
+                            targetTab.numPages = loaded.pdfDoc.numPages;
+                            targetTab.objectUrl = loaded.objectUrl;
+                            if (loaded.password) targetTab.password = loaded.password;
+                            return loaded;
+                        })
+                        .catch((err) => {
+                            targetTab._wakePromise = null;
+                            throw err;
+                        });
+                }
+                await targetTab._wakePromise;
+                if (state.activePdfTabId !== targetTab.id || !state.pdfTabs.includes(targetTab)) {
                     return;
                 }
-                targetTab.pdfDoc = pdfDoc;
-                targetTab.numPages = pdfDoc.numPages;
-                targetTab.objectUrl = objectUrl;
-                if (password) targetTab.password = password;
             } catch (err) {
                 if (!err?.isPasswordCancelled) console.error('Réveil onglet PDF échoué :', err);
-                state.activePdfTabId = prevActiveTabId;
+                if (state.activePdfTabId === targetTab.id) {
+                    const prevStillExists = prevActiveTabId && state.pdfTabs.some((tb) => tb.id === prevActiveTabId);
+                    state.activePdfTabId = prevStillExists ? prevActiveTabId : (state.pdfTabs[0]?.id || null);
+                }
                 renderPdfTabs();
                 showPdfLoadError(targetTab.name, err, true);
-                if (dom.openPdfLabel) dom.openPdfLabel.textContent = t('openPdfShort');
+                if (dom.openPdfLabel) dom.openPdfLabel.textContent = state.pdfTabs.length > 0 ? t('openPdfShort') : t('openPdfBtn');
                 return;
             }
         }
@@ -1900,10 +1930,12 @@
         const passwordState = { value: initialPassword || '', triedInitial: false, cancelled: false };
 
         if (file.size > 512 * 1024 && typeof pdfjsLib.PDFDataRangeTransport === 'function') {
+            let transport = null;
+            let rangeTask = null;
             try {
                 const initialEnd = Math.min(CHUNK_SIZE, file.size);
                 const initialBuf = await file.slice(0, initialEnd).arrayBuffer();
-                const transport = new pdfjsLib.PDFDataRangeTransport(file.size, new Uint8Array(initialBuf));
+                transport = new pdfjsLib.PDFDataRangeTransport(file.size, new Uint8Array(initialBuf));
                 let aborted = false;
 
                 transport.requestDataRange = (begin, end) => {
@@ -1915,7 +1947,7 @@
                 };
                 transport.abort = () => { aborted = true; };
 
-                const task = pdfjsLib.getDocument({
+                rangeTask = pdfjsLib.getDocument({
                     range: transport,
                     length: file.size,
                     rangeChunkSize: CHUNK_SIZE,
@@ -1923,32 +1955,41 @@
                     disableStream: true,
                     isEvalSupported: false
                 });
-                const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
+                const pdfDoc = await awaitPdfLoadingTask(rangeTask, file.name, passwordState);
                 return { pdfDoc, objectUrl: null, password: passwordState.value };
             } catch (rangeErr) {
+                try { transport?.abort?.(); } catch {}
+                try { await rangeTask?.destroy?.(); } catch {}
                 if (rangeErr?.isPasswordCancelled || rangeErr?.name === 'PasswordException') throw rangeErr;
                 console.warn('RangeTransport indisponible pour ce PDF, repli Object URL :', rangeErr);
             }
         }
 
         const objectUrl = URL.createObjectURL(file);
+        let objTask = null;
         try {
-            const task = pdfjsLib.getDocument({
+            objTask = pdfjsLib.getDocument({
                 url: objectUrl,
                 rangeChunkSize: CHUNK_SIZE,
                 disableAutoFetch: true,
                 disableStream: false,
                 isEvalSupported: false
             });
-            const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
+            const pdfDoc = await awaitPdfLoadingTask(objTask, file.name, passwordState);
             return { pdfDoc, objectUrl, password: passwordState.value };
         } catch (objErr) {
+            try { await objTask?.destroy?.(); } catch {}
             URL.revokeObjectURL(objectUrl);
             if (objErr?.isPasswordCancelled || objErr?.name === 'PasswordException') throw objErr;
             const buffer = await file.arrayBuffer();
-            const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false });
-            const pdfDoc = await awaitPdfLoadingTask(task, file.name, passwordState);
-            return { pdfDoc, objectUrl: null, password: passwordState.value };
+            const dataTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false });
+            try {
+                const pdfDoc = await awaitPdfLoadingTask(dataTask, file.name, passwordState);
+                return { pdfDoc, objectUrl: null, password: passwordState.value };
+            } catch (dataErr) {
+                try { await dataTask?.destroy?.(); } catch {}
+                throw dataErr;
+            }
         }
     };
 

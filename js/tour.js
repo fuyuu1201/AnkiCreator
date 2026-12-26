@@ -955,6 +955,9 @@
         hubEl?.classList.remove('hidden');
         overlay?.classList.remove('hidden');
         setFullBackdrop();
+        if (!pausedForModalId && hubEl) {
+            AnkiApp.modalFocus?.activate(hubEl);
+        }
 
         if (btnHubLang) btnHubLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
 
@@ -989,6 +992,7 @@
         visitedTopics.add(topicId);
         viewMode = 'topic';
         activeTopicId = topicId;
+        AnkiApp.modalFocus?.deactivate(hubEl, { restoreFocus: false });
         hubEl?.classList.add('hidden');
         tooltipEl?.classList.remove('hidden');
         await renderStep(0);
@@ -1203,10 +1207,26 @@
         clearInterval(captureWatchInterval);
         clearAlsoHighlights();
         markTourSeen();
+        AnkiApp.modalFocus?.deactivate(hubEl, { restoreFocus: false });
         hubEl?.classList.add('hidden');
         tooltipEl?.classList.remove('hidden');
         overlay?.classList.add('hidden');
         await cleanupDemoArtifacts();
+    };
+
+    const findCurrentlyOpenModalId = () => {
+        const divModals = ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'tutorial-modal'];
+        for (const id of divModals) {
+            const el = document.getElementById(id);
+            if (el && !el.classList.contains('hidden')) return id;
+        }
+        const nativeDialogs = ['recto-shortcuts-dialog', 'math-shortcuts-dialog', 'pdf-password-dialog'];
+        for (const id of nativeDialogs) {
+            const el = document.getElementById(id);
+            if (el && el.hasAttribute('open')) return id;
+        }
+        if (document.getElementById('anki-ios-download-sheet')) return 'anki-ios-download-sheet';
+        return null;
     };
 
     const initSessionState = () => {
@@ -1215,7 +1235,10 @@
             AnkiApp.exporter?.setMode?.('apkg');
         }
         active = true;
-        pausedForModalId = null;
+        pausedForModalId = findCurrentlyOpenModalId();
+        if (pausedForModalId) {
+            overlay?.classList.add('hidden');
+        }
         demoCardIds = [];
         demoCaptureIds = new Set();
         demoAddedFrontText = false;
@@ -1289,7 +1312,7 @@
         }
     });
 
-    ['recto-shortcuts-dialog', 'math-shortcuts-dialog'].forEach((dialogId) => {
+    ['recto-shortcuts-dialog', 'math-shortcuts-dialog', 'pdf-password-dialog'].forEach((dialogId) => {
         const dlgEl = document.getElementById(dialogId);
         if (dlgEl && 'MutationObserver' in window) {
             new MutationObserver(() => {
@@ -1314,8 +1337,10 @@
         const target = e.target;
         if (!target) return;
 
+        // Always allow native open dialogs and iOS download sheet (Top Layer)
+        if (target.closest?.('dialog[open], #anki-ios-download-sheet')) return;
         // Autorise les clics synthetiques (ex: <label> -> <input type="file">)
-        if (target.id === 'file-input' || (e.clientX === 0 && e.clientY === 0 && target.tagName === 'INPUT')) return;
+        if (target.id === 'file-input') return;
         // Autorise la bulle flottante de selection de texte PDF
         const textPop = document.getElementById('pdf-text-popover');
         if (textPop && textPop.contains(target)) return;
@@ -1457,17 +1482,18 @@
     btnHubClose?.addEventListener('click', () => stop());
     btnHubFinish?.addEventListener('click', () => stop());
     btnHubBack?.addEventListener('click', () => {
+        AnkiApp.modalFocus?.deactivate(hubEl, { restoreFocus: false });
         viewMode = 'part1';
         activeTopicId = null;
         renderStep(0);
     });
 
     document.getElementById('btn-replay-tour')?.addEventListener('click', () => {
-        document.getElementById('tutorial-modal')?.classList.add('hidden');
+        AnkiApp.ui?.closeHelpModal?.({ restoreFocus: false });
         start(0);
     });
     document.getElementById('btn-replay-topics')?.addEventListener('click', () => {
-        document.getElementById('tutorial-modal')?.classList.add('hidden');
+        AnkiApp.ui?.closeHelpModal?.({ restoreFocus: false });
         openTopics();
     });
 

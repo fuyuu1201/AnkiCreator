@@ -1391,10 +1391,11 @@
         }
     };
 
+    const hasOwn = Object.prototype.hasOwnProperty;
     const t = (key, vars = null) => {
         const table = DICT[currentLang] || DICT.fr;
-        let val = table[key];
-        if (val === undefined) val = DICT.fr[key];
+        let val = hasOwn.call(table, key) ? table[key] : undefined;
+        if (val === undefined && hasOwn.call(DICT.fr, key)) val = DICT.fr[key];
         if (val === undefined) return key;
         if (typeof val !== 'string' || !vars) return val;
         return val.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ''));
@@ -1496,7 +1497,9 @@
             setLang(currentLang === 'en' ? 'fr' : 'en');
         });
         const modelInput = document.getElementById('model-name');
-        if (modelInput && !localStorage.getItem('anki_last_model')) {
+        let hasSavedModel = false;
+        try { hasSavedModel = Boolean(localStorage.getItem('anki_last_model')); } catch {}
+        if (modelInput && !hasSavedModel) {
             const nextDefault = t('defaultModelName');
             modelInput.value = nextDefault;
             const lbl = document.getElementById('model-summary-label');

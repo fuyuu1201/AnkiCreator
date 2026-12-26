@@ -560,21 +560,20 @@
     dom.modelInput?.addEventListener('input', syncModelSummaryLabel);
     syncModelSummaryLabel();
 
-    AnkiApp.ui = { setMathKeyboardOpen, syncModelSummaryLabel };
-
     const modal = document.getElementById('tutorial-modal');
     const openHelpModal = () => {
         if (!modal) return;
         modal.classList.remove('hidden');
         AnkiApp.modalFocus?.activate(modal);
     };
-    const closeHelpModal = () => {
+    const closeHelpModal = (options = {}) => {
         if (!modal || modal.classList.contains('hidden')) return;
         modal.classList.add('hidden');
-        AnkiApp.modalFocus?.deactivate(modal);
+        AnkiApp.modalFocus?.deactivate(modal, { restoreFocus: options.restoreFocus !== false });
     };
+    AnkiApp.ui = { setMathKeyboardOpen, syncModelSummaryLabel, closeHelpModal };
     document.getElementById('btn-help').addEventListener('click', openHelpModal);
-    document.getElementById('btn-close-modal').addEventListener('click', closeHelpModal);
+    document.getElementById('btn-close-modal').addEventListener('click', () => closeHelpModal());
     modal.addEventListener('click', (e) => { if (e.target === modal) closeHelpModal(); });
 
     // Économie de batterie quand l'onglet passe en arrière-plan

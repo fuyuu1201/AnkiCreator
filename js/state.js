@@ -438,7 +438,7 @@ AnkiApp.utils = {
         clearTimeout(mathPreviewTimeouts[side]);
         mathPreviewTimeouts[side] = setTimeout(() => {
             const val = inputEl.value.trim();
-            const hasLatex = /\\[\(\[]|\$\$|\$[^$\n]+\$|\\begin\{[a-z*]+\}/i.test(val);
+            const hasLatex = /\\[\(\[]/.test(val);
             if (!val || !hasLatex) {
                 wrapperEl.classList.add('hidden');
                 wrapperEl.classList.remove('flex');
@@ -697,8 +697,8 @@ AnkiApp.utils = {
         const webpQuality = options.webpQuality ?? preset.webpQuality;
         const jpegQuality = options.jpegQuality ?? preset.jpegQuality;
 
-        const srcW = sourceCanvas.width || 1;
-        const srcH = sourceCanvas.height || 1;
+        const srcW = sourceCanvas.naturalWidth || sourceCanvas.width || 1;
+        const srcH = sourceCanvas.naturalHeight || sourceCanvas.height || 1;
         const effectiveMaxW = maxDimension || maxWidth;
         const effectiveMaxH = maxDimension || maxHeight;
 
@@ -749,8 +749,8 @@ AnkiApp.utils = {
         const jpegQuality = options.jpegQuality ?? preset.jpegQuality;
         const forceWasm = Boolean(options.forceWasm);
 
-        const srcW = sourceCanvas.width || 1;
-        const srcH = sourceCanvas.height || 1;
+        const srcW = sourceCanvas.naturalWidth || sourceCanvas.width || 1;
+        const srcH = sourceCanvas.naturalHeight || sourceCanvas.height || 1;
         const effectiveMaxW = maxDimension || maxWidth;
         const effectiveMaxH = maxDimension || maxHeight;
 
@@ -803,16 +803,12 @@ AnkiApp.utils = {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = async () => {
-                const canvas = document.createElement('canvas');
                 try {
                     const srcW = img.naturalWidth || img.width || 1;
                     const srcH = img.naturalHeight || img.height || 1;
-                    canvas.width = srcW;
-                    canvas.height = srcH;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0);
 
-                    const compressed = await AnkiApp.utils.compressCanvasToDataUrlAsync(canvas, options);
+                    // Draw directly from <img> into the clamped output canvas (avoids allocating srcW x srcH before downscaling)
+                    const compressed = await AnkiApp.utils.compressCanvasToDataUrlAsync(img, options);
 
                     const preset = AnkiApp.utils.getCaptureQualityPreset();
                     const effectiveMaxW = options.maxDimension || options.maxWidth || preset.maxWidth;
@@ -826,17 +822,27 @@ AnkiApp.utils = {
                             return;
                         }
                         if (/^data:image\/png;/i.test(rawDataUrl)) {
-                            const data = ctx.getImageData(0, 0, srcW, srcH).data;
-                            let isOpaque = true;
-                            for (let i = 3; i < data.length; i += 4) {
-                                if (data[i] < 250) {
-                                    isOpaque = false;
-                                    break;
+                            const checkCanvas = document.createElement('canvas');
+                            checkCanvas.width = srcW;
+                            checkCanvas.height = srcH;
+                            try {
+                                const checkCtx = checkCanvas.getContext('2d');
+                                checkCtx.drawImage(img, 0, 0);
+                                const data = checkCtx.getImageData(0, 0, srcW, srcH).data;
+                                let isOpaque = true;
+                                for (let i = 3; i < data.length; i += 4) {
+                                    if (data[i] < 250) {
+                                        isOpaque = false;
+                                        break;
+                                    }
                                 }
-                            }
-                            if (isOpaque) {
-                                resolve(rawDataUrl);
-                                return;
+                                if (isOpaque) {
+                                    resolve(rawDataUrl);
+                                    return;
+                                }
+                            } finally {
+                                checkCanvas.width = 0;
+                                checkCanvas.height = 0;
                             }
                         }
                     }
@@ -844,9 +850,6 @@ AnkiApp.utils = {
                     resolve(compressed);
                 } catch {
                     resolve(options.rejectOnError ? null : rawDataUrl);
-                } finally {
-                    canvas.width = 0;
-                    canvas.height = 0;
                 }
             };
             img.onerror = () => resolve(options.rejectOnError ? null : rawDataUrl);
@@ -1011,6 +1014,7 @@ AnkiApp.modalFocus = (() => {
     const stack = [];
     const metaMap = new WeakMap();
     const nativeOpeners = new WeakMap();
+    let pendingRestoreRaf = 0;
 
     const getFocusable = (container) => {
         if (!container) return [];
@@ -1063,6 +1067,10 @@ AnkiApp.modalFocus = (() => {
     return {
         activate(modalEl, { initialFocusEl } = {}) {
             if (!modalEl) return;
+            if (pendingRestoreRaf) {
+                cancelAnimationFrame(pendingRestoreRaf);
+                pendingRestoreRaf = 0;
+            }
             const existingIdx = stack.indexOf(modalEl);
             if (existingIdx !== -1) stack.splice(existingIdx, 1);
             if (!metaMap.has(modalEl)) {
@@ -1091,8 +1099,15 @@ AnkiApp.modalFocus = (() => {
             if (idx !== -1) stack.splice(idx, 1);
             const meta = metaMap.get(modalEl);
             metaMap.delete(modalEl);
-            if (restoreFocus && meta?.opener) {
-                requestAnimationFrame(() => restoreOpener(meta.opener));
+            if (restoreFocus && meta?.opener && stack.length === 0) {
+                const openerToRestore = meta.opener;
+                if (pendingRestoreRaf) cancelAnimationFrame(pendingRestoreRaf);
+                pendingRestoreRaf = requestAnimationFrame(() => {
+                    pendingRestoreRaf = 0;
+                    if (stack.length === 0 && !document.querySelector('dialog[open]')) {
+                        restoreOpener(openerToRestore);
+                    }
+                });
             }
         },
         trackNativeDialog(dialogEl, openerEl = document.activeElement) {

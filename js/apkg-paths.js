@@ -112,55 +112,198 @@
         return clean;
     };
 
-    const isZstdBytes = (bytes) => (
+    const isZstdAt = (bytes, offset = 0) => (
         bytes instanceof Uint8Array &&
-        bytes.length >= 4 &&
-        bytes[0] === 0x28 &&
-        bytes[1] === 0xB5 &&
-        bytes[2] === 0x2F &&
-        bytes[3] === 0xFD
+        offset + 4 <= bytes.length &&
+        bytes[offset] === 0x28 &&
+        bytes[offset + 1] === 0xB5 &&
+        bytes[offset + 2] === 0x2F &&
+        bytes[offset + 3] === 0xFD
     );
 
-    // Parse uniquement l'en-tête de frame Zstd (Frame_Content_Size est optionnel : retourne null s'il est absent)
-    const readZstdDeclaredSize = (bytes) => {
-        if (!isZstdBytes(bytes) || bytes.length < 6) return null;
-        const fhd = bytes[4];
-        const fcsFlag = (fhd >>> 6) & 0x03;
-        const singleSegment = (fhd & 0x20) !== 0;
-        const dictIdFlag = fhd & 0x03;
-        let offset = 5 + (singleSegment ? 0 : 1);
-        const dictIdSize = dictIdFlag === 0 ? 0 : (dictIdFlag === 3 ? 4 : dictIdFlag);
-        offset += dictIdSize;
+    const isZstdSkippableAt = (bytes, offset = 0) => (
+        bytes instanceof Uint8Array &&
+        offset + 8 <= bytes.length &&
+        (bytes[offset] & 0xF0) === 0x50 &&
+        bytes[offset + 1] === 0x2A &&
+        bytes[offset + 2] === 0x4D &&
+        bytes[offset + 3] === 0x18
+    );
 
-        let fcsSize = 0;
-        if (fcsFlag === 0) fcsSize = singleSegment ? 1 : 0;
-        else if (fcsFlag === 1) fcsSize = 2;
-        else if (fcsFlag === 2) fcsSize = 4;
-        else if (fcsFlag === 3) fcsSize = 8;
+    const isZstdBytes = (bytes) => isZstdAt(bytes, 0);
 
-        if (fcsSize === 0 || offset + fcsSize > bytes.length) return null;
+    // Walks every concatenated Zstd frame (RFC 8878) and skippable frame to block multi-frame window/FCS pre-allocation bombs
+    const validateAllZstdFrames = (bytes, maxBytes) => {
+        const limit = BigInt(Math.max(0, maxBytes));
+        let offset = 0;
+        let cumulativeDeclared = 0n;
 
-        let val = 0n;
-        for (let i = 0; i < fcsSize; i++) {
-            val |= BigInt(bytes[offset + i]) << BigInt(i * 8);
+        while (offset < bytes.length) {
+            if (isZstdSkippableAt(bytes, offset)) {
+                const frameSize = (
+                    (bytes[offset + 4]) |
+                    (bytes[offset + 5] << 8) |
+                    (bytes[offset + 6] << 16) |
+                    (bytes[offset + 7] << 24)
+                ) >>> 0;
+                const nextOffset = offset + 8 + frameSize;
+                if (nextOffset <= offset || nextOffset > bytes.length) break;
+                offset = nextOffset;
+                continue;
+            }
+            if (!isZstdAt(bytes, offset)) break;
+            if (offset + 5 > bytes.length) break;
+
+            const fhd = bytes[offset + 4];
+            const fcsFlag = (fhd >>> 6) & 0x03;
+            const singleSegment = (fhd & 0x20) !== 0;
+            const checksumFlag = (fhd & 0x04) !== 0;
+            const dictIdFlag = fhd & 0x03;
+
+            offset += 5;
+            if (!singleSegment) {
+                if (offset >= bytes.length) break;
+                const wd = bytes[offset++];
+                const exponent = wd >>> 3;
+                const mantissa = wd & 0x07;
+                const windowBase = 1n << BigInt(10 + exponent);
+                const winSize = windowBase + (windowBase >> 3n) * BigInt(mantissa);
+                if (winSize > limit) {
+                    throw new Error(t('apkgTooLargeErr'));
+                }
+            }
+
+            const dictIdSize = dictIdFlag === 3 ? 4 : dictIdFlag;
+            offset += dictIdSize;
+
+            let fcsSize = 0;
+            if (fcsFlag === 0) fcsSize = singleSegment ? 1 : 0;
+            else if (fcsFlag === 1) fcsSize = 2;
+            else if (fcsFlag === 2) fcsSize = 4;
+            else if (fcsFlag === 3) fcsSize = 8;
+
+            if (fcsSize > 0) {
+                if (offset + fcsSize > bytes.length) break;
+                let val = 0n;
+                for (let i = 0; i < fcsSize; i++) {
+                    val |= BigInt(bytes[offset + i]) << BigInt(i * 8);
+                }
+                if (fcsFlag === 1) val += 256n;
+                offset += fcsSize;
+                if (val > limit) {
+                    throw new Error(t('apkgTooLargeErr'));
+                }
+                cumulativeDeclared += val;
+                if (cumulativeDeclared > limit) {
+                    throw new Error(t('apkgTooLargeErr'));
+                }
+            }
+
+            let reachedEnd = false;
+            while (offset + 3 <= bytes.length) {
+                const bh = bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16);
+                offset += 3;
+                const lastBlock = (bh & 1) !== 0;
+                const blockType = (bh >>> 1) & 3;
+                const blockSize = bh >>> 3;
+
+                if (blockType === 3) {
+                    throw new Error(t('apkgTooLargeErr'));
+                }
+                if (blockType === 1) {
+                    if (blockSize > maxBytes) {
+                        throw new Error(t('apkgTooLargeErr'));
+                    }
+                    if (offset + 1 > bytes.length) break;
+                    offset += 1;
+                } else {
+                    const nextOffset = offset + blockSize;
+                    if (nextOffset > bytes.length) {
+                        offset = bytes.length;
+                        break;
+                    }
+                    offset = nextOffset;
+                }
+                if (lastBlock) {
+                    reachedEnd = true;
+                    break;
+                }
+            }
+
+            if (!reachedEnd) break;
+            if (checksumFlag) {
+                if (offset + 4 > bytes.length) break;
+                offset += 4;
+            }
         }
-        if (fcsFlag === 1) val += 256n;
-        return val > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(val);
     };
 
-    const readZstdWindowSize = (bytes) => {
-        if (!isZstdBytes(bytes) || bytes.length < 6) return null;
-        const fhd = bytes[4];
-        const singleSegment = (fhd & 0x20) !== 0;
-        if (singleSegment) return null;
-        const wd = bytes[5];
-        const exponent = wd >>> 3;
-        const mantissa = wd & 0x07;
-        const windowLog = 10 + exponent;
-        const windowBase = 1n << BigInt(windowLog);
-        const windowAdd = (windowBase >> 3n) * BigInt(mantissa);
-        const total = windowBase + windowAdd;
-        return total > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(total);
+    const readZipEntryBounded = (entry, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
+        if (!entry) return Promise.resolve(new Uint8Array(0));
+        if (maxBytes <= 0) return Promise.reject(new Error(t('apkgTooLargeErr')));
+        const declared = entry._data?.uncompressedSize;
+        if (typeof declared === 'number' && (declared < 0 || declared > maxBytes)) {
+            return Promise.reject(new Error(t('apkgTooLargeErr')));
+        }
+        if (typeof entry.internalStream !== 'function') {
+            return entry.async('uint8array').then((buf) => {
+                if (buf.byteLength > maxBytes) throw new Error(t('apkgTooLargeErr'));
+                return buf;
+            });
+        }
+
+        return new Promise((resolve, reject) => {
+            const chunks = [];
+            let total = 0;
+            let settled = false;
+            let stream;
+            try {
+                stream = entry.internalStream('uint8array');
+            } catch (err) {
+                reject(err);
+                return;
+            }
+
+            const fail = (err) => {
+                if (settled) return;
+                settled = true;
+                chunks.length = 0;
+                try { stream.pause?.(); } catch {}
+                reject(err);
+            };
+
+            stream
+                .on('data', (chunk) => {
+                    if (settled || !chunk || chunk.byteLength === 0) return;
+                    total += chunk.byteLength;
+                    if (total > maxBytes) {
+                        fail(new Error(t('apkgTooLargeErr')));
+                        return;
+                    }
+                    chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
+                })
+                .on('error', (err) => fail(err))
+                .on('end', () => {
+                    if (settled) return;
+                    settled = true;
+                    if (chunks.length === 0) {
+                        resolve(new Uint8Array(0));
+                        return;
+                    }
+                    if (chunks.length === 1) {
+                        resolve(chunks[0]);
+                        return;
+                    }
+                    const out = new Uint8Array(total);
+                    let pos = 0;
+                    for (const c of chunks) {
+                        out.set(c, pos);
+                        pos += c.byteLength;
+                    }
+                    resolve(out);
+                })
+                .resume();
+        });
     };
 
     const ensureZstdLibrary = async () => {
@@ -177,18 +320,16 @@
     };
 
     const maybeDecompressZstd = async (bytes, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
-        if (!isZstdBytes(bytes)) return bytes;
         if (maxBytes <= 0) throw new Error(t('apkgTooLargeErr'));
-        const declaredSize = readZstdDeclaredSize(bytes);
-        if (declaredSize !== null && declaredSize > maxBytes) {
-            throw new Error(t('apkgTooLargeErr'));
-        }
-        const fz = await ensureZstdLibrary();
-        if (typeof fz.Decompress === 'function') {
-            const winSize = readZstdWindowSize(bytes);
-            if (winSize !== null && winSize > MAX_SINGLE_ENTRY_BYTES) {
+        if (!isZstdBytes(bytes)) {
+            if (bytes && bytes.byteLength > maxBytes) {
                 throw new Error(t('apkgTooLargeErr'));
             }
+            return bytes;
+        }
+        validateAllZstdFrames(bytes, maxBytes);
+        const fz = await ensureZstdLibrary();
+        if (typeof fz.Decompress === 'function') {
             const chunks = [];
             let totalOut = 0;
             const dec = new fz.Decompress((chunk) => {
@@ -319,20 +460,21 @@
     const hasNumberedMediaEntries = (zip) =>
         Object.keys(zip.files).some((k) => /^\d+$/.test(k) && !zip.files[k].dir);
 
-    const extractMediaMapFromZip = async (zip, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
+    const extractMediaMapFromZip = async (zip, maxBytes = MAX_SINGLE_ENTRY_BYTES, onBytesUsed = null) => {
         const hasNumbered = hasNumberedMediaEntries(zip);
         const mediaEntry = zip.file('media');
         if (!mediaEntry) {
             if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
             return {};
         }
-        const rawBytes = await mediaEntry.async('uint8array');
+        const rawBytes = await readZipEntryBounded(mediaEntry, maxBytes);
         if (!rawBytes || rawBytes.length === 0) {
             if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
             return {};
         }
 
         const bytes = await maybeDecompressZstd(rawBytes, maxBytes);
+        onBytesUsed?.(bytes ? bytes.byteLength : 0);
         if (!bytes || bytes.length === 0) {
             if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
             return {};
@@ -407,7 +549,10 @@
             description: '',
             plainText: false,
             collapsed: false,
-            excludeFromSearch: false
+            excludeFromSearch: false,
+            id: null,
+            tag: null,
+            preventDeletion: false
         };
         for (const f of readProtobufFields(bytes)) {
             if (f.fieldNum === 1 && f.wireType === 0) cfg.sticky = f.val !== 0n;
@@ -418,6 +563,9 @@
             else if (f.fieldNum === 6 && f.wireType === 0) cfg.plainText = f.val !== 0n;
             else if (f.fieldNum === 7 && f.wireType === 0) cfg.collapsed = f.val !== 0n;
             else if (f.fieldNum === 8 && f.wireType === 0) cfg.excludeFromSearch = f.val !== 0n;
+            else if (f.fieldNum === 9 && f.wireType === 0) cfg.id = Number(f.val);
+            else if (f.fieldNum === 10 && f.wireType === 0) cfg.tag = Number(f.val);
+            else if (f.fieldNum === 11 && f.wireType === 0) cfg.preventDeletion = f.val !== 0n;
         }
         return cfg;
     };
@@ -460,14 +608,7 @@
     const openApkgDatabase = async (zip, dbEntryName, SQL, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
         const entry = zip.file(dbEntryName);
         if (!entry) throw new Error(t('apkgDbNotFoundErr', { name: dbEntryName }));
-        const declaredUncompressed = entry._data?.uncompressedSize;
-        if (typeof declaredUncompressed === 'number' && declaredUncompressed > maxBytes) {
-            throw new Error(t('apkgTooLargeErr'));
-        }
-        const rawBytes = await entry.async('uint8array');
-        if (rawBytes.byteLength > MAX_SINGLE_ENTRY_BYTES) {
-            throw new Error(t('apkgTooLargeErr'));
-        }
+        const rawBytes = await readZipEntryBounded(entry, maxBytes);
         const dbBytes = await maybeDecompressZstd(rawBytes, maxBytes);
         return { db: new SQL.Database(dbBytes), bytesUsed: dbBytes.byteLength };
     };
@@ -493,6 +634,9 @@
                         plainText: fc.plainText,
                         collapsed: fc.collapsed,
                         excludeFromSearch: fc.excludeFromSearch,
+                        ...(fc.id !== null ? { id: fc.id } : {}),
+                        ...(fc.tag !== null ? { tag: fc.tag } : {}),
+                        ...(fc.preventDeletion ? { preventDeletion: true } : {}),
                         media: []
                     });
                 }
@@ -541,6 +685,7 @@
                         latexPre: nc.latexPre,
                         latexPost: nc.latexPost,
                         latexsvg: nc.latexsvg,
+                        ...(nc.originalStockKind ? { originalStockKind: nc.originalStockKind } : {}),
                         req: tmpls.map((_, idx) => [idx, 'any', [0]]),
                         tags: [],
                         vers: []
@@ -961,7 +1106,12 @@
                         // 2. Extraire et décompresser les médias (JSON v2 OU Protobuf+Zstd v3)
                         const mediaRenameMap = new Map();
                         const remainingForMap = Math.min(MAX_SINGLE_ENTRY_BYTES, MAX_DECOMPRESSED_TOTAL_BYTES - totalDecompressedBytes);
-                        const srcMediaMap = await extractMediaMapFromZip(srcZip, remainingForMap);
+                        const srcMediaMap = await extractMediaMapFromZip(srcZip, remainingForMap, (used) => {
+                            totalDecompressedBytes += used;
+                        });
+                        if (totalDecompressedBytes > MAX_DECOMPRESSED_TOTAL_BYTES) {
+                            throw new Error(t('apkgTooLargeErr'));
+                        }
                         const mediaEntries = Object.entries(srcMediaMap);
                         if (mediaEntries.length > MAX_MEDIA_ENTRIES) {
                             throw new Error(t('apkgTooManyEntriesErr'));
@@ -972,11 +1122,7 @@
                             const sanitizedOrig = sanitizeImportedMediaFilename(origFilename);
                             if (!sanitizedOrig) continue;
                             const remainingBudget = Math.min(MAX_SINGLE_ENTRY_BYTES, MAX_DECOMPRESSED_TOTAL_BYTES - totalDecompressedBytes);
-                            const declaredEntrySize = fileInZip._data?.uncompressedSize;
-                            if (typeof declaredEntrySize === 'number' && declaredEntrySize > remainingBudget) {
-                                throw new Error(t('apkgTooLargeErr'));
-                            }
-                            const rawData = await fileInZip.async('uint8array');
+                            const rawData = await readZipEntryBounded(fileInZip, remainingBudget);
                             const data = await maybeDecompressZstd(rawData, remainingBudget);
                             totalDecompressedBytes += data.byteLength;
                             if (totalDecompressedBytes > MAX_DECOMPRESSED_TOTAL_BYTES) {
@@ -1101,12 +1247,15 @@
                                 cidMap.set(String(row[0]), newCid);
 
                                 const newDid = resolveDeckId(row[2]);
+                                const oldOdue = Number(row[14]) || 0;
                                 const oldOdid = Number(row[15]) || 0;
-                                const newOdid = oldOdid > 0 ? resolveDeckId(oldOdid) : 0;
 
                                 const cardType = Number(row[6]) || 0;
                                 const cardQueue = Number(row[7]) || 0;
-                                let due = Number(row[8]) || 0;
+                                // Output decks are always normal (dyn: 0), so clear filtered-deck odid/odue invariants
+                                let due = oldOdid > 0 && oldOdue > 0 ? oldOdue : (Number(row[8]) || 0);
+                                const newOdue = 0;
+                                const newOdid = 0;
                                 if (dueDayOffset !== 0 && cardType === 2 && due > 0 && due < 1000000 && (cardQueue === 2 || cardQueue < 0)) {
                                     due = Math.max(0, due + dueDayOffset);
                                 }
@@ -1114,7 +1263,7 @@
                                 insertCard.run([
                                     newCid, newNid, newDid, row[3] ?? 0, nowSec, -1,
                                     cardType, cardQueue, due, row[9] ?? 0, row[10] ?? 0, row[11] ?? 0,
-                                    row[12] ?? 0, row[13] ?? 0, row[14] ?? 0, newOdid, row[16] ?? 0, row[17] ?? ''
+                                    row[12] ?? 0, row[13] ?? 0, newOdue, newOdid, row[16] ?? 0, row[17] ?? ''
                                 ]);
                             }
                         }

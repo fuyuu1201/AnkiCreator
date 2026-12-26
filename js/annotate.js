@@ -1337,6 +1337,9 @@
         if (e.target === textInput) return;
 
         if (e.code === 'Space' && !e.repeat) {
+            if (!isDrawing && !isPanning && e.target?.closest?.('button, a, input, textarea, select, [role="button"]')) {
+                return;
+            }
             e.preventDefault();
             e.stopPropagation();
             spacePressed = true;

@@ -104,6 +104,22 @@
 
         state.isRestoringUndo = true;
         try {
+            if (snap.type === 'submit' && snap.createdNoteId) {
+                try {
+                    await AnkiApp.anki.apiCall('deleteNotes', { notes: [snap.createdNoteId] });
+                } catch (err) {
+                    state.undoStack.push(snap);
+                    if (state.undoStack.length > MAX_UNDO_STEPS) state.undoStack.shift();
+                    updateButton();
+                    if (err?.isAnkiConnectTimeout) {
+                        utils.showMessage(t('undoAnkiTimeoutErr'), true);
+                    } else {
+                        utils.showMessage(t('undoAnkiDeleteFailedErr'), true);
+                    }
+                    return;
+                }
+            }
+
             utils.bumpDraftGeneration?.();
             dom.frontInput.value = snap.front;
             dom.backInput.value = snap.back;
@@ -127,27 +143,14 @@
             state.lastTypingField = null;
 
             if (snap.type === 'submit' && snap.createdNoteId) {
-                try {
-                    await AnkiApp.anki.apiCall('deleteNotes', { notes: [snap.createdNoteId] });
-                    AnkiApp.stats?.decrement(1);
-                    utils.showMessage(t('undoCardRemovedAnki'));
-                } catch (err) {
-                    state.undoStack.push(snap);
-                    if (state.undoStack.length > MAX_UNDO_STEPS) state.undoStack.shift();
-                    updateButton();
-                    if (err?.isAnkiConnectTimeout) {
-                        utils.showMessage(t('undoAnkiTimeoutErr'), true);
-                    } else {
-                        utils.showMessage(t('undoAnkiDeleteFailedErr'), true);
-                    }
-                }
+                AnkiApp.stats?.decrement(1);
+                utils.showMessage(t('undoCardRemovedAnki'));
             } else if (snap.type === 'export_add' && snap.exportedCardId) {
                 if (AnkiApp.exporter) {
                     await AnkiApp.exporter.removeCardById(snap.exportedCardId);
                 }
                 AnkiApp.stats?.decrement(1);
                 utils.showMessage(t('undoCardRemovedApkg'));
-
             } else {
                 utils.showMessage(t('undoPerformed', { label: snap.label }));
             }

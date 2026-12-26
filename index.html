@@ -147,6 +147,9 @@
     <script>
         window.MathJax = {
             tex: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]']],
+                processEnvironments: false,
                 packages: { '[-]': ['html', 'require'] },
                 autoload: { html: [], require: [] }
             },

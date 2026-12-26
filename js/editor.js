@@ -111,7 +111,7 @@
     });
     syncQuickEditBtn();
 
-    // Détection de la position du curseur dans un bloc LaTeX (\( … \), \[ … \], $$ … $$)
+    // Détection de la position du curseur dans un bloc LaTeX (\( … \), \[ … \])
     const HIDE_MATH_ENV_HINT_KEY = 'anki_hide_math_env_hint';
     const mathEnvStatusEl = document.getElementById('math-env-status');
     const mathEnvStatusLabelEl = document.getElementById('math-env-status-label');
@@ -180,7 +180,6 @@
         const limit = Math.max(0, Math.min(cursorPos, text.length));
         let inInline = false;
         let inBlock = false;
-        let inDollarBlock = false;
         let i = 0;
 
         while (i < limit) {
@@ -191,7 +190,7 @@
                     i += 2;
                     continue;
                 }
-                if (next === '(' && !inBlock && !inDollarBlock) {
+                if (next === '(' && !inBlock) {
                     inInline = true;
                     i += 2;
                     continue;
@@ -201,7 +200,7 @@
                     i += 2;
                     continue;
                 }
-                if (next === '[' && !inInline && !inDollarBlock) {
+                if (next === '[' && !inInline) {
                     inBlock = true;
                     i += 2;
                     continue;
@@ -212,14 +211,9 @@
                     continue;
                 }
             }
-            if (ch === '$' && text[i + 1] === '$' && !inInline && !inBlock) {
-                inDollarBlock = !inDollarBlock;
-                i += 2;
-                continue;
-            }
             i += 1;
         }
-        return inInline || inBlock || inDollarBlock;
+        return inInline || inBlock;
     };
 
     const updateMathEnvState = () => {
@@ -1169,6 +1163,7 @@
     };
 
     // Collage presse-papier (Cmd/Ctrl + V)
+    const MAX_PASTE_IMAGE_BYTES = 64 * 1024 * 1024;
     const ALLOWED_PASTE_IMAGE_MIMES = new Set([
         'image/png',
         'image/jpeg',
@@ -1192,7 +1187,7 @@
                     break;
                 }
                 const blob = item.getAsFile();
-                if (!blob) {
+                if (!blob || blob.size > MAX_PASTE_IMAGE_BYTES) {
                     utils.showMessage(t('pasteUnsupportedImgErr'), true);
                     break;
                 }
