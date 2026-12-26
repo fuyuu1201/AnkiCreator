@@ -86,11 +86,11 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Config export downloads a valid JSON backup from the Help modal', async ({ page }) => {
+    test('Config export downloads a valid JSON backup from the Settings modal', async ({ page }) => {
         const errors = await openApp(page);
 
-        await page.locator('#btn-help').click();
-        await expect(page.locator('#tutorial-modal')).toBeVisible();
+        await page.locator('#btn-settings').click();
+        await expect(page.locator('#settings-modal')).toBeVisible();
 
         const downloadPromise = page.waitForEvent('download');
         await page.locator('#btn-export-config').click();
@@ -101,8 +101,9 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
         const parsed = JSON.parse(buf.toString('utf8'));
         expect(parsed).toBeTruthy();
         expect(typeof parsed).toBe('object');
+        expect(parsed.settings.tagsOpen).toBe(false);
 
-        await page.locator('#btn-close-modal').click();
+        await page.locator('#btn-close-settings-modal').click();
         expect(errors).toEqual([]);
     });
 
@@ -163,7 +164,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             await page.locator('#btn-shortcuts-save').click();
 
             // Export config JSON
-            await page.locator('#btn-help').click();
+            await page.locator('#btn-settings').click();
             const dlPromise = page.waitForEvent('download');
             await page.locator('#btn-export-config').click();
             const dl = await dlPromise;
@@ -172,7 +173,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             // Reset theme & shortcuts
             await page.evaluate(() => window.AnkiApp.themes.applyTheme('forest'));
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'forest');
-            await page.locator('#btn-close-modal').click();
+            await page.locator('#btn-close-settings-modal').click();
             await page.locator('#recto-prefixes-bar .prefix-customize-btn').click();
             page.once('dialog', (d) => d.accept());
             await page.locator('#btn-shortcuts-reset').click();
@@ -180,10 +181,10 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             await expect(page.locator('#recto-prefixes-bar button.prefix-btn', { hasText: 'Lem' })).toHaveCount(0);
 
             // Import exported JSON config via hidden #config-import-input
-            await page.locator('#btn-help').click();
+            await page.locator('#btn-settings').click();
             await page.locator('#config-import-input').setInputFiles(tmpCfg);
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'scrapbook');
-            await page.locator('#btn-close-modal').click();
+            await page.locator('#btn-close-settings-modal').click();
             await expect(page.locator('#recto-prefixes-bar button.prefix-btn', { hasText: 'Lem' })).toBeVisible();
         } finally {
             try { fs.unlinkSync(tmpCfg); } catch {}
@@ -209,7 +210,9 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
         await page.locator('#btn-close-export-modal').click();
 
         // Check French label too
-        await page.locator('#btn-lang-quick').click();
+        await page.locator('#btn-settings').click();
+        await page.locator('#btn-lang-fr').click();
+        await page.locator('#btn-close-settings-modal').click();
         await expect(page.locator('#btn-open-export-modal')).toHaveText(/Gérer \/ Exporter/);
 
         expect(errors).toEqual([]);
@@ -245,15 +248,15 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
         await expect(page.locator('#math-env-status')).toHaveClass(/hidden/);
         await expect(page.locator('#math-symbols-section')).toHaveClass(/is-outside-math/);
 
-        // Toggle back on via ? menu
-        await page.locator('#btn-help').click();
+        // Toggle back on via Settings menu
+        await page.locator('#btn-settings').click();
         const toggle = page.locator('#btn-toggle-math-env-hint');
         await expect(toggle).toHaveAttribute('aria-checked', 'false');
         await expect(toggle).toContainText('Hidden');
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-checked', 'true');
         await expect(toggle).toContainText('Shown');
-        await page.locator('#btn-close-modal').click();
+        await page.locator('#btn-close-settings-modal').click();
         await expect(page.locator('#math-env-status')).toBeVisible();
 
         // Applying config with hideMathEnvHint: true hides it again

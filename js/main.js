@@ -553,12 +553,46 @@
         setMathKeyboardOpen(mathContent.classList.contains('hidden'));
     });
 
+    const tagsContent = document.getElementById('tags-content');
+    const tagsChevron = document.getElementById('tags-chevron');
+    const tagsToggleBtn = document.getElementById('btn-toggle-tags');
+    const setTagsOpen = (isOpen) => {
+        if (!tagsContent) return;
+        tagsContent.classList.toggle('hidden', !isOpen);
+        tagsContent.classList.toggle('flex', isOpen);
+        tagsChevron?.classList.toggle('rotate-180', isOpen);
+        tagsToggleBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        try { localStorage.setItem('anki_tags_open', isOpen ? '1' : '0'); } catch {}
+        AnkiApp.editor?.syncTagsHeaderSummary?.();
+    };
+    let savedTagsOpen = false;
+    try { savedTagsOpen = localStorage.getItem('anki_tags_open') === '1'; } catch {}
+    setTagsOpen(savedTagsOpen);
+    tagsToggleBtn?.addEventListener('click', () => {
+        setTagsOpen(tagsContent.classList.contains('hidden'));
+    });
+
     const syncModelSummaryLabel = () => {
         const lbl = document.getElementById('model-summary-label');
         if (lbl && dom.modelInput) lbl.textContent = dom.modelInput.value.trim() || t('defaultModelName');
     };
     dom.modelInput?.addEventListener('input', syncModelSummaryLabel);
     syncModelSummaryLabel();
+
+    const settingsModal = document.getElementById('settings-modal');
+    const openSettingsModal = () => {
+        if (!settingsModal) return;
+        settingsModal.classList.remove('hidden');
+        AnkiApp.modalFocus?.activate(settingsModal);
+    };
+    const closeSettingsModal = (options = {}) => {
+        if (!settingsModal || settingsModal.classList.contains('hidden')) return;
+        settingsModal.classList.add('hidden');
+        AnkiApp.modalFocus?.deactivate(settingsModal, { restoreFocus: options.restoreFocus !== false });
+    };
+    document.getElementById('btn-settings')?.addEventListener('click', openSettingsModal);
+    document.getElementById('btn-close-settings-modal')?.addEventListener('click', () => closeSettingsModal());
+    settingsModal?.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettingsModal(); });
 
     const modal = document.getElementById('tutorial-modal');
     const openHelpModal = () => {
@@ -571,7 +605,7 @@
         modal.classList.add('hidden');
         AnkiApp.modalFocus?.deactivate(modal, { restoreFocus: options.restoreFocus !== false });
     };
-    AnkiApp.ui = { setMathKeyboardOpen, syncModelSummaryLabel, closeHelpModal };
+    AnkiApp.ui = { setMathKeyboardOpen, setTagsOpen, syncModelSummaryLabel, openSettingsModal, closeSettingsModal, closeHelpModal };
     document.getElementById('btn-help').addEventListener('click', openHelpModal);
     document.getElementById('btn-close-modal').addEventListener('click', () => closeHelpModal());
     modal.addEventListener('click', (e) => { if (e.target === modal) closeHelpModal(); });
@@ -597,9 +631,11 @@
 
         const exportModal = document.getElementById('export-apkg-modal');
         const apkgPathsModal = document.getElementById('apkg-paths-modal');
+        const settingsModalEl = document.getElementById('settings-modal');
         const helpModal = document.getElementById('tutorial-modal');
         const otherModalOpen = (exportModal && !exportModal.classList.contains('hidden')) ||
                                (apkgPathsModal && !apkgPathsModal.classList.contains('hidden')) ||
+                               (settingsModalEl && !settingsModalEl.classList.contains('hidden')) ||
                                (helpModal && !helpModal.classList.contains('hidden'));
         if (otherModalOpen) {
             if (e.key === 'Escape') {
@@ -611,6 +647,9 @@
                 if (apkgPathsModal && !apkgPathsModal.classList.contains('hidden')) {
                     if (AnkiApp.apkgPaths?.closeModal) AnkiApp.apkgPaths.closeModal();
                     else apkgPathsModal.classList.add('hidden');
+                }
+                if (settingsModalEl && !settingsModalEl.classList.contains('hidden')) {
+                    closeSettingsModal();
                 }
                 if (helpModal && !helpModal.classList.contains('hidden')) {
                     closeHelpModal();
@@ -716,11 +755,16 @@
         }
     });
 
-    // Indicateur de statut hors-ligne dans la modale d'aide (sans emoji clavier)
+    // Indicateur de statut hors-ligne dans Paramètres (masqué sur GitHub Pages)
     const updateOfflineStatusBanner = () => {
         const banner = document.getElementById('offline-status-banner');
         const st = window.__ANKI_OFFLINE_STATUS__;
         if (!banner || !st) return;
+        const isGitHubPages = /(^|\.)github\.io$/i.test(window.location.hostname || '');
+        if (isGitHubPages) {
+            banner.classList.add('hidden');
+            return;
+        }
         if (st.isFullyOffline) {
             banner.className = 'flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-green-500/20 text-green-400 px-3 py-2 shrink-0';
             banner.innerHTML = `${AnkiApp.icons.checkCircle}<span>${

@@ -11,9 +11,6 @@
     const THEME_ORDER = ['forest', 'space', 'minimal', 'scrapbook', 'pastel'];
     const MINIMAL_MODE_STORAGE_KEY = 'anki_creator_minimal_mode';
 
-    const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>';
-    const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';
-
     let minimalMode = 'dark';
     try {
         const savedMode = localStorage.getItem(MINIMAL_MODE_STORAGE_KEY);
@@ -316,18 +313,27 @@
         document.documentElement.style.colorScheme = colorScheme;
     };
 
-    // --- Toggle Clair / Sombre raffiné pour le thème Minimal ---
-    const syncMinimalModeToggleUi = () => {
-        const isLight = minimalMode === 'light';
-        const toggleTitle = AnkiApp.i18n
-            ? AnkiApp.i18n.t(isLight ? 'switchToDarkMode' : 'switchToLightMode')
-            : (isLight ? 'Passer en mode sombre' : 'Passer en mode clair');
-        const desktopToggle = document.getElementById('btn-minimal-mode-toggle');
-        if (desktopToggle) {
-            desktopToggle.setAttribute('aria-pressed', isLight ? 'false' : 'true');
-            desktopToggle.title = toggleTitle;
-            desktopToggle.setAttribute('aria-label', toggleTitle);
+    // --- Sélecteur visuel de thèmes dans Paramètres ---
+    const getActiveThemeChoice = () => {
+        if (state.currentTheme === 'minimal') {
+            return minimalMode === 'light' ? 'minimal-light' : 'minimal-dark';
         }
+        return state.currentTheme || 'forest';
+    };
+
+    const syncThemePickerUi = () => {
+        const grid = document.getElementById('theme-picker-grid');
+        if (!grid) return;
+        const activeChoice = getActiveThemeChoice();
+        grid.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+            const isSelected = btn.dataset.themeChoice === activeChoice;
+            btn.classList.toggle('is-active', isSelected);
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        });
+    };
+
+    const syncMinimalModeToggleUi = () => {
+        syncThemePickerUi();
     };
 
     const setMinimalMode = (mode, { animate = false } = {}) => {
@@ -358,25 +364,9 @@
     };
 
     const ensureMinimalModeToggles = () => {
-        const themeBtn = document.getElementById('btn-theme-toggle');
-        if (themeBtn && !document.getElementById('btn-minimal-mode-toggle')) {
-            const btn = document.createElement('button');
-            btn.id = 'btn-minimal-mode-toggle';
-            btn.type = 'button';
-            btn.className = 'minimal-mode-toggle';
-            btn.innerHTML = `
-                <span class="minimal-mode-thumb" aria-hidden="true"></span>
-                <span class="minimal-mode-icon minimal-mode-icon-sun" aria-hidden="true">${SUN_SVG}</span>
-                <span class="minimal-mode-icon minimal-mode-icon-moon" aria-hidden="true">${MOON_SVG}</span>
-            `;
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleMinimalMode();
-            });
-            themeBtn.insertAdjacentElement('afterend', btn);
-        }
-
-        syncMinimalModeToggleUi();
+        // Ancien bouton header retiré : le choix Minimal Dark / Light est désormais dans Paramètres.
+        document.getElementById('btn-minimal-mode-toggle')?.remove();
+        syncThemePickerUi();
     };
 
     const buildForestParticles = () => {
@@ -595,7 +585,23 @@
         if (state.ankiDecks.length > 0 && !dom.deckDropdown.classList.contains('hidden')) {
             AnkiApp.anki?.updateDeckHighlight();
         }
+        syncThemePickerUi();
     };
+
+    document.getElementById('theme-picker-grid')?.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-theme-choice]');
+        if (!card) return;
+        const choice = card.dataset.themeChoice;
+        if (choice === 'minimal-light') {
+            setMinimalMode('light', { animate: state.currentTheme === 'minimal' });
+            applyTheme('minimal');
+        } else if (choice === 'minimal-dark') {
+            setMinimalMode('dark', { animate: state.currentTheme === 'minimal' });
+            applyTheme('minimal');
+        } else if (THEME_ORDER.includes(choice)) {
+            applyTheme(choice);
+        }
+    });
 
     const themeLogoBtn = document.getElementById('btn-theme-toggle');
     let switchAnimTimer = null;

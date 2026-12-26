@@ -410,8 +410,25 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         expect(errors).toEqual([]);
     });
 
-    test('Tags: Enter/Space/comma/dedup/uncommitted submit, saved tags, sticky toggle, undo, .apkg SQLite & search, config sync', async ({ page }) => {
+    test('Tags: collapsed by default, summary badge, Enter/Space/comma/dedup/uncommitted submit, saved tags, sticky toggle, undo, .apkg SQLite & search, config sync', async ({ page }) => {
         const errors = await openApp(page);
+
+        // Tags sits as its own subtle bar outside Settings (still reachable when Settings is collapsed)
+        const tagsPlacement = await page.evaluate(() => {
+            const cfg = document.getElementById('config-content');
+            const tags = document.getElementById('tags-section');
+            return Boolean(cfg && tags && !cfg.contains(tags));
+        });
+        expect(tagsPlacement).toBe(true);
+        await expect(page.locator('#btn-toggle-tags')).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('#tags-content')).toBeHidden();
+        // Collapse Settings -> Tags remains accessible and clickable
+        await page.locator('#btn-toggle-config').click();
+        await expect(page.locator('#config-content')).toBeHidden();
+        await page.locator('#btn-toggle-tags').click();
+        await expect(page.locator('#btn-toggle-tags')).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#tags-content')).toBeVisible();
+        await page.locator('#btn-toggle-config').click();
 
         const tagsInput = page.locator('#card-tags-input');
 
@@ -445,6 +462,14 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         // Sticky Keep is ON by default -> tags remain active
         await expect(page.locator('#active-tags-list .tag-chip')).toHaveCount(3);
 
+        // Collapse Tags accordion -> compact kept summary & bookmark icon show in header
+        await page.locator('#btn-toggle-tags').click();
+        await expect(page.locator('#tags-content')).toBeHidden();
+        await expect(page.locator('#tags-header-summary')).toContainText(/3 (kept|gardés)/i);
+        await expect(page.locator('#tags-collapsed-keep-icon')).toBeVisible();
+        await page.locator('#btn-toggle-tags').click();
+        await expect(page.locator('#tags-content')).toBeVisible();
+
         // Turn sticky Keep OFF -> submit clears tags
         await page.locator('#btn-tags-sticky').click();
         await expect(page.locator('#btn-tags-sticky')).toHaveAttribute('aria-pressed', 'false');
@@ -458,9 +483,10 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         await page.locator('#card-back').fill('Answer 3');
         await page.locator('#btn-submit').click();
 
-        // Reload & verify saved tags persisted
+        // Reload & verify saved tags and expanded state persisted
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        await expect(page.locator('#btn-toggle-tags')).toHaveAttribute('aria-expanded', 'true');
         await expect(page.locator('#saved-tags-list .saved-tag-pill')).toHaveCount(2);
         await expect(page.locator('#btn-tags-sticky')).toHaveAttribute('aria-pressed', 'false');
 
@@ -565,6 +591,7 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         await expect(page.locator('#annotate-modal')).toBeHidden();
 
         // Add tags and submit
+        await page.locator('#btn-toggle-tags').click();
         await page.locator('#card-tags-input').fill('optics, chapter1');
         await page.locator('#card-tags-input').press('Enter');
         await page.locator('#btn-submit').click();

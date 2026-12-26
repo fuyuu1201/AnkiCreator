@@ -598,21 +598,15 @@ html.is-apkg-mode #btn-sync-decks,
 }
 
 /* Adaptation progressive sur 1 seule ligne selon la largeur réelle de la colonne gauche */
-@container leftpanel (max-width: 375px) {
+@container leftpanel (max-width: 345px) {
     #app-title {
         display: none !important;
     }
 }
 
 /* En mode .apkg (sans pastille ni synchro), le titre peut rester visible plus longtemps */
-@container leftpanel (min-width: 315px) and (max-width: 375px) {
-    html.is-apkg-mode:not([data-theme="minimal"]) #app-title {
-        display: block !important;
-    }
-}
-
-@container leftpanel (min-width: 335px) and (max-width: 375px) {
-    html.is-apkg-mode[data-theme="minimal"] #app-title {
+@container leftpanel (min-width: 295px) and (max-width: 345px) {
+    html.is-apkg-mode #app-title {
         display: block !important;
     }
 }
@@ -623,7 +617,7 @@ html.is-apkg-mode #btn-sync-decks,
     }
 }
 
-@container leftpanel (max-width: 400px) {
+@container leftpanel (max-width: 390px) {
     #btn-open-apkg-paths {
         width: 1.5rem;
         padding-left: 0;
@@ -631,18 +625,6 @@ html.is-apkg-mode #btn-sync-decks,
     }
 
     #btn-open-apkg-paths .chemins-label {
-        display: none !important;
-    }
-}
-
-@container leftpanel (max-width: 445px) {
-    html[data-theme="minimal"] #btn-open-apkg-paths {
-        width: 1.5rem;
-        padding-left: 0;
-        padding-right: 0;
-    }
-
-    html[data-theme="minimal"] #btn-open-apkg-paths .chemins-label {
         display: none !important;
     }
 }
@@ -1857,4 +1839,187 @@ html[data-theme="pastel"] {
     width: 100%;
     height: auto;
     margin: 0 !important;
+}
+
+/* --- Sélecteur visuel de thèmes (Modale Paramètres) --- */
+.theme-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+    .theme-picker-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.theme-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    padding: 0.45rem;
+    border-radius: 0.5rem;
+    border: 1.5px solid var(--c-border);
+    background-color: var(--c-bg);
+    color: var(--c-text);
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.theme-card:hover {
+    border-color: var(--c-secondary);
+    transform: translateY(-1px);
+}
+
+.theme-card.is-active {
+    border-color: var(--c-primary);
+    background-color: color-mix(in srgb, var(--c-primary) 12%, var(--c-panel));
+    box-shadow: 0 0 0 1px var(--c-primary);
+}
+
+.theme-swatch-row {
+    display: block;
+    width: 100%;
+}
+
+.theme-swatch-bg {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.85rem;
+    padding: 0.25rem 0.35rem;
+    border-radius: 0.35rem;
+    border: 1px solid transparent;
+    box-sizing: border-box;
+}
+
+.theme-swatch-panel {
+    flex: 1 1 auto;
+    height: 100%;
+    border-radius: 0.2rem;
+    opacity: 0.95;
+}
+
+.theme-swatch-dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.theme-card-label {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--c-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- Résumé compact dans l'en-tête TAGS replié --- */
+#tags-header-summary {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+}
+
+.tags-summary-pill {
+    display: inline-flex;
+    align-items: center;
+    max-width: 82px;
+    padding: 0.08rem 0.38rem;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    line-height: 1.3;
+    background: color-mix(in srgb, var(--c-secondary) 14%, var(--c-well));
+    border: 1px solid color-mix(in srgb, var(--c-secondary) 40%, var(--c-border));
+    color: var(--c-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tags-summary-count {
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+    color: var(--c-secondary);
+    white-space: nowrap;
+}
+
+/* --- Sélecteur de langue segmenté dans le tutoriel (🌐 FR | EN) --- */
+.tour-lang-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 6px;
+    border-radius: 9999px;
+    background-color: var(--c-well);
+    border: 1px solid var(--c-border);
+    font-size: 10px;
+    line-height: 1.2;
+    flex-shrink: 0;
+}
+
+.tour-lang-globe {
+    width: 11px;
+    height: 11px;
+    color: var(--c-muted);
+    margin-right: 2px;
+    flex-shrink: 0;
+}
+
+.tour-lang-btn {
+    background: transparent;
+    border: 0;
+    padding: 1px 4px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--c-muted);
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.tour-lang-btn:hover {
+    color: var(--c-text);
+}
+
+.tour-lang-btn.is-active {
+    background-color: color-mix(in srgb, var(--c-secondary) 20%, transparent);
+    color: var(--c-secondary);
+}
+
+.tour-lang-sep {
+    color: var(--c-border);
+    font-size: 10px;
+    user-select: none;
+}
+
+#btn-settings {
+    cursor: pointer;
+}
+
+.math-insert-stop-btn {
+    min-width: 1.5rem;
+    justify-content: center;
+    color: var(--c-secondary);
+}
+
+.tags-slim-bar {
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tags-slim-bar:hover,
+.tags-slim-bar:has(#tags-content:not(.hidden)) {
+    border-color: var(--c-border);
+}
+
+#tags-section .tags-input-shell {
+    background-color: var(--c-well);
 }

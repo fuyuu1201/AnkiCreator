@@ -4,7 +4,7 @@
 
     const CONFIG_FORMAT = 'ankicreator-config';
     const SCHEMA_VERSION = 1;
-    const APP_VERSION = '1.4.0';
+    const APP_VERSION = '1.4.1';
     const MAX_CONFIG_FILE_BYTES = 512 * 1024;
     const MAX_SHORTCUTS = 200;
     const MAX_SHORTCUT_LABEL_LEN = 64;
@@ -25,6 +25,7 @@
         appMode: 'apkg',
         quickEditMode: false,
         mathKeyboardOpen: false,
+        tagsOpen: false,
         tourSeen: false,
         captureQuality: 'standard',
         keepTags: true,
@@ -78,6 +79,7 @@
         const appMode = state.appMode === 'direct' ? 'direct' : 'apkg';
         const quickEditMode = Boolean(state.quickEditMode);
         const mathKeyboardOpen = readStorage('anki_math_kb_open', '0') === '1';
+        const tagsOpen = readStorage('anki_tags_open', '0') === '1';
         const tourSeen = readStorage('anki_creator_tour_seen_v1', '0') === '1';
         const captureQuality = state.captureQuality || BASE_DEFAULTS.captureQuality;
         const keepTags = Boolean(state.keepTags);
@@ -112,6 +114,7 @@
                 appMode,
                 quickEditMode,
                 mathKeyboardOpen,
+                tagsOpen,
                 tourSeen,
                 captureQuality,
                 keepTags,
@@ -197,11 +200,16 @@
             : BASE_DEFAULTS.quickEditMode;
         AnkiApp.editor?.setQuickEditMode?.(quickEditMode);
 
-        // 6. Clavier mathématique ouvert/replié
+        // 6. Clavier mathématique et Tags ouverts/repliés
         const mathKeyboardOpen = typeof settings.mathKeyboardOpen === 'boolean'
             ? settings.mathKeyboardOpen
             : BASE_DEFAULTS.mathKeyboardOpen;
         AnkiApp.ui?.setMathKeyboardOpen?.(mathKeyboardOpen);
+
+        const tagsOpen = typeof settings.tagsOpen === 'boolean'
+            ? settings.tagsOpen
+            : BASE_DEFAULTS.tagsOpen;
+        AnkiApp.ui?.setTagsOpen?.(tagsOpen);
 
         // 7. Tutoriel déjà vu
         const tourSeen = typeof settings.tourSeen === 'boolean'

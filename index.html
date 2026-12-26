@@ -294,7 +294,9 @@
                     <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
                     <span class="chemins-label" data-i18n="pathsBtnLabel">Chemins</span>
                 </button>
-                <button type="button" id="btn-lang-quick" class="h-6 px-1.5 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-[10px] font-bold text-gray-300 hover:text-theme-accent transition-colors shrink-0" title="Changer la langue (FR / EN)" data-i18n-title="langQuickTitle" aria-label="Changer la langue (FR / EN)" data-i18n-aria="langQuickAria">FR</button>
+                <button type="button" id="btn-settings" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-gray-300 hover:text-theme-accent transition-colors shrink-0" title="Paramètres &amp; Thèmes" data-i18n-title="settingsBtnTitle" aria-label="Paramètres &amp; Thèmes" data-i18n-aria="settingsBtnTitle">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
+                </button>
                 <button type="button" id="btn-help" class="w-6 h-6 rounded-full bg-theme-dark border border-theme-border flex items-center justify-center text-xs font-bold hover:text-theme-accent transition-colors shrink-0" title="Guide d'utilisation, hors-ligne et raccourcis" data-i18n-title="helpBtnTitle">?</button>
             </div>
         </div>
@@ -390,6 +392,43 @@
                 </div>
             </div>
 
+            <!-- Tags (barre discrète indépendante, toujours accessible même si Configuration est repliée) -->
+            <div id="tags-section" class="tags-slim-bar bg-theme-dark/60 rounded-lg border border-theme-border/60 shrink-0">
+                <button type="button" id="btn-toggle-tags" aria-expanded="false" aria-controls="tags-content" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500 hover:text-gray-300 select-none">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <svg class="w-3 h-3 opacity-70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/></svg>
+                        <span data-i18n="tagsLabel">Tags</span>
+                        <svg id="tags-collapsed-keep-icon" class="hidden w-2.5 h-2.5 text-theme-accent shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                    </div>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <div id="tags-header-summary" class="hidden items-center gap-1 min-w-0 overflow-hidden"></div>
+                        <svg id="tags-chevron" class="w-3 h-3 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </button>
+                <div id="tags-content" class="hidden px-2.5 pb-2.5 pt-1.5 border-t border-theme-border/40 flex-col gap-1.5">
+                    <div class="flex items-center justify-end">
+                        <button type="button" id="btn-tags-sticky" class="toggle-btn active text-[10px] px-2 py-0.5 shrink-0" aria-pressed="true" title="Conserver les tags sélectionnés après l'ajout de la carte" data-i18n-title="tagsKeepTitle">
+                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                            <span data-i18n="tagsKeepBtn">Garder</span>
+                        </button>
+                    </div>
+                    <div class="tags-input-shell flex flex-wrap items-center gap-1 rounded-lg bg-theme-bg border border-theme-border px-2 py-1.5">
+                        <div id="active-tags-list" class="flex flex-wrap items-center gap-1"></div>
+                        <input type="text" id="card-tags-input" list="anki-tags-datalist" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ajouter un tag (Entrée ou espace)..." data-i18n-placeholder="tagsPlaceholder" class="inline-clean-input bg-transparent text-xs text-theme-text flex-1 min-w-[120px] py-0.5 focus:outline-none">
+                        <button type="button" id="btn-save-tag" class="text-gray-400 hover:text-theme-accent shrink-0 p-1 rounded" title="Enregistrer ce tag (ou les tags actifs) en accès rapide" data-i18n-title="saveTagTitle" aria-label="Enregistrer en accès rapide" data-i18n-aria="saveTagAria">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg>
+                        </button>
+                    </div>
+                    <datalist id="anki-tags-datalist"></datalist>
+                    <div id="saved-tags-wrapper" class="hidden items-center gap-1.5">
+                        <span class="text-gray-500 shrink-0 flex items-center" title="Tags enregistrés" data-i18n-title="savedTagsTitle">
+                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg>
+                        </span>
+                        <div id="saved-tags-list" class="flex flex-wrap items-center gap-1 flex-1 min-w-0"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Clavier Math (repliable pour garder Recto & Verso bien visibles) -->
             <div class="tex2jax_ignore bg-theme-dark rounded-lg border border-theme-border">
                 <div id="math-kb-header" class="flex items-center">
@@ -401,7 +440,6 @@
                         <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4.586a1 1 0 00.707-.293l10.914-10.914a2 2 0 000-2.828l-1.172-1.172a2 2 0 00-2.828 0L5.293 15.707A1 1 0 005 16.414V20z"/></svg>
                     </button>
                     <div id="math-kb-header-right" class="flex-1 flex items-center justify-end gap-1.5 shrink-0 cursor-pointer">
-                        <span id="math-target-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap">Cible : Recto</span>
                         <svg id="math-chevron" class="w-4 h-4 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </div>
                 </div>
@@ -487,31 +525,6 @@
                     <div id="verso-placeholder" class="absolute inset-0 flex items-center justify-center text-xs text-gray-500 text-center p-4 pointer-events-none" data-i18n="backPlaceholderBox">
                         Sélectionnez une zone sur le PDF pour l'ajouter ici.
                     </div>
-                </div>
-            </div>
-
-            <!-- Tags (optionnels + favoris rapides + maintien entre cartes) -->
-            <div id="tags-section" class="flex flex-col gap-1.5 shrink-0">
-                <div class="flex items-center justify-between gap-1">
-                    <label for="card-tags-input" class="text-xs font-bold uppercase tracking-wider text-gray-400" data-i18n="tagsLabel">Tags</label>
-                    <button type="button" id="btn-tags-sticky" class="toggle-btn active text-[10px] px-2 py-0.5 shrink-0" aria-pressed="true" title="Conserver les tags sélectionnés après l'ajout de la carte" data-i18n-title="tagsKeepTitle">
-                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-                        <span data-i18n="tagsKeepBtn">Garder</span>
-                    </button>
-                </div>
-                <div class="tags-input-shell flex flex-wrap items-center gap-1 rounded-lg bg-theme-dark border border-theme-border px-2 py-1.5">
-                    <div id="active-tags-list" class="flex flex-wrap items-center gap-1"></div>
-                    <input type="text" id="card-tags-input" list="anki-tags-datalist" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ajouter un tag (Entrée ou espace)..." data-i18n-placeholder="tagsPlaceholder" class="inline-clean-input bg-transparent text-xs text-theme-text flex-1 min-w-[120px] py-0.5 focus:outline-none">
-                    <button type="button" id="btn-save-tag" class="text-gray-400 hover:text-theme-accent shrink-0 p-1 rounded" title="Enregistrer ce tag (ou les tags actifs) en accès rapide" data-i18n-title="saveTagTitle" aria-label="Enregistrer en accès rapide" data-i18n-aria="saveTagAria">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg>
-                    </button>
-                </div>
-                <datalist id="anki-tags-datalist"></datalist>
-                <div id="saved-tags-wrapper" class="hidden items-center gap-1.5">
-                    <span class="text-gray-500 shrink-0 flex items-center" title="Tags enregistrés" data-i18n-title="savedTagsTitle">
-                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5l2.36 4.78 5.28.77-3.82 3.72.9 5.25L11.48 15.5 6.76 18.02l.9-5.25-3.82-3.72 5.28-.77L11.48 3.5z"/></svg>
-                    </span>
-                    <div id="saved-tags-list" class="flex flex-wrap items-center gap-1 flex-1 min-w-0"></div>
                 </div>
             </div>
 
@@ -904,6 +917,131 @@
         </button>
     </nav>
 
+    <!-- MODALE PARAMÈTRES & THÈMES -->
+    <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-xl max-h-[86vh] shadow-2xl relative flex flex-col gap-3.5 overflow-hidden">
+            <button type="button" id="btn-close-settings-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white" title="Fermer (Échap)" data-i18n-title="closeEscTitle" aria-label="Fermer" data-i18n-aria="closeLabel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="shrink-0 pr-6">
+                <h2 id="settings-modal-title" class="text-lg font-bold text-theme-accent" data-i18n="settingsTitle">Paramètres &amp; Thèmes</h2>
+                <p class="text-xs text-gray-400 mt-0.5" data-i18n="settingsSubtitle">Apparence, langue, préférences et sauvegarde multi-appareils</p>
+            </div>
+
+            <div class="modal-scroll-body overflow-y-auto flex-1 flex flex-col gap-3 pr-0.5">
+                <!-- Thèmes visuels (6 ambiances en 1 clic) -->
+                <div class="bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-theme-accent" data-i18n="settingsThemesHeading">Thème visuel</span>
+                        <span class="text-[10px] text-gray-500" data-i18n="settingsThemesHint">Astuce : clique le logo pour changer vite</span>
+                    </div>
+                    <div id="theme-picker-grid" class="theme-picker-grid" role="group" aria-label="Choisir un thème" data-i18n-aria="settingsThemesAria">
+                        <button type="button" class="theme-card" data-theme-choice="forest" aria-pressed="false">
+                            <span class="theme-swatch-row" aria-hidden="true">
+                                <span class="theme-swatch-bg" style="background:#171d18;border-color:#324034;">
+                                    <span class="theme-swatch-panel" style="background:#1f2720;"></span>
+                                    <span class="theme-swatch-dot" style="background:#93be76;"></span>
+                                    <span class="theme-swatch-dot" style="background:#f6d878;"></span>
+                                </span>
+                            </span>
+                            <span class="theme-card-label" data-i18n="themeNameForest">Forêt</span>
+                        </button>
+                        <button type="button" class="theme-card" data-theme-choice="space" aria-pressed="false">
+                            <span class="theme-swatch-row" aria-hidden="true">
+                                <span class="theme-swatch-bg" style="background:#1b1f26;border-color:#333b4a;">
+                                    <span class="theme-swatch-panel" style="background:#232832;"></span>
+                                    <span class="theme-swatch-dot" style="background:#d4e66c;"></span>
+                                    <span class="theme-swatch-dot" style="background:#7de2e6;"></span>
+                                </span>
+                            </span>
+                            <span class="theme-card-label" data-i18n="themeNameSpace">Espace</span>
+                        </button>
+                        <button type="button" class="theme-card" data-theme-choice="minimal-dark" aria-pressed="false">
+                            <span class="theme-swatch-row" aria-hidden="true">
+                                <span class="theme-swatch-bg" style="background:#0b0c0e;border-color:#24272f;">
+                                    <span class="theme-swatch-panel" style="background:#16181d;"></span>
+                                    <span class="theme-swatch-dot" style="background:#f2f3f5;"></span>
+                                    <span class="theme-swatch-dot" style="background:#828897;"></span>
+                                </span>
+                            </span>
+                            <span class="theme-card-label" data-i18n="themeNameMinimalDark">Minimal Dark</span>
+                        </button>
+                        <button type="button" class="theme-card" data-theme-choice="minimal-light" aria-pressed="false">
+                            <span class="theme-swatch-row" aria-hidden="true">
+                                <span class="theme-swatch-bg" style="background:#f3f4f6;border-color:#d4d7df;">
+                                    <span class="theme-swatch-panel" style="background:#ffffff;"></span>
+                                    <span class="theme-swatch-dot" style="background:#141518;"></span>
+                                    <span class="theme-swatch-dot" style="background:#8c919e;"></span>
+                                </span>
+                            </span>
+                            <span class="theme-card-label" data-i18n="themeNameMinimalLight">Minimal Light</span>
+                        </button>
+                        <button type="button" class="theme-card" data-theme-choice="scrapbook" aria-pressed="false">
+                            <span class="theme-swatch-row" aria-hidden="true">
+                                <span class="theme-swatch-bg" style="background:#f4efe4;border-color:#d8cfc0;">
+                                    <span class="theme-swatch-panel" style="background:#fbf8f1;"></span>
+                                    <span class="theme-swatch-dot" style="background:#28559a;"></span>
+                                    <span class="theme-swatch-dot" style="background:#d63a2f;"></span>
+                                </span>
+                            </span>
+                            <span class="theme-card-label" data-i18n="themeNameScrapbook">Scrapbook</span>
+                        </button>
+                        <button type="button" class="theme-card" data-theme-choice="pastel" aria-pressed="false">
+                            <span class="theme-swatch-row" aria-hidden="true">
+                                <span class="theme-swatch-bg" style="background:#ffe8f1;border-color:#eab7cd;">
+                                    <span class="theme-swatch-panel" style="background:#fffdf9;"></span>
+                                    <span class="theme-swatch-dot" style="background:#e56a9d;"></span>
+                                    <span class="theme-swatch-dot" style="background:#79bf63;"></span>
+                                </span>
+                            </span>
+                            <span class="theme-card-label" data-i18n="themeNamePastel">Pastel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Langue -->
+                <div class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+                    <span class="text-xs font-bold text-theme-accent" data-i18n="helpLangLabel">Langue</span>
+                    <div id="lang-switcher" class="inline-flex items-center bg-theme-bg rounded-full border border-theme-border p-0.5 text-[11px] whitespace-nowrap" role="group" aria-label="Langue / Language">
+                        <button type="button" id="btn-lang-fr" data-lang="fr" class="px-2.5 py-0.5 rounded-full font-bold transition-colors bg-theme-accent text-black" aria-pressed="true">FR</button>
+                        <button type="button" id="btn-lang-en" data-lang="en" class="px-2.5 py-0.5 rounded-full font-bold transition-colors text-gray-400 hover:text-white" aria-pressed="false">EN</button>
+                    </div>
+                </div>
+
+                <!-- Préférences -->
+                <div id="help-options-bar" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-theme-accent" data-i18n="helpMathHintLabel">Indicateur LaTeX</div>
+                        <p class="text-[11px] text-gray-400 leading-snug" data-i18n="helpMathHintDesc">Affiche le rappel « Ouvre \( … \) d'abord » dans le clavier Math</p>
+                    </div>
+                    <button type="button" id="btn-toggle-math-env-hint" role="switch" aria-checked="true" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1.5 shrink-0">
+                        <span id="math-env-hint-toggle-label">Affiché</span>
+                    </button>
+                </div>
+
+                <!-- Configuration multi-appareils -->
+                <div id="config-sync-bar" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold text-theme-accent" data-i18n="configSyncTitle">Configuration multi-appareils (.json)</div>
+                            <p class="text-[11px] text-gray-400 leading-snug" data-i18n="configSyncDesc">Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto &amp; Math).</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="btn-export-config" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="configExportBtn">Exporter config</button>
+                            <button type="button" id="btn-import-config" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="configImportBtn">Importer config</button>
+                            <input type="file" id="config-import-input" accept=".json,application/json" class="hidden">
+                        </div>
+                    </div>
+                    <div id="config-sync-feedback" class="hidden text-[11px] font-semibold"></div>
+                </div>
+
+                <!-- Statut hors-ligne -->
+                <div id="offline-status-banner" class="flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-theme-dark text-gray-300 px-3 py-2 shrink-0"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODALE D'AIDE DÉTAILLÉE -->
     <div id="tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tutorial-modal-title" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
         <div class="bg-theme-panel border border-theme-border rounded-xl p-5 w-[92vw] max-w-2xl max-h-[86vh] shadow-2xl relative flex flex-col gap-3.5 overflow-hidden">
@@ -914,44 +1052,12 @@
             <div class="shrink-0 pr-6 flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0">
                     <h2 id="tutorial-modal-title" class="text-lg font-bold text-theme-accent" data-i18n="helpTitle">Guide complet — AnkiCreator</h2>
-                    <p class="text-xs text-gray-400 mt-0.5" data-i18n="helpSubtitle">Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad</p>
+                    <p class="text-xs text-gray-400 mt-0.5" data-i18n="helpSubtitle">Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac &amp; iPad</p>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
                     <button type="button" id="btn-replay-tour" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpReplayTourBtn">Tutoriel interactif</button>
                     <button type="button" id="btn-replay-topics" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="helpTopicsBtn">En savoir plus</button>
-                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold" data-i18n="helpLangLabel">Langue</span>
-                    <div id="lang-switcher" class="inline-flex items-center bg-theme-dark rounded-full border border-theme-border p-0.5 text-[11px] whitespace-nowrap" role="group" aria-label="Langue / Language">
-                        <button type="button" id="btn-lang-fr" data-lang="fr" class="px-2 py-0.5 rounded-full font-bold transition-colors bg-theme-accent text-black" aria-pressed="true">FR</button>
-                        <button type="button" id="btn-lang-en" data-lang="en" class="px-2 py-0.5 rounded-full font-bold transition-colors text-gray-400 hover:text-white" aria-pressed="false">EN</button>
-                    </div>
                 </div>
-            </div>
-
-            <div id="offline-status-banner" class="flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-theme-dark text-gray-300 px-3 py-2 shrink-0"></div>
-
-            <div id="config-sync-bar" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                        <div class="text-xs font-bold text-theme-accent" data-i18n="configSyncTitle">Configuration multi-appareils (.json)</div>
-                        <p class="text-[11px] text-gray-400 leading-snug" data-i18n="configSyncDesc">Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto &amp; Math).</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" id="btn-export-config" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="configExportBtn">Exporter config</button>
-                        <button type="button" id="btn-import-config" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="configImportBtn">Importer config</button>
-                        <input type="file" id="config-import-input" accept=".json,application/json" class="hidden">
-                    </div>
-                </div>
-                <div id="config-sync-feedback" class="hidden text-[11px] font-semibold"></div>
-            </div>
-
-            <div id="help-options-bar" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2 flex items-center justify-between gap-2 shrink-0">
-                <div class="min-w-0 flex-1">
-                    <div class="text-xs font-bold text-theme-accent" data-i18n="helpMathHintLabel">Indicateur LaTeX</div>
-                    <p class="text-[11px] text-gray-400 leading-snug" data-i18n="helpMathHintDesc">Affiche le rappel « Ouvre \( … \) d'abord » dans le clavier Math</p>
-                </div>
-                <button type="button" id="btn-toggle-math-env-hint" role="switch" aria-checked="true" class="prefix-btn text-[11px] font-bold px-2.5 py-1 inline-flex items-center gap-1.5 shrink-0">
-                    <span id="math-env-hint-toggle-label">Affiché</span>
-                </button>
             </div>
 
             <div class="modal-scroll-body overflow-y-auto flex-1 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-300">
@@ -1340,7 +1446,7 @@
                 <button type="button" id="btn-math-shortcuts-reset" class="text-xs text-gray-400 hover:text-theme-accent underline" data-i18n="shortcutsResetBtn">Réinitialiser</button>
             </div>
 
-            <p class="text-[11px] text-gray-400 leading-snug shrink-0" data-i18n="mathEditTip">Astuce : le curseur se place automatiquement dans les premières accolades <code>{}</code> (ou mets <code>#</code> pour choisir l'endroit exact, ex : <code>|#|</code>).</p>
+            <p class="text-[11px] text-gray-400 leading-snug shrink-0" data-i18n="mathEditTip">Astuce : utilise Tab pour passer d'un {} ou # au suivant et sortir du bloc LaTeX (hors LaTeX, Tab fonctionne normalement). Clique sur # pour ajouter un arrêt curseur.</p>
 
             <div class="flex items-center justify-end gap-2 pt-1 shrink-0">
                 <button type="button" id="btn-math-shortcuts-cancel" class="prefix-btn px-3.5 py-2 rounded-lg text-xs font-bold" data-i18n="annCancelBtn">Annuler</button>
@@ -1409,10 +1515,15 @@
 
             <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2 min-w-0">
-                    <span id="tour-step-counter" class="text-[11px] font-mono text-gray-400 shrink-0">1 / 8</span>
+                    <span id="tour-step-counter" class="text-[11px] font-mono text-gray-400 shrink-0">1 / 5</span>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="btn-tour-lang" class="prefix-btn text-[10px] font-bold px-2 py-0.5" title="Switch language (FR / EN)" data-i18n-title="langQuickTitle">FR</button>
+                    <div id="tour-lang-switcher" class="tour-lang-switcher" role="group" aria-label="Langue / Language">
+                        <svg class="tour-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                        <button type="button" id="btn-tour-lang-fr" class="tour-lang-btn" data-lang="fr" aria-pressed="true">FR</button>
+                        <span class="tour-lang-sep" aria-hidden="true">|</span>
+                        <button type="button" id="btn-tour-lang-en" class="tour-lang-btn" data-lang="en" aria-pressed="false">EN</button>
+                    </div>
                     <button type="button" id="btn-tour-skip" class="text-xs font-semibold text-gray-400 hover:text-white px-1.5 py-0.5 rounded transition-colors" data-i18n="tourSkipBtn">Passer</button>
                 </div>
             </div>
@@ -1434,7 +1545,12 @@
         <div id="tour-hub" class="tour-hub hidden bg-theme-panel border border-theme-accent rounded-xl p-4 sm:p-5 shadow-2xl text-theme-text flex-col gap-3">
             <div class="flex items-center justify-end gap-2 shrink-0">
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="btn-tour-hub-lang" class="prefix-btn text-[10px] font-bold px-2 py-0.5" title="Switch language (FR / EN)" data-i18n-title="langQuickTitle">FR</button>
+                    <div id="tour-hub-lang-switcher" class="tour-lang-switcher" role="group" aria-label="Langue / Language">
+                        <svg class="tour-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                        <button type="button" id="btn-tour-hub-lang-fr" class="tour-lang-btn" data-lang="fr" aria-pressed="true">FR</button>
+                        <span class="tour-lang-sep" aria-hidden="true">|</span>
+                        <button type="button" id="btn-tour-hub-lang-en" class="tour-lang-btn" data-lang="en" aria-pressed="false">EN</button>
+                    </div>
                     <button type="button" id="btn-tour-hub-close" class="text-xs font-semibold text-gray-400 hover:text-white px-1.5 py-0.5 rounded transition-colors" data-i18n="closeLabel">Fermer</button>
                 </div>
             </div>

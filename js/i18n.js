@@ -126,7 +126,8 @@
             mathLatexPlaceholder: "Ex : \\ce{} ou \\partial ",
             mathEditEmpty: "Aucun bouton dans cette section. Clique sur « + Ajouter » pour en créer un.",
             mathEditIncompleteErr: "Complète le bouton et le code LaTeX de la ligne #{num}.",
-            mathEditTip: "Astuce : le curseur se place automatiquement dans les premières accolades {} (ou mets # pour choisir l'endroit exact, ex : |#|).",
+            mathInsertStopTitle: "Insérer un arrêt Tab (#)",
+            mathEditTip: "Astuce : Tab saute automatiquement d'un {} ou # au suivant et sort du bloc LaTeX (hors LaTeX, Tab agit normalement). Clique sur # pour ajouter un arrêt curseur.",
             mathEditSavedMsg: "Clavier Math LaTeX enregistré !",
             mathNexistsTitle: "Il n'existe pas",
             mathRealsTitle: "Ensemble des réels",
@@ -288,6 +289,18 @@
             // Help modal
             helpTitle: "Guide complet — AnkiCreator",
             helpSubtitle: "Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad",
+            settingsBtnTitle: "Paramètres & Thèmes",
+            settingsTitle: "Paramètres & Thèmes",
+            settingsSubtitle: "Apparence, langue, préférences et sauvegarde multi-appareils",
+            settingsThemesHeading: "Thème visuel",
+            settingsThemesAria: "Choisir un thème",
+            settingsThemesHint: "Astuce : clique le logo pour changer vite",
+            themeNameForest: "Forêt",
+            themeNameSpace: "Espace",
+            themeNameMinimalDark: "Minimal Dark",
+            themeNameMinimalLight: "Minimal Light",
+            themeNameScrapbook: "Scrapbook",
+            themeNamePastel: "Pastel",
             helpLangLabel: "Langue",
             helpReplayTourBtn: "Tutoriel interactif",
             helpTopicsBtn: "En savoir plus",
@@ -307,11 +320,15 @@
             spot1Title: "1. Ouvre un ou plusieurs PDF",
             spot1Body: '<p>Clique sur <strong>Ouvrir PDF</strong> (ou glisse-dépose tes cours, polycopiés ou notes manuscrites scannées — même protégés par mot de passe).</p><p class="text-[11px] opacity-80">Clique ci-dessous pour charger un <strong>PDF d\'exemple</strong> et tester en direct !</p>',
             spot1NextBtn: "Charger le PDF d'exemple →",
+            spot2CropTitle: "2. Capture directement sur le PDF",
+            spot2CropBodyDesktop: '<p>Trace un cadre à la <strong>souris ou au trackpad</strong> sur le théorème encadré.</p><p class="text-[11px] opacity-80">Choisis la cible avec <strong>Capturer ici</strong> (<span class="tour-key tour-key-c2">Recto</span> ou <span class="tour-key tour-key-c1">Verso</span>).</p>',
+            spot2CropBodyTouch: '<p>Trace un cadre sur le théorème : <strong>stylet</strong> directement, ou <strong>maintien 0,3 s</strong> au doigt (ou passe sur <span class="tour-key tour-key-c1">Capturer</span>).</p><p class="text-[11px] opacity-80">Choisis <span class="tour-key tour-key-c2">Recto</span> ou <span class="tour-key tour-key-c1">Verso</span> avec <strong>Capturer ici</strong>.</p>',
             spot2Title: "2. Choisis où envoyer tes captures",
             spot2Body: '<p>Active <strong>Capturer ici</strong> sur le <span class="tour-key tour-key-c1">Recto</span> ou le <span class="tour-key tour-key-primary">Verso</span> pour choisir quel côté reçoit ta prochaine découpe PDF.</p><p class="text-[11px] opacity-80">Tu peux aussi taper du texte ou du LaTeX dans chaque champ, ou coller une image via <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.</p>',
             spot3Title: "3. Capture directement sur le PDF",
             spot3Body: '<p><strong>Essaie maintenant</strong> en traçant un cadre sur le théorème encadré (ou clique sur Suivant) :</p><ul><li><strong>Souris / Trackpad :</strong> Glisse directement sur la page.</li><li><strong>Apple Pencil / Stylet :</strong> Trace directement, même en mode Défiler.</li><li><strong>Doigt (tablette/téléphone) :</strong> Maintiens <strong>0,3 s</strong> puis glisse, ou passe sur <span class="tour-key tour-key-c1">Capturer</span> en haut.</li><li><strong>Vrais PDF :</strong> Active <span class="tour-key tour-key-c2">Texte</span> en haut pour surligner et envoyer du texte en 1 clic.</li></ul>',
             spotCalloutFront: "Recto",
+            spotCalloutBack: "Verso",
             spotCalloutCapture: "Capturer",
             spotCalloutText: "Texte",
             spotCalloutAutoExit: "Auto-retour",
@@ -329,6 +346,7 @@
             spotReactQuickEditOnMsg: "Édition auto activée ! L'annotateur s'ouvrira après chaque capture.",
             spotReactQuickEditOffMsg: "Édition auto désactivée.",
             spotReactFavSavedMsg: "Chemin ajouté aux favoris ★ !",
+            spot3AnnTitle: "3. Annoter & Occulter en 1 clic",
             spot4Title: "4. Annoter & Occulter en 1 clic",
             spot4Body: '<p><strong>Clique sur n\'importe quelle capture</strong> pour ouvrir l\'éditeur d\'annotation : dessine, pointe avec des flèches, ajoute du texte ou pose des <strong>cadres rouges ? occultants</strong>.</p><p>Clique ensuite sur <strong>Recto masqué + Verso révélé</strong> pour créer une carte d\'occultation en 1 clic (ton image d\'origine est toujours conservée).</p>',
             spot4TryAnnotatorBtn: "Essayer l'éditeur d'occultation sur cette capture",
@@ -336,12 +354,20 @@
             spot5Body: '<p>Active <strong>Édition auto</strong> juste au-dessus du Verso pour ouvrir automatiquement l\'éditeur d\'occultation <strong>dès que tu fais une capture</strong>.</p><p class="text-[11px] opacity-80">Idéal pour enchaîner les cartes d\'occultation sans clic supplémentaire !</p>',
             spot6Title: "6. Choisis ton paquet Anki (::)",
             spot6Body: '<p>Organise tes cartes en sous-paquets Anki avec <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> ou <span class="tour-key tour-key-c2">+ Niveau</span> (ex : <span class="font-mono">Cours::Maths::Chapitre 1</span>).</p><p class="text-[11px] opacity-80">Clique sur l\'<span class="tour-key tour-key-c1">étoile ★</span> pour enregistrer tes chemins favoris en 1 clic.</p>',
+            spot4BatchTitle: "4. Ajoute au lot .apkg (+ Paquet)",
             spot7Title: "7. Ajoute au lot .apkg (+ Paquet)",
             spot7Body: '<p>Clique sur <strong>Ajouter au lot (.apkg)</strong> (ou <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>) pour mettre la carte en mémoire — essaie maintenant ou clique sur Suivant !</p><p class="text-[11px] opacity-80">Utilise <span class="tour-key tour-key-c1">+ Paquet</span> pour préparer plusieurs chapitres à la suite, et <span class="tour-key tour-key-c2">Annuler</span> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>) pour revenir en arrière.</p>',
+            spot5ExportTitle: "5. Exporte en 1 Super .apkg",
             spot8Title: "8. Exporte en 1 Super .apkg",
             spot8Body: '<p>Quand ta session est finie, clique sur <strong>Exporter</strong> pour revoir/modifier tes cartes et télécharger <strong>1 seul Super .apkg</strong>.</p><p class="text-[11px] opacity-80">Ouvre ce fichier dans Anki (ordinateur, iPhone/iPad ou Android) : chaque carte se range automatiquement dans le bon sous-paquet !</p>',
 
             // Partie 2 : cartes du menu & mini-tutoriels
+            topicQuickEditTitle: "Mode Édition auto",
+            topicQuickEditDesc: "Ouvre automatiquement l'éditeur d'occultation et d'annotation juste après chaque capture.",
+            topicQuickEditS1Title: "Mode Édition auto (gain de temps)",
+            topicDecksTitle: "Sous-paquets (::) & Favoris",
+            topicDecksDesc: "Organise tes cartes en arborescence Anki et enregistre tes chemins favoris en 1 clic.",
+            topicDecksS1Title: "Sous-paquets (::) & Favoris ★",
             topicLatexTitle: "Clavier Math LaTeX & Raccourcis Recto",
             topicLatexDesc: "Écris de belles formules mathématiques (fractions, intégrales, sommes) avec aperçu instantané — sans connaître LaTeX par cœur.",
             topicLatexS1Title: "Clavier Math LaTeX guidé",
@@ -370,15 +396,15 @@
             topicThemesTitle: "5 Thèmes, 100 % Hors-ligne & AnkiConnect",
             topicThemesDesc: "Change de style visuel (Forêt, Espace, Minimal, Scrapbook, Pastel), travaille dans le train sans Internet, ou connecte Anki Desktop.",
             topicThemesS1Title: "5 thèmes (6 ambiances)",
-            topicThemesS1Body: '<p>Clique sur le <strong>logo en haut à gauche</strong> (tu peux tester maintenant !) pour passer entre <strong>Forêt</strong>, <strong>Espace</strong>, <strong>Minimal</strong> (sombre / clair), <strong>Scrapbook</strong> et <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Accessible sur tous les écrans, sans prendre de place dans la barre PDF ! Les animations d\'ambiance se mettent en pause dès qu\'un PDF est ouvert.</p>',
+            topicThemesS1Body: '<p>Ouvre <strong>Paramètres &amp; Thèmes</strong> (engrenage en haut à gauche) pour choisir en 1 clic entre <strong>Forêt</strong>, <strong>Espace</strong>, <strong>Minimal Dark</strong>, <strong>Minimal Light</strong>, <strong>Scrapbook</strong> et <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Astuce : tu peux aussi cliquer directement sur le <strong>logo</strong> pour passer rapidement d\'un thème à l\'autre !</p>',
             topicThemesS2Title: "100 % Hors-ligne & Mode AnkiConnect",
             topicThemesS2Body: '<ul><li><span class="tour-key tour-key-primary">Mode .apkg</span> (recommandé) : Zéro installation et <strong>100 % hors-ligne</strong> (ajoute la page à ton écran d\'accueil ou télécharge le ZIP hors-ligne sur GitHub).</li><li><span class="tour-key tour-key-c1">Mode Anki</span> (optionnel) : Envoie tes cartes en direct vers Anki Desktop via le greffon <strong>AnkiConnect</strong> (guide de config sur GitHub).</li></ul>',
 
             topicConfigTitle: "Sauvegarder & transférer ma configuration",
             topicConfigDesc: "Exporte ou importe un fichier .json avec ton thème, ta langue, tes favoris et tes raccourcis Recto & Math sur un autre appareil.",
-            topicConfigS1Title: "Synchronise tes réglages via le bouton ?",
-            topicConfigS1Body: '<p>Ouvre le menu <strong>?</strong> pour exporter ou importer ta configuration (<span class="font-mono">.json</span> versionné) :</p><ul><li>Langue, thème (et mode Minimal), mode <span class="font-mono">.apkg</span> / AnkiConnect, Édition auto et clavier Math.</li><li>Favoris, chemins de paquets, raccourcis Recto et boutons LaTeX personnalisés.</li></ul>',
-            topicConfigOpenBtn: "Ouvrir le menu ? maintenant",
+            topicConfigS1Title: "Synchronise tes réglages via Paramètres",
+            topicConfigS1Body: '<p>Ouvre le menu <strong>Paramètres &amp; Thèmes</strong> (engrenage en haut à gauche) pour exporter ou importer ta configuration (<span class="font-mono">.json</span> versionné) :</p><ul><li>Langue, thème (et mode Minimal), mode <span class="font-mono">.apkg</span> / AnkiConnect, Édition auto, clavier Math et Tags.</li><li>Favoris, chemins de paquets, raccourcis Recto et boutons LaTeX personnalisés.</li></ul>',
+            topicConfigOpenBtn: "Ouvrir Paramètres maintenant",
 
             configSyncTitle: "Configuration multi-appareils (.json)",
             configSyncDesc: "Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto & Math).",
@@ -405,6 +431,8 @@
             qualityHintStandard: "Recommandé — texte net et fichiers compacts pour presque tous les cours.",
             qualityHintHigh: "Netteté maximale — utile pour les formules minuscules ou schémas très denses (fichiers plus lourds).",
             tagsLabel: "Tags",
+            tagsSummaryCount: "{count} tags",
+            tagsSummaryKept: "{count} gardés",
             tagsKeepBtn: "Garder",
             tagsKeepTitle: "Conserver les tags sélectionnés après l'ajout de la carte",
             tagsKeepOnMsg: "Tags conservés entre les cartes.",
@@ -805,7 +833,8 @@
             mathLatexPlaceholder: "e.g. \\ce{} or \\partial ",
             mathEditEmpty: 'No buttons in this section. Click "+ Add" to create one.',
             mathEditIncompleteErr: "Fill in both button label and LaTeX code on row #{num}.",
-            mathEditTip: "Tip: cursor automatically lands inside the first {} (or place # for an exact spot, e.g. |#|).",
+            mathInsertStopTitle: "Insert Tab stop (#)",
+            mathEditTip: "Tip: Tab jumps between {} or # stops and exits the LaTeX block (outside LaTeX, Tab behaves normally). Click # to insert a cursor stop.",
             mathEditSavedMsg: "LaTeX Math Keyboard saved!",
             mathNexistsTitle: "Does not exist",
             mathRealsTitle: "Real numbers",
@@ -967,6 +996,18 @@
             // Help modal
             helpTitle: "Complete Guide — AnkiCreator",
             helpSubtitle: "Flashcard creation, Super .apkg, deck path editing, and offline mode for Mac & iPad",
+            settingsBtnTitle: "Settings & Themes",
+            settingsTitle: "Settings & Themes",
+            settingsSubtitle: "Appearance, language, preferences, and cross-device backup",
+            settingsThemesHeading: "Visual theme",
+            settingsThemesAria: "Choose a theme",
+            settingsThemesHint: "Tip: click the logo to cycle quickly",
+            themeNameForest: "Forest",
+            themeNameSpace: "Space",
+            themeNameMinimalDark: "Minimal Dark",
+            themeNameMinimalLight: "Minimal Light",
+            themeNameScrapbook: "Scrapbook",
+            themeNamePastel: "Pastel",
             helpLangLabel: "Language",
             helpReplayTourBtn: "Interactive tour",
             helpTopicsBtn: "Feature guides",
@@ -986,11 +1027,15 @@
             spot1Title: "1. Open one or more PDFs",
             spot1Body: '<p>Click <strong>Open PDF</strong> (or drag &amp; drop textbooks, slides, or scanned handwritten notes — even password-protected PDFs).</p><p class="text-[11px] opacity-80">Click below to load a built-in <strong>sample lesson PDF</strong> and try everything live!</p>',
             spot1NextBtn: "Load sample PDF →",
+            spot2CropTitle: "2. Crop straight off the PDF",
+            spot2CropBodyDesktop: '<p>Drag a box with your <strong>mouse or trackpad</strong> over the highlighted theorem.</p><p class="text-[11px] opacity-80">Pick where it lands with <strong>Capture here</strong> (<span class="tour-key tour-key-c2">Front</span> or <span class="tour-key tour-key-c1">Back</span>).</p>',
+            spot2CropBodyTouch: '<p>Drag a box over the theorem: <strong>stylus</strong> directly, or <strong>hold 0.3s</strong> with a finger (or toggle <span class="tour-key tour-key-c1">Capture</span>).</p><p class="text-[11px] opacity-80">Pick <span class="tour-key tour-key-c2">Front</span> or <span class="tour-key tour-key-c1">Back</span> with <strong>Capture here</strong>.</p>',
             spot2Title: "2. Pick where captures go",
             spot2Body: '<p>Toggle <strong>Capture here</strong> on <span class="tour-key tour-key-c1">Front</span> or <span class="tour-key tour-key-primary">Back</span> to choose which side receives your next PDF crop.</p><p class="text-[11px] opacity-80">You can also type text or LaTeX in either box, or paste screenshots with <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.</p>',
             spot3Title: "3. Crop straight off the PDF",
             spot3Body: '<p><strong>Try it right now</strong> by dragging a box over the highlighted theorem (or click Next):</p><ul><li><strong>Mouse / Trackpad:</strong> Drag a rectangle directly on the page.</li><li><strong>Apple Pencil / Stylus:</strong> Drag directly anytime, even in Scroll mode.</li><li><strong>Finger (tablet/phone):</strong> Hold <strong>0.3s</strong> + drag, or switch to <span class="tour-key tour-key-c1">Capture</span> at the top.</li><li><strong>Digital PDFs:</strong> Toggle <span class="tour-key tour-key-c2">Text</span> at the top to highlight &amp; send text in 1 click.</li></ul>',
             spotCalloutFront: "Front",
+            spotCalloutBack: "Back",
             spotCalloutCapture: "Capture",
             spotCalloutText: "Text",
             spotCalloutAutoExit: "Auto-exit",
@@ -1008,6 +1053,7 @@
             spotReactQuickEditOnMsg: "Quick edit ON! The occlusion editor will now open after every crop.",
             spotReactQuickEditOffMsg: "Quick edit OFF.",
             spotReactFavSavedMsg: "Saved to favorites ★!",
+            spot3AnnTitle: "3. Annotate & 1-click Occlusion",
             spot4Title: "4. Annotate & 1-click Occlusion",
             spot4Body: '<p><strong>Click any captured image</strong> to open the Annotator — draw, add arrows or labels, or place red <strong>? occlusion masks</strong>.</p><p>Then hit <strong>Masked Front + Revealed Back</strong> to create an occluded recall card in 1 click (your original crop is always kept).</p>',
             spot4TryAnnotatorBtn: "Try the occlusion editor on this capture",
@@ -1015,12 +1061,20 @@
             spot5Body: '<p>Turn on <strong>Quick edit</strong> right above Back so the occlusion &amp; annotation editor opens <strong>automatically right after every crop</strong>.</p><p class="text-[11px] opacity-80">Huge time-saver when making lots of image-occlusion cards!</p>',
             spot6Title: "6. Set your Anki deck path (::)",
             spot6Body: '<p>Build nested Anki decks using <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> or <span class="tour-key tour-key-c2">+ Level</span> (e.g. <span class="font-mono">Course::Maths::Chapter 1</span>).</p><p class="text-[11px] opacity-80">Click the <span class="tour-key tour-key-c1">★ star</span> to save favorite paths and apply them in 1 click.</p>',
+            spot4BatchTitle: "4. Add to .apkg batch (+ Deck)",
             spot7Title: "7. Add to .apkg batch (+ Deck)",
             spot7Body: '<p>Click <strong>Add to batch (.apkg)</strong> (or press <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>) to queue this card — try clicking it now, or hit Next!</p><p class="text-[11px] opacity-80">Use <span class="tour-key tour-key-c1">+ Deck</span> to queue multiple chapters in one session, and <span class="tour-key tour-key-c2">Undo</span> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>) to revert.</p>',
+            spot5ExportTitle: "5. Export 1 Super .apkg",
             spot8Title: "8. Export 1 Super .apkg",
             spot8Body: '<p>When you\'re done, click <strong>Export</strong> to review/edit cards and download <strong>1 Super .apkg</strong> file.</p><p class="text-[11px] opacity-80">Open that single file in Anki (Desktop, iOS, or Android) and every card automatically lands in the right sub-deck!</p>',
 
             // Part 2: Topic picker & feature mini-tutorials
+            topicQuickEditTitle: "Quick Edit Mode",
+            topicQuickEditDesc: "Automatically open the occlusion & annotation editor right after every PDF crop.",
+            topicQuickEditS1Title: "Quick Edit Mode (super fast)",
+            topicDecksTitle: "Subdecks (::) & Favorites",
+            topicDecksDesc: "Organize cards into nested Anki decks and save favorite deck paths for 1-click reuse.",
+            topicDecksS1Title: "Subdecks (::) & Favorites ★",
             topicLatexTitle: "Math Keyboard (LaTeX) & Front Chips",
             topicLatexDesc: "Write clean math formulas (fractions, integrals, sums) with live preview — no need to memorize LaTeX syntax.",
             topicLatexS1Title: "Guided LaTeX Math Keyboard",
@@ -1049,15 +1103,15 @@
             topicThemesTitle: "5 Themes, 100% Offline & AnkiConnect",
             topicThemesDesc: "Switch between 5 visual themes (6 looks), study 100% offline on plane/train, or connect directly to Anki Desktop.",
             topicThemesS1Title: "5 Themes (6 Looks)",
-            topicThemesS1Body: '<p>Click the <strong>logo icon in the top-left corner</strong> (try it right now!) to cycle through <strong>Forest</strong>, <strong>Space</strong>, <strong>Minimal</strong> (Dark / Light), <strong>Scrapbook</strong>, and <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Works identically on every screen size with zero clutter in the PDF toolbar! Ambient background effects auto-pause while a PDF is open.</p>',
+            topicThemesS1Body: '<p>Open <strong>Settings &amp; Themes</strong> (gear icon in the top-left) to pick directly between <strong>Forest</strong>, <strong>Space</strong>, <strong>Minimal Dark</strong>, <strong>Minimal Light</strong>, <strong>Scrapbook</strong>, and <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Tip: you can also click the <strong>logo</strong> anytime as a quick theme-cycle shortcut!</p>',
             topicThemesS2Title: "100% Offline & Optional AnkiConnect",
             topicThemesS2Body: '<ul><li><span class="tour-key tour-key-primary">.apkg mode</span> (default): Works everywhere with zero setup &amp; <strong>100% offline</strong> (Add to Home Screen or download the Offline ZIP on GitHub).</li><li><span class="tour-key tour-key-c1">Anki mode</span> (optional): Push cards live into Anki Desktop via the <strong>AnkiConnect</strong> add-on (setup steps in GitHub README).</li></ul>',
 
             topicConfigTitle: "Backup & Transfer Your Configuration",
             topicConfigDesc: "Export or import a .json file with your theme, language, favorites, and custom Front & Math shortcuts across devices.",
-            topicConfigS1Title: "Sync your setup from the ? menu",
-            topicConfigS1Body: '<p>Open the <strong>?</strong> menu to export or import your versioned <span class="font-mono">.json</span> configuration:</p><ul><li>Language, theme (and Minimal mode), <span class="font-mono">.apkg</span> / AnkiConnect mode, Quick edit, and Math keyboard state.</li><li>Favorites, saved deck paths, custom Front shortcuts, and LaTeX keyboard buttons.</li></ul>',
-            topicConfigOpenBtn: "Open the ? menu now",
+            topicConfigS1Title: "Sync your setup from Settings",
+            topicConfigS1Body: '<p>Open <strong>Settings &amp; Themes</strong> (gear icon in the top-left) to export or import your versioned <span class="font-mono">.json</span> configuration:</p><ul><li>Language, theme (and Minimal mode), <span class="font-mono">.apkg</span> / AnkiConnect mode, Quick edit, Math keyboard, and Tags state.</li><li>Favorites, saved deck paths, custom Front shortcuts, and LaTeX keyboard buttons.</li></ul>',
+            topicConfigOpenBtn: "Open Settings now",
 
             configSyncTitle: "Cross-device configuration (.json)",
             configSyncDesc: "Export or import your settings (theme, language, favorites, Front & Math shortcuts).",
@@ -1084,6 +1138,8 @@
             qualityHintStandard: "Recommended — crisp text and small files for almost every subject.",
             qualityHintHigh: "Maximum sharpness — for tiny formulas or dense diagrams (larger files).",
             tagsLabel: "Tags",
+            tagsSummaryCount: "{count} tags",
+            tagsSummaryKept: "{count} kept",
             tagsKeepBtn: "Keep",
             tagsKeepTitle: "Keep selected tags after adding the card",
             tagsKeepOnMsg: "Tags stay active across cards.",
@@ -1422,10 +1478,18 @@
             btnEn.classList.toggle('text-gray-400', !isEn);
             btnEn.setAttribute('aria-pressed', isEn ? 'true' : 'false');
         }
-        const btnQuick = document.getElementById('btn-lang-quick');
-        if (btnQuick) {
-            btnQuick.textContent = isEn ? 'EN' : 'FR';
-        }
+        [['btn-tour-lang-fr', 'btn-tour-lang-en'], ['btn-tour-hub-lang-fr', 'btn-tour-hub-lang-en']].forEach(([frId, enId]) => {
+            const frEl = document.getElementById(frId);
+            const enEl = document.getElementById(enId);
+            if (frEl) {
+                frEl.classList.toggle('is-active', !isEn);
+                frEl.setAttribute('aria-pressed', !isEn ? 'true' : 'false');
+            }
+            if (enEl) {
+                enEl.classList.toggle('is-active', isEn);
+                enEl.setAttribute('aria-pressed', isEn ? 'true' : 'false');
+            }
+        });
     };
 
     const renderHelpLists = () => {
@@ -1493,9 +1557,6 @@
         document.documentElement.lang = currentLang;
         document.getElementById('btn-lang-fr')?.addEventListener('click', () => setLang('fr'));
         document.getElementById('btn-lang-en')?.addEventListener('click', () => setLang('en'));
-        document.getElementById('btn-lang-quick')?.addEventListener('click', () => {
-            setLang(currentLang === 'en' ? 'fr' : 'en');
-        });
         const modelInput = document.getElementById('model-name');
         let hasSavedModel = false;
         try { hasSavedModel = Boolean(localStorage.getItem('anki_last_model')); } catch {}

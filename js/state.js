@@ -307,7 +307,6 @@ AnkiApp.dom = {
     btnUndo: document.getElementById('btn-undo'),
     frontInput: document.getElementById('card-front'),
     backInput: document.getElementById('card-back'),
-    mathTargetBadge: document.getElementById('math-target-badge'),
     previewRectoWrapper: document.getElementById('math-preview-recto-wrapper'),
     previewRecto: document.getElementById('math-preview-recto'),
     previewVersoWrapper: document.getElementById('math-preview-verso-wrapper'),
@@ -424,13 +423,8 @@ AnkiApp.utils = {
         }
     },
 
-    setMathTarget(textareaEl, label) {
+    setMathTarget(textareaEl) {
         AnkiApp.state.activeMathTarget = textareaEl;
-        const sideKey = textareaEl === AnkiApp.dom.backInput ? 'verso' : 'recto';
-        const displaySide = AnkiApp.i18n ? AnkiApp.i18n.sideLabel(sideKey) : label;
-        AnkiApp.dom.mathTargetBadge.textContent = AnkiApp.i18n
-            ? AnkiApp.i18n.t('mathTargetPrefix', { side: displaySide })
-            : `Cible : ${displaySide}`;
         AnkiApp.editor?.updateMathEnvState?.();
     },
 

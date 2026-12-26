@@ -183,9 +183,9 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
         await page.locator('#math-env-status').click();
         await expect(page.locator('#math-env-tip')).toBeHidden();
 
-        // Focus Back input -> target badge switches to Back & symbol lands in Back
+        // Math target badge removed; focusing Back input still routes symbols to Back
+        await expect(page.locator('#math-target-badge')).toHaveCount(0);
         await page.locator('#card-back').click();
-        await expect(page.locator('#math-target-badge')).toContainText(/Back/i);
         await page.locator('#math-env-bar button.math-delim-btn').first().click();
         await expect(page.locator('#card-back')).toHaveValue(/\\\(  \\\)/);
 
@@ -214,6 +214,59 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
         await page.locator('#btn-math-shortcuts-reset').click();
         await page.locator('#btn-math-shortcuts-save').click();
         await expect(page.locator('#math-content button.math-btn', { hasText: 'ZZ' })).toHaveCount(0);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('LaTeX Tab navigation jumps through {} and # stops, exits math block, and resumes normal Tab outside', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+
+        await page.locator('#btn-toggle-math').click();
+        await page.locator('#card-front').click();
+        await page.locator('#math-env-bar button.math-delim-btn').first().click();
+        await page.locator('#math-main-grid button.math-btn', { hasText: 'Frac' }).click();
+
+        await page.keyboard.type('a');
+        await page.keyboard.press('Tab');
+        await page.keyboard.type('b');
+        await expect(page.locator('#card-front')).toHaveValue('\\( \\frac{a}{b} \\)');
+
+        // Next Tab moves after }, next Tab exits \), next Tab leaves #card-front normally
+        await page.keyboard.press('Tab');
+        const posAfterBrace = await page.locator('#card-front').evaluate((el) => el.selectionStart);
+        await page.keyboard.press('Tab');
+        const posAfterDelim = await page.locator('#card-front').evaluate((el) => el.selectionStart);
+        const fullVal = await page.locator('#card-front').inputValue();
+        expect(posAfterBrace).toBe(fullVal.lastIndexOf('}') + 1);
+        expect(posAfterDelim).toBe(fullVal.length);
+
+        await page.keyboard.press('Tab');
+        const stillOnFront = await page.evaluate(() => document.activeElement?.id === 'card-front');
+        expect(stillOnFront).toBe(false);
+
+        // Editor # button inserts a custom Tab stop into snippet
+        await page.locator('#btn-customize-math-shortcuts').click();
+        await page.locator('#btn-math-shortcuts-add').click();
+        const lastRow = page.locator('#math-shortcuts-list .shortcut-editor-row').last();
+        await lastRow.locator('.shortcut-label-input').fill('Fn');
+        const snipInput = lastRow.locator('.shortcut-text-input');
+        await snipInput.fill('f(, )');
+        await snipInput.evaluate((el) => el.setSelectionRange(2, 2));
+        await lastRow.locator('.math-insert-stop-btn').click();
+        await snipInput.evaluate((el) => el.setSelectionRange(5, 5));
+        await lastRow.locator('.math-insert-stop-btn').click();
+        await expect(snipInput).toHaveValue('f(#, #)');
+        await page.locator('#btn-math-shortcuts-save').click();
+
+        // Test custom # Tab stops inside LaTeX
+        await page.locator('#card-front').fill('');
+        await page.locator('#card-front').click();
+        await page.locator('#math-env-bar button.math-delim-btn').first().click();
+        await page.locator('#math-content button.math-btn', { hasText: 'Fn' }).first().click();
+        await page.keyboard.type('x');
+        await page.keyboard.press('Tab');
+        await page.keyboard.type('y');
+        await expect(page.locator('#card-front')).toHaveValue('\\( f(x, y) \\)');
 
         expect(errors).toEqual([]);
     });

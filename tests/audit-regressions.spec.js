@@ -202,7 +202,7 @@ test.describe('Pre-release audit regressions (#1-#15)', () => {
         await page.locator('#btn-help').click();
         await page.locator('#btn-replay-tour').click();
         await expect(page.locator('#tour-tooltip')).toBeVisible();
-        await expect(page.locator('#tour-step-counter')).toHaveText('1 / 8');
+        await expect(page.locator('#tour-step-counter')).toHaveText('1 / 5');
 
         // Simulate #pdf-password-dialog opening while Tour Step 1 is active
         await page.evaluate(() => {
@@ -225,7 +225,7 @@ test.describe('Pre-release audit regressions (#1-#15)', () => {
         });
         await expect(page.locator('#tour-overlay')).toBeVisible();
         await expect(page.locator('#tour-tooltip')).toBeVisible();
-        await expect(page.locator('#tour-step-counter')).toHaveText('1 / 8');
+        await expect(page.locator('#tour-step-counter')).toHaveText('1 / 5');
 
         await page.locator('#btn-tour-skip').click();
         await expect(page.locator('#tour-overlay')).toBeHidden();

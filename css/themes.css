@@ -308,19 +308,20 @@ textarea::placeholder {
 }
 
 .toggle-btn.active {
-    background-color: var(--c-primary) !important;
-    color: var(--c-accent-fg) !important;
-    border-color: var(--c-primary) !important;
-    font-weight: 700;
+    background-color: color-mix(in srgb, var(--c-secondary) 16%, var(--c-well)) !important;
+    color: var(--c-secondary) !important;
+    border-color: var(--c-secondary) !important;
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--c-glow);
 }
 
 #btn-quick-edit.active,
 #btn-text-select-mode.active,
 #btn-text-auto-exit.active {
-    background-color: color-mix(in srgb, var(--c-secondary) 18%, var(--c-well)) !important;
+    background-color: color-mix(in srgb, var(--c-secondary) 16%, var(--c-well)) !important;
     color: var(--c-secondary) !important;
     border-color: var(--c-secondary) !important;
-    box-shadow: 0 0 8px var(--c-glow);
+    box-shadow: 0 0 0 1px var(--c-glow);
 }
 
 .field-kbd-btn {
@@ -336,21 +337,28 @@ textarea::placeholder {
     border-color: var(--c-secondary);
 }
 
-#math-target-badge {
-    background-color: var(--c-well);
-    border: 1px solid var(--c-border);
-    color: var(--c-secondary);
+#mode-switcher button.bg-theme-accent,
+#lang-switcher button.bg-theme-accent {
+    background-color: color-mix(in srgb, var(--c-secondary) 18%, var(--c-panel)) !important;
+    color: var(--c-secondary) !important;
+    border: 1px solid color-mix(in srgb, var(--c-secondary) 55%, var(--c-border)) !important;
+    box-shadow: none !important;
+}
+
+#mode-switcher button.bg-theme-accent *,
+#lang-switcher button.bg-theme-accent * {
+    color: var(--c-secondary) !important;
 }
 
 #btn-submit,
 #btn-download-apkg,
 #btn-shortcuts-save,
+#btn-math-shortcuts-save,
+#btn-pdf-password-unlock,
 #btn-ann-save.bg-theme-accent,
 #btn-ann-save-split.bg-theme-accent,
-#btn-mode-direct.bg-theme-accent,
-#btn-mode-apkg.bg-theme-accent,
-#btn-lang-fr.bg-theme-accent,
-#btn-lang-en.bg-theme-accent {
+#btn-tour-next,
+#btn-tour-hub-finish {
     background-color: var(--c-primary) !important;
     color: var(--c-accent-fg) !important;
 }
@@ -421,19 +429,18 @@ html[data-theme="forest"] #app-title {
     text-shadow: 0 0 10px rgba(246, 216, 120, 0.24);
 }
 
-html[data-theme="forest"] .math-delim-btn {
-    border-color: #465c48;
-    color: #f6d878;
-}
-
-html[data-theme="forest"] .math-op-btn {
-    border-color: #3d5240;
-    color: #a8d48a;
-}
-
+html[data-theme="forest"] .math-delim-btn,
+html[data-theme="forest"] .math-op-btn,
 html[data-theme="forest"] .math-greek-btn {
-    border-color: #384f4a;
-    color: #87d6c0;
+    border-color: var(--c-border);
+    color: var(--c-text);
+}
+
+html[data-theme="forest"] .math-delim-btn:hover,
+html[data-theme="forest"] .math-op-btn:hover,
+html[data-theme="forest"] .math-greek-btn:hover {
+    border-color: var(--c-secondary);
+    color: var(--c-secondary);
 }
 
 html[data-theme="forest"] #btn-submit,
@@ -574,19 +581,18 @@ html[data-theme="space"] #app-title {
     text-shadow: 0 0 10px rgba(125, 226, 230, 0.25);
 }
 
-html[data-theme="space"] .math-delim-btn {
-    border-color: #3d5263;
-    color: #7de2e6;
-}
-
-html[data-theme="space"] .math-op-btn {
-    border-color: #464f3a;
-    color: #d4e66c;
-}
-
+html[data-theme="space"] .math-delim-btn,
+html[data-theme="space"] .math-op-btn,
 html[data-theme="space"] .math-greek-btn {
-    border-color: #543e49;
-    color: #f28b9c;
+    border-color: var(--c-border);
+    color: var(--c-text);
+}
+
+html[data-theme="space"] .math-delim-btn:hover,
+html[data-theme="space"] .math-op-btn:hover,
+html[data-theme="space"] .math-greek-btn:hover {
+    border-color: var(--c-secondary);
+    color: var(--c-secondary);
 }
 
 html[data-theme="space"] #space-starfield {
@@ -928,14 +934,14 @@ html[data-theme="minimal"] .inline-input-shell:focus-within {
 html[data-theme="minimal"] #btn-submit,
 html[data-theme="minimal"] #btn-download-apkg,
 html[data-theme="minimal"] #btn-shortcuts-save,
+html[data-theme="minimal"] #btn-math-shortcuts-save,
+html[data-theme="minimal"] #btn-pdf-password-unlock,
 html[data-theme="minimal"] #btn-apkg-paths-merge,
 html[data-theme="minimal"] #btn-apkg-paths-download-all,
 html[data-theme="minimal"] #btn-ann-save.bg-theme-accent,
 html[data-theme="minimal"] #btn-ann-save-split.bg-theme-accent,
-html[data-theme="minimal"] #btn-mode-direct.bg-theme-accent,
-html[data-theme="minimal"] #btn-mode-apkg.bg-theme-accent,
-html[data-theme="minimal"] #btn-lang-fr.bg-theme-accent,
-html[data-theme="minimal"] #btn-lang-en.bg-theme-accent {
+html[data-theme="minimal"] #btn-tour-next,
+html[data-theme="minimal"] #btn-tour-hub-finish {
     background-color: var(--c-primary) !important;
     color: var(--c-accent-fg) !important;
     border: 1px solid transparent !important;
@@ -943,6 +949,20 @@ html[data-theme="minimal"] #btn-lang-en.bg-theme-accent {
     letter-spacing: -0.012em;
     box-shadow: 0 1px 2px var(--c-shadow);
     transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease, box-shadow 0.18s ease;
+}
+
+html[data-theme="minimal"] #mode-switcher button.bg-theme-accent,
+html[data-theme="minimal"] #lang-switcher button.bg-theme-accent {
+    background-color: var(--m-surface-active) !important;
+    color: var(--c-text) !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    font-weight: 600;
+    box-shadow: none !important;
+}
+
+html[data-theme="minimal"] #mode-switcher button.bg-theme-accent *,
+html[data-theme="minimal"] #lang-switcher button.bg-theme-accent * {
+    color: var(--c-text) !important;
 }
 
 html[data-theme="minimal"] #btn-submit:hover,
@@ -1012,11 +1032,11 @@ html[data-theme="minimal"] .prefix-btn:active {
 }
 
 html[data-theme="minimal"] .toggle-btn.active {
-    background-color: var(--c-primary) !important;
-    color: var(--c-accent-fg) !important;
-    border-color: var(--c-primary) !important;
+    background-color: var(--m-surface-active) !important;
+    color: var(--c-text) !important;
+    border-color: var(--m-hairline-strong) !important;
     font-weight: 600;
-    box-shadow: 0 1px 3px var(--c-shadow);
+    box-shadow: 0 0 0 1px var(--m-ring);
 }
 
 html[data-theme="minimal"] #btn-quick-edit.active,
@@ -1033,13 +1053,6 @@ html[data-theme="minimal"] .field-kbd-btn.active {
     background-color: var(--c-primary);
     color: var(--c-accent-fg);
     border-color: var(--c-primary);
-}
-
-html[data-theme="minimal"] #math-target-badge {
-    background-color: var(--c-well);
-    border: 1px solid var(--c-border);
-    color: var(--c-text);
-    font-weight: 500;
 }
 
 /* Onglets PDF raffinés */
@@ -1121,9 +1134,16 @@ html[data-theme="minimal"][data-minimal-mode="light"] #btn-apkg-paths-download-a
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save.bg-theme-accent,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save-split.bg-theme-accent,
 html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent *,
-html[data-theme="minimal"][data-minimal-mode="light"] .toggle-btn.active {
+html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent * {
     color: #ffffff !important;
+}
+
+html[data-theme="minimal"][data-minimal-mode="light"] #mode-switcher button.bg-theme-accent,
+html[data-theme="minimal"][data-minimal-mode="light"] #mode-switcher button.bg-theme-accent *,
+html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent,
+html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent *,
+html[data-theme="minimal"][data-minimal-mode="light"] .toggle-btn.active {
+    color: #16171b !important;
 }
 
 html[data-theme="minimal"][data-minimal-mode="light"] .hover\:bg-theme-border:hover {
@@ -1251,27 +1271,34 @@ html[data-theme="scrapbook"] .bg-theme-accent * {
     color: #ffffff !important;
 }
 
+html[data-theme="scrapbook"] #mode-switcher button.bg-theme-accent,
+html[data-theme="scrapbook"] #mode-switcher button.bg-theme-accent *,
+html[data-theme="scrapbook"] #lang-switcher button.bg-theme-accent,
+html[data-theme="scrapbook"] #lang-switcher button.bg-theme-accent * {
+    background-color: color-mix(in srgb, #28559a 12%, #ffffff) !important;
+    color: #1e3a6d !important;
+    border-color: color-mix(in srgb, #28559a 55%, #d8cfc0) !important;
+}
+
 html[data-theme="scrapbook"] .capture-del-btn,
 html[data-theme="scrapbook"] .capture-edit-btn {
     color: #ffffff !important;
 }
 
-html[data-theme="scrapbook"] .math-delim-btn {
-    background-color: #eef4fb;
-    border-color: #b7cbe6;
-    color: #28559a;
-}
-
-html[data-theme="scrapbook"] .math-op-btn {
-    background-color: #f6f8fb;
-    border-color: #ccd6e4;
-    color: #1e3a6d;
-}
-
+html[data-theme="scrapbook"] .math-delim-btn,
+html[data-theme="scrapbook"] .math-op-btn,
 html[data-theme="scrapbook"] .math-greek-btn {
-    background-color: #fdf4f3;
-    border-color: #e6c2be;
-    color: #b83228;
+    background-color: #ffffff;
+    border-color: #d8cfc0;
+    color: #1e242b;
+}
+
+html[data-theme="scrapbook"] .math-delim-btn:hover,
+html[data-theme="scrapbook"] .math-op-btn:hover,
+html[data-theme="scrapbook"] .math-greek-btn:hover {
+    background-color: #eef4fb;
+    border-color: #28559a;
+    color: #28559a;
 }
 
 html[data-theme="scrapbook"] .pdf-page-wrapper {
@@ -1497,10 +1524,10 @@ html[data-theme="pastel"] .toggle-btn:hover {
 }
 
 html[data-theme="pastel"] .toggle-btn.active {
-    background: linear-gradient(180deg, #f382b0 0%, #e16296 100%) !important;
-    border-color: #c9467c !important;
-    color: #2f1120 !important;
-    box-shadow: 0 2px 0 #c9467c !important;
+    background: #fff0f6 !important;
+    border-color: #e56a9d !important;
+    color: #9e2b5c !important;
+    box-shadow: 0 1px 0 #f0bdd3 !important;
 }
 
 html[data-theme="pastel"] .quality-seg-btn.active {
@@ -1517,28 +1544,20 @@ html[data-theme="pastel"] #btn-text-auto-exit.active {
     box-shadow: 0 1px 0 #b7dea8 !important;
 }
 
-html[data-theme="pastel"] .math-delim-btn {
-    background-color: #eef7e9 !important;
-    border-color: #b7dea8 !important;
-    color: #2b6121 !important;
-}
-
-html[data-theme="pastel"] .math-op-btn {
-    background-color: #fff2f7 !important;
-    border-color: #f0bdd3 !important;
-    color: #9e2b5c !important;
-}
-
+html[data-theme="pastel"] .math-delim-btn,
+html[data-theme="pastel"] .math-op-btn,
 html[data-theme="pastel"] .math-greek-btn {
-    background-color: #eef6ff !important;
-    border-color: #bdd9f5 !important;
-    color: #295785 !important;
+    background-color: #ffffff !important;
+    border-color: #ecc0d3 !important;
+    color: #4a2a3a !important;
 }
 
-html[data-theme="pastel"] #math-target-badge {
-    background-color: #eef8e8 !important;
-    border: 1px solid #b5dc9f !important;
-    color: #2b6121 !important;
+html[data-theme="pastel"] .math-delim-btn:hover,
+html[data-theme="pastel"] .math-op-btn:hover,
+html[data-theme="pastel"] .math-greek-btn:hover {
+    background-color: #ffeaf2 !important;
+    border-color: #e56a9d !important;
+    color: #c9467c !important;
 }
 
 html[data-theme="pastel"] #math-env-status.is-outside {
@@ -1564,24 +1583,37 @@ html[data-theme="pastel"] .math-delim-btn.is-needed {
     box-shadow: 0 0 0 1.5px rgba(121, 191, 99, 0.35), 0 1px 0 #b7dea8 !important;
 }
 
-/* Boutons d'action principaux (Créer la carte / Télécharger / Mode actif) */
+/* Boutons d'action principaux (Créer la carte / Télécharger) */
 html[data-theme="pastel"] .bg-theme-accent,
 html[data-theme="pastel"] .bg-theme-accent *,
 html[data-theme="pastel"] .prefix-btn.bg-theme-accent,
 html[data-theme="pastel"] #btn-submit,
 html[data-theme="pastel"] #btn-download-apkg,
 html[data-theme="pastel"] #btn-shortcuts-save,
+html[data-theme="pastel"] #btn-math-shortcuts-save,
+html[data-theme="pastel"] #btn-pdf-password-unlock,
 html[data-theme="pastel"] #btn-apkg-paths-merge,
 html[data-theme="pastel"] #btn-apkg-paths-download-all,
 html[data-theme="pastel"] #btn-ann-save.bg-theme-accent,
 html[data-theme="pastel"] #btn-ann-save-split.bg-theme-accent,
-html[data-theme="pastel"] #btn-mode-direct.bg-theme-accent,
-html[data-theme="pastel"] #btn-mode-apkg.bg-theme-accent,
-html[data-theme="pastel"] #btn-lang-fr.bg-theme-accent,
-html[data-theme="pastel"] #btn-lang-en.bg-theme-accent {
+html[data-theme="pastel"] #btn-tour-next,
+html[data-theme="pastel"] #btn-tour-hub-finish {
     background: linear-gradient(180deg, #f584b2 0%, #e16296 100%) !important;
     color: #2f1120 !important;
     border-color: #c9467c !important;
+}
+
+html[data-theme="pastel"] #mode-switcher button.bg-theme-accent,
+html[data-theme="pastel"] #lang-switcher button.bg-theme-accent {
+    background: #ffe8f1 !important;
+    color: #9e2b5c !important;
+    border: 1px solid #e56a9d !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="pastel"] #mode-switcher button.bg-theme-accent *,
+html[data-theme="pastel"] #lang-switcher button.bg-theme-accent * {
+    color: #9e2b5c !important;
 }
 
 html[data-theme="pastel"] .bg-theme-accent *,
@@ -1595,14 +1627,14 @@ html[data-theme="pastel"] #btn-shortcuts-save * {
 html[data-theme="pastel"] #btn-submit,
 html[data-theme="pastel"] #btn-download-apkg,
 html[data-theme="pastel"] #btn-shortcuts-save,
+html[data-theme="pastel"] #btn-math-shortcuts-save,
+html[data-theme="pastel"] #btn-pdf-password-unlock,
 html[data-theme="pastel"] #btn-apkg-paths-merge,
 html[data-theme="pastel"] #btn-apkg-paths-download-all,
 html[data-theme="pastel"] #btn-ann-save.bg-theme-accent,
 html[data-theme="pastel"] #btn-ann-save-split.bg-theme-accent,
-html[data-theme="pastel"] #btn-mode-direct.bg-theme-accent,
-html[data-theme="pastel"] #btn-mode-apkg.bg-theme-accent,
-html[data-theme="pastel"] #btn-lang-fr.bg-theme-accent,
-html[data-theme="pastel"] #btn-lang-en.bg-theme-accent {
+html[data-theme="pastel"] #btn-tour-next,
+html[data-theme="pastel"] #btn-tour-hub-finish {
     border: 1.5px solid #c9467c !important;
     box-shadow: 0 2px 0 #c9467c, 0 4px 12px rgba(229, 106, 157, 0.28) !important;
 }

@@ -250,16 +250,157 @@
         updateMathEnvState();
     };
 
+    // --- Navigation Tab entre les arrêts LaTeX ({} et #) ---
+    const mathTabStops = new WeakMap();
+
+    const getLatexBlockBounds = (text = '', cursorPos = 0) => {
+        const limit = Math.max(0, Math.min(cursorPos, text.length));
+        let mode = null; // 'inline' | 'block' | null
+        let blockStart = -1;
+        let i = 0;
+
+        while (i < limit) {
+            const ch = text[i];
+            if (ch === '\\' && i + 1 < text.length) {
+                const next = text[i + 1];
+                if (next === '\\') {
+                    i += 2;
+                    continue;
+                }
+                if (next === '(' && !mode) {
+                    mode = 'inline';
+                    blockStart = i;
+                    i += 2;
+                    continue;
+                }
+                if (next === ')' && mode === 'inline') {
+                    mode = null;
+                    blockStart = -1;
+                    i += 2;
+                    continue;
+                }
+                if (next === '[' && !mode) {
+                    mode = 'block';
+                    blockStart = i;
+                    i += 2;
+                    continue;
+                }
+                if (next === ']' && mode === 'block') {
+                    mode = null;
+                    blockStart = -1;
+                    i += 2;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        if (!mode) return null;
+
+        const closeChar = mode === 'inline' ? ')' : ']';
+        let j = Math.max(blockStart + 2, limit);
+        while (j < text.length) {
+            if (text[j] === '\\' && j + 1 < text.length) {
+                const next = text[j + 1];
+                if (next === '\\') {
+                    j += 2;
+                    continue;
+                }
+                if (next === closeChar) {
+                    return { mode, blockStart, closeStart: j, blockEnd: j + 2 };
+                }
+            }
+            j += 1;
+        }
+        return { mode, blockStart, closeStart: text.length, blockEnd: text.length };
+    };
+
+    const adjustMathTabStopsOnInput = (textareaEl) => {
+        const entry = mathTabStops.get(textareaEl);
+        if (!entry) return;
+        const prev = entry.lastValue;
+        const next = textareaEl.value;
+        if (prev === next) return;
+
+        let p = 0;
+        const minLen = Math.min(prev.length, next.length);
+        while (p < minLen && prev[p] === next[p]) p++;
+        let s = 0;
+        while (s < minLen - p && prev[prev.length - 1 - s] === next[next.length - 1 - s]) s++;
+
+        const prevEnd = prev.length - s;
+        const delta = next.length - prev.length;
+        const updated = [];
+        entry.stops.forEach((pos) => {
+            if (pos <= p) updated.push(pos);
+            else if (pos >= prevEnd) updated.push(pos + delta);
+        });
+        entry.stops = updated.filter((v, idx, arr) => v >= 0 && v <= next.length && (idx === 0 || v > arr[idx - 1]));
+        entry.lastValue = next;
+    };
+
+    const findFallbackLatexStop = (text, cursorPos, bounds) => {
+        const limit = bounds ? bounds.closeStart : text.length;
+        for (let i = cursorPos; i < limit; i++) {
+            if (text[i] === '}') {
+                if (text[i + 1] === '{') return i + 2;
+                return i + 1;
+            }
+        }
+        if (bounds && bounds.blockEnd <= text.length && bounds.blockEnd > cursorPos) {
+            return bounds.blockEnd;
+        }
+        return -1;
+    };
+
+    const attachLatexTabNavigation = (textareaEl) => {
+        textareaEl.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+            const text = textareaEl.value;
+            const pos = typeof textareaEl.selectionStart === 'number' ? textareaEl.selectionStart : text.length;
+            const bounds = getLatexBlockBounds(text, pos);
+            if (!bounds) {
+                mathTabStops.delete(textareaEl);
+                return;
+            }
+
+            const entry = mathTabStops.get(textareaEl);
+            if (entry && entry.lastValue === text && entry.stops.length > 0) {
+                const idx = entry.stops.findIndex((s) => s > pos && s <= bounds.blockEnd);
+                if (idx !== -1) {
+                    const targetPos = entry.stops[idx];
+                    e.preventDefault();
+                    entry.stops = entry.stops.slice(idx + 1);
+                    if (entry.stops.length === 0) mathTabStops.delete(textareaEl);
+                    textareaEl.setSelectionRange(targetPos, targetPos);
+                    updateMathEnvState();
+                    return;
+                }
+                mathTabStops.delete(textareaEl);
+            }
+
+            const nextStop = findFallbackLatexStop(text, pos, bounds);
+            if (nextStop !== -1) {
+                e.preventDefault();
+                textareaEl.setSelectionRange(nextStop, nextStop);
+                updateMathEnvState();
+            }
+        });
+    };
+
     dom.frontInput.addEventListener('focus', () => utils.setMathTarget(dom.frontInput, 'Recto'));
     dom.backInput.addEventListener('focus', () => utils.setMathTarget(dom.backInput, 'Verso'));
     dom.frontInput.addEventListener('input', () => {
+        adjustMathTabStopsOnInput(dom.frontInput);
         utils.updateMathPreview('recto');
         updateMathEnvState();
     });
     dom.backInput.addEventListener('input', () => {
+        adjustMathTabStopsOnInput(dom.backInput);
         utils.updateMathPreview('verso');
         updateMathEnvState();
     });
+    attachLatexTabNavigation(dom.frontInput);
+    attachLatexTabNavigation(dom.backInput);
 
     ['keyup', 'click', 'select'].forEach((evt) => {
         dom.frontInput.addEventListener(evt, updateMathEnvState);
@@ -289,6 +430,81 @@
     attachTypingUndo(dom.backInput, 'verso');
 
     // Insertion Math & Préfixes
+    const parseMathSnippet = (snippet) => {
+        const s = String(snippet || '');
+        const stops = [];
+        let cleaned = '';
+
+        if (s.includes('#')) {
+            for (let i = 0; i < s.length; i++) {
+                if (s[i] === '#') stops.push(cleaned.length);
+                else cleaned += s[i];
+            }
+            if (stops.length > 0 && stops[stops.length - 1] < cleaned.length) {
+                stops.push(cleaned.length);
+            }
+        } else {
+            cleaned = s;
+            let idx = 0;
+            while ((idx = cleaned.indexOf('{}', idx)) !== -1) {
+                stops.push(idx + 1);
+                idx += 2;
+            }
+            if (stops.length > 0 && stops[stops.length - 1] < cleaned.length) {
+                stops.push(cleaned.length);
+            }
+        }
+
+        const deduped = stops.filter((v, i, arr) => i === 0 || v > arr[i - 1]);
+        return { cleaned, stops: deduped };
+    };
+
+    const insertMathSnippet = (snippet) => {
+        const target = state.activeMathTarget || dom.frontInput;
+        const side = target === dom.backInput ? 'verso' : 'recto';
+        AnkiApp.undo.push(t('undoFormula', { side: sideLabel(side) }));
+
+        const { cleaned, stops } = parseMathSnippet(snippet);
+        const startPos = target.selectionStart;
+        const endPos = target.selectionEnd;
+        const text = target.value;
+        const selected = text.substring(startPos, endPos);
+
+        let inserted = cleaned;
+        let newCursor;
+        let remainingStops = [];
+
+        if (stops.length > 0) {
+            const first = stops[0];
+            inserted = cleaned.slice(0, first) + selected + cleaned.slice(first);
+            newCursor = startPos + first + selected.length;
+            remainingStops = stops.slice(1).map((pos) => startPos + pos + selected.length);
+        } else {
+            inserted = cleaned + selected;
+            newCursor = startPos + inserted.length;
+        }
+
+        target.value = text.substring(0, startPos) + inserted + text.substring(endPos);
+        target.setSelectionRange(newCursor, newCursor);
+        if (remainingStops.length > 0) {
+            const existing = mathTabStops.get(target);
+            const merged = remainingStops.slice();
+            if (existing && existing.lastValue === text) {
+                existing.stops.forEach((oldPos) => {
+                    if (oldPos >= endPos) merged.push(oldPos + inserted.length - selected.length);
+                });
+            }
+            mathTabStops.set(target, {
+                stops: merged.sort((a, b) => a - b).filter((v, i, arr) => i === 0 || v > arr[i - 1]),
+                lastValue: target.value
+            });
+        }
+        target.focus();
+        utils.updateMathPreview(side);
+        updateMathEnvState();
+        saveDraft();
+    };
+
     const insertMath = (startStr, endStr) => {
         const target = state.activeMathTarget || dom.frontInput;
         const side = target === dom.backInput ? 'verso' : 'recto';
@@ -301,7 +517,14 @@
 
         target.value = text.substring(0, startPos) + startStr + selected + endStr + text.substring(endPos);
         const newPos = startPos + startStr.length + selected.length;
+        const exitPos = newPos + endStr.length;
         target.setSelectionRange(newPos, newPos);
+        if (endStr && (endStr.includes('\\)') || endStr.includes('\\]'))) {
+            mathTabStops.set(target, {
+                stops: [exitPos],
+                lastValue: target.value
+            });
+        }
         target.focus();
         utils.updateMathPreview(side);
         updateMathEnvState();
@@ -629,7 +852,7 @@
         { label: '≤', snippet: '\\le ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathLeTitle' },
         { label: '≥', snippet: '\\ge ', group: 'extra', style: 'op', font: 'serif', titleKey: 'mathGeTitle' },
         { label: 'd/dt', snippet: '\\frac{\\mathrm{d}#}{\\mathrm{d}t}', group: 'extra', style: 'op', font: 'mono', titleKey: 'mathDerivTitle' },
-        { label: 'lim', snippet: '\\lim_{# \\to } ', group: 'extra', style: 'op', font: 'mono', titleKey: 'mathLimTitle' },
+        { label: 'lim', snippet: '\\lim_{# \\to #} ', group: 'extra', style: 'op', font: 'mono', titleKey: 'mathLimTitle' },
         { label: 'γ', snippet: '\\gamma ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathGammaTitle' },
         { label: 'δ', snippet: '\\delta ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathDeltaTitle' },
         { label: 'ε', snippet: '\\epsilon ', group: 'extra', style: 'greek', font: 'serif', titleKey: 'mathEpsilonTitle' },
@@ -718,7 +941,7 @@
         btn.type = 'button';
         const fontCls = item.font === 'mono' ? ' font-mono' : (item.font === 'serif' ? ' font-serif' : '');
         btn.className = `math-btn ${item.style === 'greek' ? 'math-greek-btn' : 'math-op-btn'}${fontCls}`;
-        const tooltip = item.titleKey ? t(item.titleKey) : item.snippet.replace('#', '');
+        const tooltip = item.titleKey ? t(item.titleKey) : item.snippet.replaceAll('#', '');
         btn.title = tooltip;
         if (item.glyph === 'underline' && item.label === 'U') {
             btn.innerHTML = '<span class="underline">U</span>';
@@ -730,8 +953,7 @@
         }
         btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
-            const [startStr, endStr] = splitMathSnippet(item.snippet);
-            insertMath(startStr, endStr);
+            insertMathSnippet(item.snippet);
         });
         return btn;
     };
@@ -899,9 +1121,29 @@
                 renderMathShortcutsEditorRows();
             });
 
+            const insertStopBtn = document.createElement('button');
+            insertStopBtn.type = 'button';
+            insertStopBtn.className = 'prefix-btn math-insert-stop-btn font-mono text-[10px] font-bold px-1.5 py-1 shrink-0';
+            insertStopBtn.textContent = '#';
+            insertStopBtn.title = t('mathInsertStopTitle');
+            insertStopBtn.setAttribute('aria-label', t('mathInsertStopTitle'));
+            insertStopBtn.addEventListener('mousedown', (e) => e.preventDefault());
+            insertStopBtn.addEventListener('click', () => {
+                const start = typeof snippetInput.selectionStart === 'number' ? snippetInput.selectionStart : snippetInput.value.length;
+                const end = typeof snippetInput.selectionEnd === 'number' ? snippetInput.selectionEnd : start;
+                const val = snippetInput.value;
+                snippetInput.value = val.slice(0, start) + '#' + val.slice(end);
+                draftMathShortcuts[draftIdx].snippet = snippetInput.value;
+                draftMathShortcuts[draftIdx].titleKey = '';
+                setMathShortcutsFeedback('');
+                snippetInput.focus();
+                snippetInput.setSelectionRange(start + 1, start + 1);
+            });
+
             row.appendChild(moveGroup);
             row.appendChild(labelInput);
             row.appendChild(snippetInput);
+            row.appendChild(insertStopBtn);
             row.appendChild(moveSecBtn);
             row.appendChild(delBtn);
             mathShortcutsListEl.appendChild(row);
@@ -1233,11 +1475,55 @@
         try { localStorage.setItem(SAVED_TAGS_KEY, JSON.stringify(state.savedTags)); } catch {}
     };
 
+    const tagsContentEl = document.getElementById('tags-content');
+    const tagsHeaderSummaryEl = document.getElementById('tags-header-summary');
+    const tagsCollapsedKeepIconEl = document.getElementById('tags-collapsed-keep-icon');
+
+    const syncTagsHeaderSummary = () => {
+        if (!tagsHeaderSummaryEl) return;
+        const isCollapsed = tagsContentEl ? tagsContentEl.classList.contains('hidden') : false;
+        const active = utils.parseTags(state.activeTags || []);
+        const keepOn = Boolean(state.keepTags);
+
+        if (tagsCollapsedKeepIconEl) {
+            const showIcon = isCollapsed && keepOn && active.length > 0;
+            tagsCollapsedKeepIconEl.classList.toggle('hidden', !showIcon);
+        }
+
+        if (!isCollapsed || active.length === 0) {
+            tagsHeaderSummaryEl.innerHTML = '';
+            tagsHeaderSummaryEl.classList.add('hidden');
+            tagsHeaderSummaryEl.classList.remove('flex');
+            return;
+        }
+
+        tagsHeaderSummaryEl.innerHTML = '';
+        if (active.length <= 2) {
+            active.forEach((tag) => {
+                const pill = document.createElement('span');
+                pill.className = 'tags-summary-pill';
+                pill.textContent = tag;
+                pill.title = tag;
+                tagsHeaderSummaryEl.appendChild(pill);
+            });
+        } else {
+            const countEl = document.createElement('span');
+            countEl.className = 'tags-summary-count';
+            countEl.textContent = keepOn
+                ? t('tagsSummaryKept', { count: active.length })
+                : t('tagsSummaryCount', { count: active.length });
+            tagsHeaderSummaryEl.appendChild(countEl);
+        }
+        tagsHeaderSummaryEl.classList.remove('hidden');
+        tagsHeaderSummaryEl.classList.add('flex');
+    };
+
     const syncKeepTagsBtn = () => {
         if (!btnTagsStickyEl) return;
         const on = Boolean(state.keepTags);
         btnTagsStickyEl.classList.toggle('active', on);
         btnTagsStickyEl.setAttribute('aria-pressed', on ? 'true' : 'false');
+        syncTagsHeaderSummary();
     };
 
     const setKeepTags = (on) => {
@@ -1613,6 +1899,7 @@
         setSavedTags,
         setKeepTags,
         setAnkiTagsAutocomplete,
-        renderTagsUI
+        renderTagsUI,
+        syncTagsHeaderSummary
     };
 })();

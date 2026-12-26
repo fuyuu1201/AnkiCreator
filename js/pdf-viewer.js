@@ -2227,7 +2227,7 @@
 
     document.addEventListener('wheel', (e) => {
         if (e.ctrlKey) {
-            const anyModalOpen = Boolean(document.querySelector('dialog[open]')) || ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'tutorial-modal']
+            const anyModalOpen = Boolean(document.querySelector('dialog[open]')) || ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'settings-modal', 'tutorial-modal']
                 .some(id => {
                     const el = document.getElementById(id);
                     return el && !el.classList.contains('hidden');

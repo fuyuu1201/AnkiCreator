@@ -131,15 +131,42 @@
     const btnPrev = document.getElementById('btn-tour-prev');
     const btnNext = document.getElementById('btn-tour-next');
     const btnSkip = document.getElementById('btn-tour-skip');
-    const btnLang = document.getElementById('btn-tour-lang');
+    const btnLangFr = document.getElementById('btn-tour-lang-fr');
+    const btnLangEn = document.getElementById('btn-tour-lang-en');
 
     // DOM Partie 2 Hub
     const hubEl = document.getElementById('tour-hub');
     const hubListEl = document.getElementById('tour-hub-list');
-    const btnHubLang = document.getElementById('btn-tour-hub-lang');
+    const btnHubLangFr = document.getElementById('btn-tour-hub-lang-fr');
+    const btnHubLangEn = document.getElementById('btn-tour-hub-lang-en');
     const btnHubClose = document.getElementById('btn-tour-hub-close');
     const btnHubBack = document.getElementById('btn-tour-hub-back');
     const btnHubFinish = document.getElementById('btn-tour-hub-finish');
+
+    const isTouchDevice = () => {
+        if (document.documentElement.classList.contains('is-touch') || document.documentElement.classList.contains('is-ipad')) {
+            return true;
+        }
+        try {
+            return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+        } catch {
+            return false;
+        }
+    };
+
+    const syncTourLangButtons = () => {
+        const isEn = (i18n?.getLang?.() || 'fr') === 'en';
+        [[btnLangFr, btnLangEn], [btnHubLangFr, btnHubLangEn]].forEach(([frBtn, enBtn]) => {
+            if (frBtn) {
+                frBtn.classList.toggle('is-active', !isEn);
+                frBtn.setAttribute('aria-pressed', !isEn ? 'true' : 'false');
+            }
+            if (enBtn) {
+                enBtn.classList.toggle('is-active', isEn);
+                enBtn.setAttribute('aria-pressed', isEn ? 'true' : 'false');
+            }
+        });
+    };
 
     const markTourSeen = () => {
         try { localStorage.setItem(TOUR_STORAGE_KEY, '1'); } catch {}
@@ -289,9 +316,17 @@
     };
 
     const ensureSamplePdfLoaded = async () => {
-        if (demoTabId && state.pdfTabs.some((tab) => tab.id === demoTabId)) {
-            if (state.activePdfTabId !== demoTabId) {
-                await AnkiApp.pdf?.switchToTab?.(demoTabId);
+        const existing = state.pdfTabs.find((tab) => (
+            (demoTabId && tab.id === demoTabId) ||
+            tab.isTourDemo ||
+            tab.name === 'Exemple_Cours.pdf' ||
+            tab.name === 'Sample_Lesson.pdf'
+        ));
+        if (existing) {
+            demoTabId = existing.id;
+            existing.isTourDemo = true;
+            if (state.activePdfTabId !== existing.id) {
+                await AnkiApp.pdf?.switchToTab?.(existing.id);
             }
             fitSamplePdfToViewport();
             return;
@@ -435,7 +470,7 @@
         return { left, top, right, bottom, width: right - left, height: bottom - top };
     };
 
-    // --- PARTIE 1 : Les 8 étapes essentielles (.apkg) ---
+    // --- PARTIE 1 : Les 5 étapes essentielles (.apkg) ---
     const PART1_STEPS = [
         {
             id: 'add-pdf',
@@ -448,36 +483,25 @@
             nextKey: 'spot1NextBtn'
         },
         {
-            id: 'capture-target',
-            mobilePane: 'card',
-            preferredSide: 'right',
-            pad: 6,
-            callouts: [
-                { selector: '#btn-target-recto', color: 'c1', labelKey: 'spotCalloutFront', tagPos: 'top' }
-            ],
-            onEnter: async () => {
-                setConfigExpanded(false);
-                setMathExpanded(false);
-                await ensureSamplePdfLoaded();
-                if (AnkiApp.mobile?.isMobileViewport?.()) AnkiApp.mobile.setMobilePane('card');
-                document.getElementById('btn-target-verso')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
-            },
-            getRect: () => document.getElementById('btn-target-verso')?.getBoundingClientRect(),
-            titleKey: 'spot2Title',
-            bodyKey: 'spot2Body'
-        },
-        {
             id: 'crop-pdf',
             mobilePane: 'pdf',
             preferredSide: 'left',
             pad: 6,
             showCropHint: true,
             interactiveCrop: true,
-            callouts: [
-                { selector: '#btn-text-select-mode', color: 'c2', labelKey: 'spotCalloutText', tagPos: 'bottom', tagAlign: 'left' },
-                { selector: '#btn-touch-mode', color: 'c1', labelKey: 'spotCalloutCapture', tagPos: 'bottom', tagAlign: 'right' }
-            ],
+            get callouts() {
+                const list = [
+                    { selector: '#btn-target-recto', color: 'c2', labelKey: 'spotCalloutFront', tagPos: 'bottom' },
+                    { selector: '#btn-target-verso', color: 'c1', labelKey: 'spotCalloutBack', tagPos: 'bottom' }
+                ];
+                if (isTouchDevice()) {
+                    list.push({ selector: '#btn-touch-mode', color: 'c1', labelKey: 'spotCalloutCapture', tagPos: 'bottom', tagAlign: 'right' });
+                }
+                return list;
+            },
             onEnter: async () => {
+                setConfigExpanded(false);
+                setMathExpanded(false);
                 await ensureSamplePdfLoaded();
                 if (AnkiApp.mobile?.isMobileViewport?.()) {
                     AnkiApp.mobile.setMobilePane('pdf');
@@ -488,8 +512,8 @@
                 if (state.pdfTextMode) setTextModeDemo(false);
             },
             getRect: () => getSampleTheoremRect(),
-            titleKey: 'spot3Title',
-            bodyKey: 'spot3Body'
+            titleKey: 'spot2CropTitle',
+            getBodyKey: () => (isTouchDevice() ? 'spot2CropBodyTouch' : 'spot2CropBodyDesktop')
         },
         {
             id: 'annotate-occlude',
@@ -510,7 +534,7 @@
                     : 'verso-container';
                 return document.getElementById(targetId)?.getBoundingClientRect();
             },
-            titleKey: 'spot4Title',
+            titleKey: 'spot3AnnTitle',
             bodyKey: 'spot4Body',
             extraAction: () => {
                 const cap = state.captures.verso[0] || state.captures.recto[0];
@@ -525,35 +549,6 @@
                     }
                 };
             }
-        },
-        {
-            id: 'quick-edit',
-            mobilePane: 'card',
-            preferredSide: 'right',
-            pad: 6,
-            onEnter: () => {
-                document.getElementById('btn-quick-edit')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
-            },
-            getRect: () => document.getElementById('btn-quick-edit')?.getBoundingClientRect(),
-            titleKey: 'spot5Title',
-            bodyKey: 'spot5Body'
-        },
-        {
-            id: 'deck-path',
-            mobilePane: 'card',
-            preferredSide: 'right',
-            pad: 6,
-            callouts: [
-                { selector: '#apkg-path-config-wrapper .apkg-add-level-btn', color: 'c2', pad: 3 },
-                { selector: '#btn-save-fav-config', color: 'c1', pad: 3 }
-            ],
-            onEnter: () => {
-                setConfigExpanded(true);
-                document.getElementById('apkg-path-config-wrapper')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
-            },
-            getRect: () => document.getElementById('apkg-path-config-wrapper')?.getBoundingClientRect(),
-            titleKey: 'spot6Title',
-            bodyKey: 'spot6Body'
         },
         {
             id: 'add-batch',
@@ -572,7 +567,7 @@
                 prevQueueCount = state.exportQueue.length;
             },
             getRect: () => getUnionRect(['#apkg-export-bar', '#btn-submit']),
-            titleKey: 'spot7Title',
+            titleKey: 'spot4BatchTitle',
             bodyKey: 'spot7Body'
         },
         {
@@ -584,7 +579,7 @@
                 await ensureDemoCardInQueue();
             },
             getRect: () => document.getElementById('btn-open-export-modal')?.getBoundingClientRect(),
-            titleKey: 'spot8Title',
+            titleKey: 'spot5ExportTitle',
             bodyKey: 'spot8Body',
             nextKey: 'tourMoreBtn',
             opensHubOnNext: true
@@ -593,6 +588,52 @@
 
     // --- PARTIE 2 : Mini-tutoriels à la carte (clairs AVANT même de cliquer) ---
     const TOPICS = [
+        {
+            id: 'quick-edit',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.121 2.121 0 00-3-3L5 17v3z"/></svg>',
+            titleKey: 'topicQuickEditTitle',
+            descKey: 'topicQuickEditDesc',
+            steps: [
+                {
+                    id: 'quick-edit',
+                    mobilePane: 'card',
+                    preferredSide: 'right',
+                    pad: 6,
+                    onEnter: () => {
+                        setConfigExpanded(false);
+                        document.getElementById('btn-quick-edit')?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+                    },
+                    getRect: () => document.getElementById('btn-quick-edit')?.getBoundingClientRect(),
+                    titleKey: 'topicQuickEditS1Title',
+                    bodyKey: 'spot5Body'
+                }
+            ]
+        },
+        {
+            id: 'decks',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 8.5 12 14l10-5.5L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 13.5L12 19l10-5.5"/></svg>',
+            titleKey: 'topicDecksTitle',
+            descKey: 'topicDecksDesc',
+            steps: [
+                {
+                    id: 'deck-path',
+                    mobilePane: 'card',
+                    preferredSide: 'right',
+                    pad: 6,
+                    callouts: [
+                        { selector: '#apkg-path-config-wrapper .apkg-add-level-btn', color: 'c2', pad: 3 },
+                        { selector: '#btn-save-fav-config', color: 'c1', pad: 3 }
+                    ],
+                    onEnter: () => {
+                        setConfigExpanded(true);
+                        document.getElementById('apkg-path-config-wrapper')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+                    },
+                    getRect: () => document.getElementById('apkg-path-config-wrapper')?.getBoundingClientRect(),
+                    titleKey: 'topicDecksS1Title',
+                    bodyKey: 'spot6Body'
+                }
+            ]
+        },
         {
             id: 'latex',
             icon: '∑',
@@ -773,15 +814,15 @@
                     mobilePane: 'card',
                     preferredSide: 'bottom',
                     pad: 6,
-                    getRect: () => document.getElementById('btn-help')?.getBoundingClientRect(),
+                    getRect: () => document.getElementById('btn-settings')?.getBoundingClientRect(),
                     titleKey: 'topicConfigS1Title',
                     bodyKey: 'topicConfigS1Body',
                     extraAction: () => ({
                         labelKey: 'topicConfigOpenBtn',
                         onClick: () => {
-                            pausedForModalId = 'tutorial-modal';
+                            pausedForModalId = 'settings-modal';
                             overlay?.classList.add('hidden');
-                            document.getElementById('btn-help')?.click();
+                            document.getElementById('btn-settings')?.click();
                         }
                     })
                 }
@@ -965,7 +1006,7 @@
             AnkiApp.modalFocus?.activate(hubEl);
         }
 
-        if (btnHubLang) btnHubLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
+        syncTourLangButtons();
 
         if (hubListEl) {
             hubListEl.innerHTML = '';
@@ -1037,12 +1078,14 @@
         }
 
         if (stepCounterEl) stepCounterEl.textContent = `${currentStepIdx + 1} / ${steps.length}`;
-        if (btnLang) btnLang.textContent = (i18n?.getLang?.() || 'fr').toUpperCase();
+        syncTourLangButtons();
         if (btnSkip) {
             btnSkip.textContent = viewMode === 'topic' ? t('tourBackToTopicsBtn') : t('tourSkipBtn');
         }
-        if (titleEl) titleEl.textContent = t(step.titleKey);
-        if (bodyEl) bodyEl.innerHTML = t(step.bodyKey);
+        const resolvedTitleKey = typeof step.getTitleKey === 'function' ? step.getTitleKey() : step.titleKey;
+        const resolvedBodyKey = typeof step.getBodyKey === 'function' ? step.getBodyKey() : step.bodyKey;
+        if (titleEl) titleEl.textContent = t(resolvedTitleKey);
+        if (bodyEl) bodyEl.innerHTML = t(resolvedBodyKey);
 
         if (actionWrapEl) {
             actionWrapEl.innerHTML = '';
@@ -1225,7 +1268,7 @@
     };
 
     const findCurrentlyOpenModalId = () => {
-        const divModals = ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'tutorial-modal'];
+        const divModals = ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'settings-modal', 'tutorial-modal'];
         for (const id of divModals) {
             const el = document.getElementById(id);
             if (el && !el.classList.contains('hidden')) return id;
@@ -1307,7 +1350,7 @@
         }
     };
 
-    ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'tutorial-modal'].forEach((modalId) => {
+    ['annotate-modal', 'export-apkg-modal', 'apkg-paths-modal', 'settings-modal', 'tutorial-modal'].forEach((modalId) => {
         const modalEl = document.getElementById(modalId);
         if (modalEl && 'MutationObserver' in window) {
             new MutationObserver(() => {
@@ -1491,13 +1534,17 @@
         else stop();
     });
 
-    const toggleTourLang = (e) => {
-        e?.stopPropagation?.();
-        if (!i18n) return;
-        i18n.setLang(i18n.getLang() === 'en' ? 'fr' : 'en');
+    const bindTourLangBtn = (btn, lang) => {
+        btn?.addEventListener('click', (e) => {
+            e?.stopPropagation?.();
+            i18n?.setLang?.(lang);
+            syncTourLangButtons();
+        });
     };
-    btnLang?.addEventListener('click', toggleTourLang);
-    btnHubLang?.addEventListener('click', toggleTourLang);
+    bindTourLangBtn(btnLangFr, 'fr');
+    bindTourLangBtn(btnLangEn, 'en');
+    bindTourLangBtn(btnHubLangFr, 'fr');
+    bindTourLangBtn(btnHubLangEn, 'en');
 
     btnHubClose?.addEventListener('click', () => stop());
     btnHubFinish?.addEventListener('click', () => stop());

@@ -2,12 +2,13 @@ const { test, expect } = require('@playwright/test');
 const { FIXTURES, openApp } = require('./helpers');
 
 test.describe('Themes, language, guided tour & mobile layout', () => {
-    test('Top-left logo cycles all 5 themes with zero perf-monitor overlay & Minimal light/dark persists', async ({ page }) => {
+    test('Top-left logo cycles all 5 themes & Settings modal offers 6 1-click theme swatches including Minimal light/dark', async ({ page }) => {
         const errors = await openApp(page, { theme: 'forest' });
 
         // No theme button inside PDF toolbar or header-actions
         await expect(page.locator('#pdf-toolbar #btn-theme-toggle')).toHaveCount(0);
         await expect(page.locator('#header-actions #btn-theme-toggle-mobile')).toHaveCount(0);
+        await expect(page.locator('#btn-minimal-mode-toggle')).toHaveCount(0);
 
         const themeBtn = page.locator('#header-brand #btn-theme-toggle');
         await expect(themeBtn).toBeVisible();
@@ -26,39 +27,51 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         await page.waitForTimeout(500);
         await expect(themeBtn).not.toHaveClass(/is-switching/);
 
-        // Switch to Minimal and verify light/dark toggle persists
-        while ((await page.locator('html').getAttribute('data-theme')) !== 'minimal') {
-            await themeBtn.click();
-        }
-        const minimalToggle = page.locator('#btn-minimal-mode-toggle');
-        await expect(minimalToggle).toBeVisible();
-        const beforeMode = await page.locator('html').getAttribute('data-minimal-mode');
-        await minimalToggle.click();
-        const afterMode = await page.locator('html').getAttribute('data-minimal-mode');
-        expect(afterMode).not.toBe(beforeMode);
+        // Open Settings & Themes modal and pick Minimal Light & Minimal Dark directly
+        await page.locator('#btn-settings').click();
+        await expect(page.locator('#settings-modal')).toBeVisible();
+        await expect(page.locator('#offline-status-banner')).toBeVisible();
+        await expect(page.locator('#theme-picker-grid [data-theme-choice]')).toHaveCount(6);
+
+        await page.locator('[data-theme-choice="minimal-light"]').click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'minimal');
+        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'light');
+        await expect(page.locator('[data-theme-choice="minimal-light"]')).toHaveAttribute('aria-pressed', 'true');
 
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'minimal');
-        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', afterMode);
+        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'light');
+
+        await page.locator('#btn-settings').click();
+        await page.locator('[data-theme-choice="minimal-dark"]').click();
+        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'dark');
+        await expect(page.locator('[data-theme-choice="minimal-dark"]')).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('#btn-close-settings-modal').click();
 
         expect(errors).toEqual([]);
     });
 
-    test('EN / FR language toggle updates UI and persists across reload', async ({ page }) => {
+    test('EN / FR language toggle in Settings updates UI and persists across reload', async ({ page }) => {
         const errors = await openApp(page, { lang: 'en' });
-        await expect(page.locator('#btn-lang-quick')).toHaveText('EN');
+        await expect(page.locator('#btn-lang-quick')).toHaveCount(0);
+        await page.locator('#btn-settings').click();
+        await expect(page.locator('#settings-modal')).toBeVisible();
+        await expect(page.locator('#btn-lang-en')).toHaveAttribute('aria-pressed', 'true');
 
-        await page.locator('#btn-lang-quick').click();
-        await expect(page.locator('#btn-lang-quick')).toHaveText('FR');
+        await page.locator('#btn-lang-fr').click();
+        await expect(page.locator('#btn-lang-fr')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#btn-text-select-mode')).toContainText('Texte');
 
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
-        await expect(page.locator('#btn-lang-quick')).toHaveText('FR');
+        await expect(page.locator('#btn-text-select-mode')).toContainText('Texte');
 
-        await page.locator('#btn-lang-quick').click();
-        await expect(page.locator('#btn-lang-quick')).toHaveText('EN');
+        await page.locator('#btn-settings').click();
+        await expect(page.locator('#btn-lang-fr')).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('#btn-lang-en').click();
+        await expect(page.locator('#btn-lang-en')).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('#btn-close-settings-modal').click();
 
         expect(errors).toEqual([]);
     });
@@ -83,12 +96,13 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         await expect(page.locator('#btn-text-select-mode')).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('#btn-text-auto-exit')).toBeHidden();
 
-        // Switching language inside Text Step 1 stays on Text Step 1
-        await page.locator('#btn-tour-lang').click();
+        // Switching language via segmented FR | EN inside Text Step 1 stays on Text Step 1
+        await expect(page.locator('#tour-lang-switcher')).toBeVisible();
+        await page.locator('#btn-tour-lang-fr').click();
         await expect(page.locator('#tour-tooltip')).toBeVisible();
         await expect(page.locator('#tour-step-counter')).toHaveText('1 / 2');
         await expect(page.locator('#tour-title')).toContainText('Texte');
-        await page.locator('#btn-tour-lang').click();
+        await page.locator('#btn-tour-lang-en').click();
         await expect(page.locator('#tour-step-counter')).toHaveText('1 / 2');
         await expect(page.locator('#tour-title')).toContainText('Text');
 
@@ -178,23 +192,39 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Full Part 1 onboarding tour walkthrough reaches Part 2 Hub with zero errors', async ({ page }) => {
+    test('Full Part 1 onboarding tour walkthrough (5 steps) reaches Part 2 Hub with zero errors & no duplicate sample PDF', async ({ page }) => {
         const errors = await openApp(page, { skipTour: true, lang: 'en' });
 
+        // Pre-open Sample_Lesson.pdf to verify Step 1->2 reuses it instead of duplicating
         await page.locator('#btn-help').click();
         await page.locator('#btn-replay-tour').click();
         await expect(page.locator('#tour-tooltip')).toBeVisible();
         await expect(page.locator('#tour-badge')).toHaveCount(0);
+        await expect(page.locator('#tour-step-counter')).toHaveText('1 / 5');
 
-        // Step through Part 1 until Part 2 Hub opens (cap at 12 clicks to prevent infinite loops)
-        for (let i = 0; i < 12; i++) {
+        // Advance to Step 2 (Capture) — loads sample PDF once
+        await page.locator('#btn-tour-next').click();
+        await expect(page.locator('#tour-step-counter')).toHaveText('2 / 5');
+        await expect.poll(() => page.evaluate(() => window.AnkiApp.state.pdfTabs.length)).toBe(1);
+
+        // Go back to Step 1 and forward again -> still only 1 sample PDF tab
+        await page.locator('#btn-tour-prev').click();
+        await page.locator('#btn-tour-next').click();
+        await expect.poll(() => page.evaluate(() => window.AnkiApp.state.pdfTabs.length)).toBe(1);
+
+        // Desktop step 2 copy should not mention Apple Pencil / 0.3s long-press
+        await expect(page.locator('#tour-body')).not.toContainText(/0\.3s|0,3 s|Apple Pencil/i);
+
+        // Step through Part 1 until Part 2 Hub opens (cap at 8 clicks)
+        for (let i = 0; i < 8; i++) {
             if (await page.locator('#tour-hub').isVisible()) break;
             await page.locator('#btn-tour-next').click();
             await page.waitForTimeout(120);
         }
 
         await expect(page.locator('#tour-hub')).toBeVisible();
-        await expect(page.locator('#tour-hub-list .tour-topic-card').first()).toBeVisible();
+        await expect(page.locator('#tour-hub-list .tour-topic-card[data-topic="quick-edit"]')).toBeVisible();
+        await expect(page.locator('#tour-hub-list .tour-topic-card[data-topic="decks"]')).toBeVisible();
         await page.locator('#btn-tour-hub-close').click();
         await expect(page.locator('#tour-hub')).toBeHidden();
 
@@ -211,7 +241,7 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         const topicIds = await page.locator('#tour-hub-list .tour-topic-card').evaluateAll((els) =>
             els.map((el) => el.dataset.topic).filter(Boolean)
         );
-        expect(topicIds.length).toBeGreaterThanOrEqual(5);
+        expect(topicIds.length).toBeGreaterThanOrEqual(7);
 
         for (const id of topicIds) {
             await page.locator(`#tour-hub-list .tour-topic-card[data-topic="${id}"]`).click();
@@ -282,6 +312,7 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         await expect(page.locator('#apkg-queue-count')).toContainText('2 cards');
 
         // Ctrl+Z inside tag input must NOT undo a queued card
+        await page.locator('#btn-toggle-tags').click();
         await page.locator('#card-tags-input').focus();
         await page.locator('#card-tags-input').fill('math');
         await page.evaluate(() => {
