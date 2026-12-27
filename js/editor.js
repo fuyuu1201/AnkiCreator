@@ -598,9 +598,10 @@
         customizeBtn.className = 'prefix-btn prefix-customize-btn text-[10px] px-2 py-0.5';
         customizeBtn.title = t('customizeShortcutsTitle');
         customizeBtn.setAttribute('aria-label', t('customizeShortcutsAria'));
+        const editIconSvg = AnkiApp.icons?.edit || '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.121 2.121 0 00-3-3L5 17v3z"/></svg>';
         customizeBtn.innerHTML = rectoShortcuts.length === 0
-            ? `${AnkiApp.icons?.edit || '✎'}<span>${utils.escapeHtml(t('shortcutsBtnFallback'))}</span>`
-            : `${AnkiApp.icons?.edit || '✎'}`;
+            ? `${editIconSvg}<span>${utils.escapeHtml(t('shortcutsBtnFallback'))}</span>`
+            : `${editIconSvg}`;
         customizeBtn.addEventListener('click', openShortcutsDialog);
         prefixesBar.appendChild(customizeBtn);
     };
@@ -936,15 +937,18 @@
         }
     };
 
+    const isAsciiWordMathLabel = (label) => /^[A-Za-z0-9/\s]{2,}$/.test(String(label || '').trim());
+
     const createMathKeyButton = (item) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const fontCls = item.font === 'mono' ? ' font-mono' : (item.font === 'serif' ? ' font-serif' : '');
+        const useMathGlyphFont = Boolean(item.glyph) || !isAsciiWordMathLabel(item.label) || item.label === 'x²' || item.label === 'x₂';
+        const fontCls = useMathGlyphFont ? ' math-glyph-btn' : (item.font === 'mono' ? ' font-mono' : '');
         btn.className = `math-btn ${item.style === 'greek' ? 'math-greek-btn' : 'math-op-btn'}${fontCls}`;
         const tooltip = item.titleKey ? t(item.titleKey) : item.snippet.replaceAll('#', '');
         btn.title = tooltip;
         if (item.glyph === 'underline' && item.label === 'U') {
-            btn.innerHTML = '<span class="underline">U</span>';
+            btn.innerHTML = '<span class="math-glyph-underline">U</span>';
         } else if (item.glyph === 'vec' && item.label === 'u') {
             btn.setAttribute('aria-label', tooltip);
             btn.innerHTML = '<span class="math-vec-glyph" aria-hidden="true"><span class="math-vec-arrow">→</span><span class="math-vec-letter">u</span></span>';
@@ -1243,12 +1247,15 @@
     utils.setMathTarget(state.activeMathTarget || dom.frontInput, sideLabel((state.activeMathTarget === dom.backInput) ? 'verso' : 'recto'));
 
     // Gestion des captures d'images (image de base propre + calque SVG non destructif)
+    const CROP_VIEWFINDER_SVG = `<svg class="capture-dropzone-icon w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="0.8" stroke-dasharray="2 1.8"/></svg>`;
+    const EDIT_PENCIL_SVG = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.121 2.121 0 00-3-3L5 17v3z"/></svg>';
+
     const createImageNode = (cap, target) => {
         const div = document.createElement('div');
-        div.className = 'relative group w-full bg-white rounded border border-theme-border flex-shrink-0 overflow-hidden';
+        div.className = 'capture-thumb-card relative group w-full bg-white rounded border border-theme-border flex-shrink-0 p-1.5 flex items-center justify-center';
 
         const previewWrap = document.createElement('div');
-        previewWrap.className = 'capture-preview-wrap relative w-full leading-none cursor-pointer';
+        previewWrap.className = 'capture-preview-wrap relative inline-block max-w-full leading-none cursor-pointer';
         previewWrap.title = t('annotateImgTitle');
         previewWrap.onclick = () => {
             AnkiApp.annotator?.open(cap.id, target);
@@ -1256,7 +1263,7 @@
 
         const img = document.createElement('img');
         img.src = cap.originalDataUrl || cap.dataUrl;
-        img.className = 'block w-full h-auto object-contain';
+        img.className = 'block max-w-full w-auto h-auto max-h-[220px] object-contain';
         img.style.margin = '0';
         previewWrap.appendChild(img);
 
@@ -1298,9 +1305,10 @@
 
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
-        editBtn.innerHTML = '✎';
+        editBtn.innerHTML = EDIT_PENCIL_SVG;
         editBtn.title = t('annotateBtnTitle');
-        editBtn.className = 'capture-edit-btn absolute top-1 right-7 bg-theme-dark/90 hover:bg-theme-accent hover:text-black text-white border border-theme-border w-5 h-5 flex items-center justify-center rounded-full text-[11px] font-bold opacity-0 group-hover:opacity-100 transition-opacity shadow';
+        editBtn.setAttribute('aria-label', t('annotateBtnTitle'));
+        editBtn.className = 'capture-edit-btn absolute top-1.5 right-7 bg-theme-dark/90 hover:bg-theme-accent hover:text-black text-white border border-theme-border w-5 h-5 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow';
         editBtn.onclick = (e) => {
             e.stopPropagation();
             AnkiApp.annotator?.open(cap.id, target);
@@ -1310,7 +1318,8 @@
         delBtn.type = 'button';
         delBtn.innerHTML = '×';
         delBtn.title = t('deleteCaptureTitle');
-        delBtn.className = 'capture-del-btn absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity shadow';
+        delBtn.setAttribute('aria-label', t('deleteCaptureTitle'));
+        delBtn.className = 'capture-del-btn absolute top-1.5 right-1.5 bg-red-500 hover:bg-red-600 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs font-bold opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow';
         delBtn.onclick = (e) => {
             e.stopPropagation();
             AnkiApp.undo.push(t('undoDeleteCapture', { side: sideLabel(target) }));
@@ -1339,7 +1348,7 @@
             dom.rectoContainer.classList.add('hidden');
         } else {
             dom.rectoContainer.classList.remove('hidden');
-            dom.rectoContainer.innerHTML = `<div class="text-xs text-gray-500 text-center m-auto">${utils.escapeHtml(t('readyForCapture'))}</div>`;
+            dom.rectoContainer.innerHTML = `<div class="capture-dropzone-empty flex flex-col items-center justify-center gap-1.5 text-xs text-center p-3 m-auto pointer-events-none">${CROP_VIEWFINDER_SVG}<span>${utils.escapeHtml(t('readyForCapture'))}</span></div>`;
         }
 
         Array.from(dom.versoContainer.children).forEach(c => { if (c.id !== 'verso-placeholder') c.remove(); });
@@ -1767,7 +1776,7 @@
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         if (qualitySummaryLabelEl) {
-            qualitySummaryLabelEl.textContent = t(QUALITY_META[current].labelKey).replace(/\s*★$/, '');
+            qualitySummaryLabelEl.textContent = t(QUALITY_META[current].labelKey);
         }
         if (qualityHintEl) {
             qualityHintEl.textContent = t(QUALITY_META[current].hintKey);

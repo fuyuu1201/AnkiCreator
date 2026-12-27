@@ -579,6 +579,37 @@
     dom.modelInput?.addEventListener('input', syncModelSummaryLabel);
     syncModelSummaryLabel();
 
+    // Animation fluide multi-navigateurs du sous-tiroir Modèle / Qualité
+    const configAdvDetails = document.getElementById('config-advanced-details');
+    const configAdvSummary = configAdvDetails?.querySelector(':scope > summary');
+    let configAdvCloseTimer = null;
+    if (configAdvDetails && configAdvSummary) {
+        if (configAdvDetails.open) configAdvDetails.classList.add('is-expanded');
+        configAdvSummary.addEventListener('click', (e) => {
+            e.preventDefault();
+            clearTimeout(configAdvCloseTimer);
+            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (configAdvDetails.classList.contains('is-expanded')) {
+                configAdvDetails.classList.remove('is-expanded');
+                if (reduceMotion) {
+                    configAdvDetails.classList.remove('is-closing');
+                    configAdvDetails.open = false;
+                } else {
+                    configAdvDetails.classList.add('is-closing');
+                    configAdvCloseTimer = setTimeout(() => {
+                        configAdvDetails.open = false;
+                        configAdvDetails.classList.remove('is-closing');
+                    }, 220);
+                }
+            } else {
+                configAdvDetails.classList.remove('is-closing');
+                configAdvDetails.open = true;
+                void configAdvDetails.offsetHeight;
+                configAdvDetails.classList.add('is-expanded');
+            }
+        });
+    }
+
     const settingsModal = document.getElementById('settings-modal');
     const openSettingsModal = () => {
         if (!settingsModal) return;
@@ -755,33 +786,34 @@
         }
     });
 
-    // Indicateur de statut hors-ligne dans Paramètres (masqué sur GitHub Pages)
-    const updateOfflineStatusBanner = () => {
-        const banner = document.getElementById('offline-status-banner');
-        const st = window.__ANKI_OFFLINE_STATUS__;
-        if (!banner || !st) return;
-        const isGitHubPages = /(^|\.)github\.io$/i.test(window.location.hostname || '');
-        if (isGitHubPages) {
-            banner.classList.add('hidden');
-            return;
-        }
-        if (st.isFullyOffline) {
-            banner.className = 'flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-green-500/20 text-green-400 px-3 py-2 shrink-0';
-            banner.innerHTML = `${AnkiApp.icons.checkCircle}<span>${
-                st.mathjax === 'local'
-                    ? t('offlineFullMath')
-                    : t('offlineFullNoMath')
-            }</span>`;
-        } else {
-            banner.className = 'flex items-center gap-2 text-xs rounded-lg border border-theme-border bg-theme-dark text-gray-300 px-3 py-2 shrink-0';
-            banner.innerHTML = `${AnkiApp.icons.globe}<span>${t('offlineOnlineHtml')}</span>`;
-        }
+    // Onglets du guide complet
+    const guideTabBtns = Array.from(document.querySelectorAll('[data-guide-tab]'));
+    const setGuideTab = (tabNum) => {
+        guideTabBtns.forEach((btn) => {
+            const isActive = btn.dataset.guideTab === String(tabNum);
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            btn.setAttribute('tabindex', isActive ? '0' : '-1');
+        });
+        ['1', '2', '3', '4'].forEach((n) => {
+            const panel = document.getElementById(`guide-panel-${n}`);
+            if (panel) panel.classList.toggle('hidden', n !== String(tabNum));
+        });
     };
-    updateOfflineStatusBanner();
-    window.addEventListener('anki-offline-status-updated', updateOfflineStatusBanner);
+    guideTabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => setGuideTab(btn.dataset.guideTab));
+        btn.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const next = guideTabBtns[(idx + (e.key === 'ArrowRight' ? 1 : -1) + guideTabBtns.length) % guideTabBtns.length];
+            setGuideTab(next.dataset.guideTab);
+            next.focus();
+        });
+    });
+    setGuideTab('1');
+
     window.addEventListener('anki-lang-changed', () => {
         syncStatusPopoverContent();
-        updateOfflineStatusBanner();
         syncModelSummaryLabel();
         AnkiApp.stats?.render();
     });

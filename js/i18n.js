@@ -80,7 +80,7 @@
             mathEnvStepHintTitle: "Cliquer pour comprendre pourquoi",
             mathEnvExplain: "Anki et MathJax n'affichent les symboles qu'à l'intérieur de \\( … \\) (en ligne) ou \\[ … \\] (bloc). Sinon, \\frac reste du texte brut.",
             mathEnvHideBtn: "J'ai compris, masquer",
-            mathEnvActive: "✓ Dans LaTeX",
+            mathEnvActive: "Dans LaTeX",
             mathEnvActiveTitle: "Curseur dans un bloc LaTeX : les symboles ci-dessous sont prêts (cliquer pour l'aide)",
             mathInlineTitle: "1. Ouvrir des maths en ligne",
             mathBlockTitle: "1. Ouvrir des maths en bloc",
@@ -257,28 +257,33 @@
             emptySpaceSub: "Chargez un PDF pour explorer vos cours",
             emptyMinimalTitle: "Aucun PDF ouvert",
             emptyMinimalSub: "Importez un support de cours pour commencer",
+            minimalEmptyKbdHtml: "<kbd>⌘/Ctrl + Entrée</kbd> · <kbd>⌘/Ctrl + Z</kbd>",
             emptyScrapbookTitle: "Carnet prêt à annoter",
             emptyScrapbookSub: "Ouvrez un PDF pour découper vos fiches de cours",
-            emptyPastelBar: "✿ STUDIO PASTEL ✿",
-            emptyPastelTitle: "Bienvenue ✿",
+            emptyPastelBar: "STUDIO PASTEL",
+            emptyPastelTitle: "Bienvenue",
             emptyPastelSub: "Ouvrez un PDF pour commencer vos fiches",
-            emptyPastelBadgeOffline: "♣ 100% HORS-LIGNE",
-            emptyPastelBadgePixel: "★ MODE PIXEL",
+            emptyPastelBadgeOffline: "100% HORS-LIGNE",
+            emptyPastelBadgePixel: "MODE PIXEL",
+            emptyOpenPdfCue: "+ Ouvrir ou déposer un PDF",
+            pdfDropLabel: "Déposer le PDF ici",
 
             // Themes
             appPageTitle: "AnkiCreator: PDF to Anki Flashcards Creator",
             helpGithubOfflineNote: "100 % gratuit, open source & utilisable hors-ligne",
             helpGithubRepoBtn: "GitHub · ZIP hors-ligne",
-            themeForestTitle: "AnkiCreator — Forêt",
-            themeSpaceTitle: "AnkiCreator — Espace",
+            themeForestTitle: "AnkiCreator — Forêt Enchantée",
+            themeSpaceTitle: "AnkiCreator — Système",
             themeMinimalTitle: "AnkiCreator — Minimal",
-            themeScrapbookTitle: "AnkiCreator — Scrapbook",
-            themePastelTitle: "AnkiCreator — Pastel",
-            themeNextForest: "Passer au thème Forêt",
-            themeNextSpace: "Passer au thème Espace",
+            themeScrapbookTitle: "AnkiCreator — Carnet",
+            themePastelTitle: "AnkiCreator — Studio Pastel",
+            themeNextForest: "Passer au thème Forêt Enchantée",
+            themeNextSpace: "Passer au thème Système",
             themeNextMinimal: "Passer au thème Minimal",
-            themeNextScrapbook: "Passer au thème Scrapbook",
-            themeNextPastel: "Passer au thème Pastel",
+            themeNextMinimalDark: "Passer au thème Minimal Dark",
+            themeNextMinimalLight: "Passer au thème Minimal Light",
+            themeNextScrapbook: "Passer au thème Carnet",
+            themeNextPastel: "Passer au thème Studio Pastel",
             switchToDarkMode: "Passer en mode sombre",
             switchToLightMode: "Passer en mode clair",
 
@@ -290,17 +295,17 @@
             helpTitle: "Guide complet — AnkiCreator",
             helpSubtitle: "Création de cartes, Super .apkg, correction de chemins et mode hors-ligne Mac & iPad",
             settingsBtnTitle: "Paramètres & Thèmes",
-            settingsTitle: "Paramètres & Thèmes",
+            settingsTitle: "Paramètres et Thèmes",
             settingsSubtitle: "Apparence, langue, préférences et sauvegarde multi-appareils",
             settingsThemesHeading: "Thème visuel",
             settingsThemesAria: "Choisir un thème",
             settingsThemesHint: "Astuce : clique le logo pour changer vite",
-            themeNameForest: "Forêt",
-            themeNameSpace: "Espace",
+            themeNameForest: "Forêt Enchantée",
+            themeNameSpace: "Système",
             themeNameMinimalDark: "Minimal Dark",
             themeNameMinimalLight: "Minimal Light",
-            themeNameScrapbook: "Scrapbook",
-            themeNamePastel: "Pastel",
+            themeNameScrapbook: "Carnet",
+            themeNamePastel: "Studio Pastel",
             helpLangLabel: "Langue",
             settingsExportModeLabel: "Mode d'export",
             settingsExportModeDesc: "Fichiers .apkg hors-ligne (défaut) ou envoi en direct via AnkiConnect.",
@@ -322,7 +327,7 @@
             tourPart2Title: "Tu maîtrises l'essentiel ! Envie d'en savoir plus ?",
             tourPart2Subtitle: "Choisis une fonction ci-dessous pour une démo guidée en direct, ou commence tout de suite à créer tes cartes.",
             tourHubBackBtn: "← Revoir Partie 1",
-            tourTopicVisited: "Vu ✓",
+            tourTopicVisited: "Vu",
             spot1Title: "1. Ouvre un ou plusieurs PDF",
             spot1Body: '<p>Clique sur <strong>Ouvrir PDF</strong> (ou glisse-dépose tes cours, polycopiés ou notes manuscrites scannées — même protégés par mot de passe).</p><p class="text-[11px] opacity-80">Clique ci-dessous pour charger un <strong>PDF d\'exemple</strong> et tester en direct !</p>',
             spot1NextBtn: "Charger le PDF d'exemple →",
@@ -343,12 +348,12 @@
             spotReactTextOffMsg: "Mode Texte désactivé — tu peux maintenant tracer un cadre sur le PDF !",
             spotReactQuickEditOnMsg: "Édition auto activée ! L'annotateur s'ouvrira après chaque capture.",
             spotReactQuickEditOffMsg: "Édition auto désactivée.",
-            spotReactFavSavedMsg: "Chemin ajouté aux favoris ★ !",
+            spotReactFavSavedMsg: "Chemin ajouté aux favoris !",
             spot3AnnTitle: "3. Annoter & Occulter en 1 clic",
-            spot4Body: '<p><strong>Clique sur une capture</strong> pour dessiner, ajouter du texte ou poser des <strong>masques ? occultants</strong>.</p><p class="text-[11px] opacity-80">Utilise <strong>Recto masqué + Verso révélé</strong> pour créer une carte d\'occultation en 1 clic.</p>',
+            spot4Body: '<p><strong>Clique sur une capture</strong> pour dessiner, ajouter du texte ou poser des <strong>masques occultants</strong>.</p><p class="text-[11px] opacity-80">Utilise <strong>Recto masqué + Verso révélé</strong> pour créer une carte d\'occultation en 1 clic.</p>',
             spot4TryAnnotatorBtn: "Essayer l'éditeur d'occultation sur cette capture",
             spot5Body: '<p>Active <strong>Édition auto</strong> juste au-dessus du Verso pour ouvrir automatiquement l\'éditeur d\'occultation <strong>dès que tu fais une capture</strong>.</p><p class="text-[11px] opacity-80">Idéal pour enchaîner les cartes d\'occultation sans clic supplémentaire !</p>',
-            spot6Body: '<p>Organise tes cartes en sous-paquets Anki avec <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> ou <span class="tour-key tour-key-c2">+ Niveau</span> (ex : <span class="font-mono">Cours::Maths::Chapitre 1</span>), puis utilise <strong>+ Paquet</strong> pour préparer plusieurs chapitres à la suite.</p><p class="text-[11px] opacity-80">Clique sur l\'<span class="tour-key tour-key-c1">étoile ★</span> pour tes favoris, et ouvre la barre discrète <strong>Tags</strong> juste dessous pour étiqueter tes cartes.</p>',
+            spot6Body: '<p>Organise tes cartes en sous-paquets Anki avec <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> ou <span class="tour-key tour-key-c2">+ Niveau</span> (ex : <span class="font-mono">Cours::Maths::Chapitre 1</span>), puis utilise <strong>+ Paquet</strong> pour préparer plusieurs chapitres à la suite.</p><p class="text-[11px] opacity-80">Clique sur l\'<span class="tour-key tour-key-c1">étoile</span> pour tes favoris, et ouvre la barre discrète <strong>Tags</strong> juste dessous pour étiqueter tes cartes.</p>',
             spot4BatchTitle: "4. Ajoute au lot .apkg",
             spot7Body: '<p>Clique sur <strong>Ajouter au lot (.apkg)</strong> (ou <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>) pour enregistrer la carte en mémoire.</p><p class="text-[11px] opacity-80">Une erreur ? Utilise <span class="tour-key tour-key-c2">Annuler</span> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>).</p>',
             spot5ExportTitle: "5. Exporte en 1 Super .apkg",
@@ -356,38 +361,38 @@
 
             // Partie 2 : cartes du menu & mini-tutoriels
             topicQuickEditTitle: "Mode Édition auto",
-            topicQuickEditDesc: "Ouvre automatiquement l'éditeur d'occultation et d'annotation juste après chaque capture.",
+            topicQuickEditDesc: "Ouvre l'éditeur d'annotation et d'occultation après chaque capture.",
             topicQuickEditS1Title: "Mode Édition auto (gain de temps)",
             topicDecksTitle: "Sous-paquets (::), Favoris & Tags",
-            topicDecksDesc: "Organise tes cartes en arborescence Anki, enchaîne plusieurs paquets (+ Paquet) et ajoute des tags.",
+            topicDecksDesc: "Sous-paquets Anki, favoris, + Paquet et tags rapides.",
             topicDecksS1Title: "Sous-paquets (::), Favoris & Tags",
             topicLatexTitle: "Clavier Math LaTeX & Raccourcis Recto",
-            topicLatexDesc: "Écris de belles formules (fractions, intégrales, sommes) avec navigation Tab et aperçu hors-ligne.",
+            topicLatexDesc: "Formules LaTeX, arrêts Tab et aperçu hors-ligne.",
             topicLatexS1Title: "Clavier Math LaTeX guidé",
             topicLatexS1Body: '<p><strong>1.</strong> Clique sur <span class="tour-key tour-key-c1">\\( … \\)</span> pour ouvrir un bloc mathématique, puis choisis un symbole.</p><p class="text-[11px] opacity-80"><strong>Astuce :</strong> utilise <kbd class="bg-theme-dark px-1 rounded border border-theme-border">Tab</kbd> pour sauter d\'un <span class="font-mono">{}</span> ou <span class="font-mono">#</span> au suivant et sortir du bloc LaTeX (hors LaTeX, Tab agit normalement). Le clavier est replié par défaut.</p>',
             topicLatexS2Title: "Raccourcis Recto personnalisables",
-            topicLatexS2Body: '<p>Clique sur <strong>Déf</strong>, <strong>Thm</strong>, <strong>Dém</strong>, etc. pour démarrer une carte encore plus vite.</p><p class="text-[11px] opacity-80">Clique sur le crayon <span class="tour-key tour-key-c1">✎</span> au bout de la barre pour modifier, réordonner ou créer tes propres boutons rapides.</p>',
+            topicLatexS2Body: '<p>Clique sur <strong>Déf</strong>, <strong>Thm</strong>, <strong>Dém</strong>, etc. pour démarrer une carte encore plus vite.</p><p class="text-[11px] opacity-80">Clique sur le <span class="tour-key tour-key-c1">crayon</span> au bout de la barre pour modifier, réordonner ou créer tes propres boutons rapides.</p>',
 
             topicTextTitle: "Mode Sélection de texte (vrais PDF)",
-            topicTextDesc: "Surligne du texte sur un PDF numérique et envoie-le en 1 clic vers le Recto ou le Verso au lieu de découper une image.",
+            topicTextDesc: "Surligne du texte sur un vrai PDF pour l'envoyer en 1 clic.",
             topicTextS1Title: "Bouton Texte & Auto-retour",
             topicTextS1Body: '<p>Sur un vrai PDF numérique (pas un scan), clique sur <strong>Texte</strong> en haut pour l\'essayer (laissé désactivé par défaut).</p><p class="text-[11px] opacity-80">Dès qu\'il est actif, le bouton <span class="tour-key tour-key-c1">Auto-retour</span> apparaît juste à côté (actif par défaut et mémorisé) : après l\'envoi d\'un texte, tu reviens automatiquement en mode Capture. Désactive-le pour enchaîner plusieurs sélections !</p>',
             topicTextS2Title: "Surligne → Envoie en 1 clic",
             topicTextS2Body: '<p><strong>Essaie maintenant :</strong> active <span class="tour-key tour-key-c2">Texte</span> puis sélectionne une phrase sur la page d\'exemple (ex : <em>Theoreme de Pythagore</em>).</p><p>Une bulle flottante <strong>→ Recto | → Verso | Copier</strong> apparaît aussitôt ! Avec <span class="tour-key tour-key-c1">Auto-retour</span> actif, tu repasses tout seul en mode Capture juste après l\'envoi.</p>',
 
             topicTouchTitle: "Défiler / Capturer (Tablette & Mobile)",
-            topicTouchDesc: "Comprends le défilement au doigt, l'appui long 0,3 s, le stylet / Apple Pencil et la capture à 1 doigt.",
+            topicTouchDesc: "Défilement, appui long 0,3 s, Apple Pencil et mode Capture.",
             topicTouchS1Title: "Bouton Défiler / Capturer",
             topicTouchS1Body: '<ul><li><strong>Mode Défiler (par défaut) :</strong> 1 doigt fait défiler la page sans accroc ; <strong>maintiens 0,3 s + glisse</strong> pour capturer au doigt, ou pince à 2 doigts pour zoomer.</li><li><strong>Apple Pencil & Stylets Android (S Pen, USI…) :</strong> Capture directement <em>même en mode Défiler</em> avec rejet de la paume !</li><li><strong>Mode Capturer :</strong> Clique sur ce bouton pour tracer directement à 1 doigt sans attendre 0,3 s (clique dessus pour tester !).</li></ul>',
 
             topicPathsTitle: "Chemins : corriger & fusionner des .apkg",
-            topicPathsDesc: "Tu as déjà des fichiers .apkg ? Renomme leurs paquets en lot, ajoute un dossier parent ou fusionne plusieurs fichiers en 1 Super .apkg.",
+            topicPathsDesc: "Renomme en lot ou fusionne plusieurs .apkg en 1 Super .apkg.",
             topicPathsS1Title: "Éditeur & Fusionneur de fichiers .apkg",
             topicPathsS1Body: '<p>Le bouton <strong>Chemins</strong> ouvre un outil autonome pour tes <span class="font-mono">.apkg</span> existants (y compris les exports Anki récents <span class="font-mono">.anki21b</span> Zstd) :</p><ul><li>Renomme ou réorganise des dizaines de paquets en 1 clic.</li><li>Fusionne plusieurs <span class="font-mono">.apkg</span> en <strong>1 seul Super .apkg</strong> sans doublon de médias.</li></ul>',
             topicPathsPreviewBtn: "Ouvrir un aperçu de l'outil Chemins",
 
-            topicSettingsTitle: "Thèmes, AnkiConnect & Sauvegarde (⚙️)",
-            topicSettingsDesc: "Choisis parmi 6 ambiances visuelles, bascule en mode AnkiConnect ou transfère ta config (.json) entre appareils.",
+            topicSettingsTitle: "Thèmes, AnkiConnect & Sauvegarde",
+            topicSettingsDesc: "6 thèmes, mode AnkiConnect et sauvegarde .json.",
             topicThemesS1Title: "5 thèmes (6 ambiances)",
             topicThemesS1Body: '<p>Ouvre <strong>Paramètres &amp; Thèmes</strong> (engrenage en haut à gauche) pour choisir en 1 clic entre <strong>Forêt</strong>, <strong>Espace</strong>, <strong>Minimal Dark</strong>, <strong>Minimal Light</strong>, <strong>Scrapbook</strong> et <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Astuce : tu peux aussi cliquer directement sur le <strong>logo</strong> pour passer rapidement d\'un thème à l\'autre !</p>',
             topicThemesS2Title: "100 % Hors-ligne & Mode AnkiConnect",
@@ -413,7 +418,7 @@
             captureQualityAria: "Qualité des captures",
             qualityCompact: "Compact",
             qualityCompactTitle: "Fichiers plus légers (≤ 1000 px, WebP 72%)",
-            qualityStandard: "Standard ★",
+            qualityStandard: "Standard",
             qualityStandardTitle: "Recommandé : équilibre netteté / poids (≤ 1400 px, WebP 80%)",
             qualityHigh: "Haute",
             qualityHighTitle: "Haute résolution pour schémas denses (≤ 2400 px, WebP 88%)",
@@ -440,40 +445,99 @@
             tagSavedMsg: "Tag enregistré en accès rapide.",
             tagAlreadySavedMsg: "Déjà présent dans les tags enregistrés.",
             helpSec1Title: "1. PDF, Captures & Annotations",
+            helpTab1: "Captures & PDF",
+            helpTab2: "Paquets & Tags",
+            helpTab3: "Éditer & Fusionner",
+            helpTab4: "Raccourcis & Hors-ligne",
+            helpShortcutsHeading: "Raccourcis clavier",
+            helpOfflineHeading: "Hors-ligne & Synchronisation",
             helpSec1Items: [
-                '<strong class="text-white">Multi-PDF en onglets :</strong> Ouvre ou glisse plusieurs PDF scannés (même de 100 Mo+). Seules les pages affichées sont lues sur disque et les onglets inactifs hibernent automatiquement pour préserver la RAM sur iPad.',
-                '<strong class="text-white">Capturer (Souris / Stylet / Apple Pencil) :</strong> Trace directement un rectangle sur le PDF ou colle une capture via <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.',
-                '<strong class="text-white">Tactile au doigt :</strong> Maintiens <strong>0,3 s</strong> puis glisse pour capturer, ou bascule le bouton <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Défiler / Capturer</kbd>.',
-                '<strong class="text-white">Sélection de texte (vrais PDF) :</strong> Active <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Texte</kbd> dans la barre PDF pour surligner et copier du texte sans conflit avec la capture (et l\'envoyer en 1 clic vers <strong>→ Recto</strong> ou <strong>→ Verso</strong>).',
-                '<strong class="text-white">Scroll verrouillé au zoom :</strong> Au doigt, le défilement reste aligné sur l\'axe vertical (pince à <strong>2 doigts</strong> pour zoomer et te déplacer librement).',
-                '<strong class="text-white">Annoter & Occulter :</strong> Touche une image ajoutée pour dessiner, ajouter du texte ou poser un cadre occultant (<strong class="text-white">Recto masqué + Verso révélé</strong> en 1 clic — ou active <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Édition auto</kbd>).'
+                {
+                    title: "Multi-PDF en onglets",
+                    desc: "Ouvre plusieurs PDF (100 Mo+). Seules les pages visibles sont lues et les onglets inactifs hibernent."
+                },
+                {
+                    title: "Capture rapide",
+                    desc: "Trace un rectangle sur le PDF ou colle une image avec <kbd>⌘/Ctrl + V</kbd>."
+                },
+                {
+                    title: "Gestes tactiles",
+                    badge: "Écrans tactiles",
+                    desc: "Maintiens 0,3 s puis glisse pour capturer, ou bascule <kbd>Défiler / Capturer</kbd>. Pince à 2 doigts pour zoomer."
+                },
+                {
+                    title: "Sélection de texte",
+                    desc: "Active <kbd>Texte</kbd> sur les PDF numériques pour surligner et envoyer vers Recto ou Verso en 1 clic."
+                },
+                {
+                    title: "Annotation et occultation",
+                    desc: "Clique une capture pour dessiner ou masquer une zone (<kbd>Recto masqué + Verso révélé</kbd>)."
+                }
             ],
             helpSec2Title: "2. Multi-paquets, Tags & Super .apkg",
             helpSec2Items: [
-                '<strong class="text-white">Arborescence Anki :</strong> Construis tes sous-dossiers en tapant <kbd class="bg-theme-bg px-1 rounded border border-theme-border">::</kbd> ou <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Entrée</kbd> (ex : <span class="font-mono text-gray-200">Cours::Maths</span>).',
-                '<strong class="text-white">Favoris personnels :</strong> Clique sur l\'étoile à droite du chemin (ou <kbd class="bg-theme-bg px-1 rounded border border-theme-border">+</kbd>) pour enregistrer tes chemins favoris en local.',
-                '<strong class="text-white">Tags rapides :</strong> Ouvre la barre discrète <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Tags</kbd> juste sous Configuration pour ajouter, épingler (<strong>Garder</strong>) ou sauvegarder tes tags.',
-                '<strong class="text-white">Enchaîner plusieurs paquets :</strong> Clique sur <kbd class="bg-theme-bg px-1 rounded border border-theme-border">+ Paquet</kbd> pour conserver les cartes actuelles en mémoire et démarrer un nouveau paquet.',
-                '<strong class="text-white">Modifier une carte du lot :</strong> Ouvre <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Gérer / Exporter</kbd>, déplie le paquet (ou utilise la recherche) et clique sur l\'icône crayon.',
-                '<strong class="text-white">Super .apkg :</strong> Exporte tous tes paquets en <strong>1 seul fichier .apkg</strong> (Anki les range automatiquement au bon endroit) ou en <kbd class="bg-theme-bg px-1 rounded border border-theme-border">.zip</kbd> séparé.'
+                {
+                    title: "Arborescence Anki",
+                    desc: "Crée des sous-paquets avec <kbd>::</kbd> ou <kbd>Entrée</kbd> et sauvegarde tes favoris avec l'étoile."
+                },
+                {
+                    title: "Tags rapides",
+                    desc: "Déplie <kbd>Tags</kbd> sous Configuration pour ajouter, épingler (Garder) ou sauvegarder tes tags."
+                },
+                {
+                    title: "Enchaîner plusieurs paquets",
+                    desc: "Clique <kbd>+ Paquet</kbd> pour garder les cartes en mémoire et passer au chapitre suivant."
+                },
+                {
+                    title: "Modifier une carte du lot",
+                    desc: "Ouvre <kbd>Gérer / Exporter</kbd>, déplie un paquet ou recherche une carte, puis clique sur le crayon."
+                },
+                {
+                    title: "Export Super .apkg",
+                    desc: "Exporte tout en 1 fichier .apkg (rangement automatique dans Anki) ou séparé en <kbd>.zip</kbd>."
+                }
             ],
             helpSec3Title: "3. Corriger & Fusionner (Chemins)",
             helpSec3Items: [
-                '<strong class="text-white">Import multiple :</strong> Clique sur <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Chemins</kbd> en haut pour importer un ou plusieurs <kbd class="bg-theme-bg px-1 rounded border border-theme-border">.apkg</kbd> (simples ou Super .apkg).',
-                '<strong class="text-white">Correction rapide en lot :</strong> Applique un favori en gardant les noms de chapitres, remplace directement les chemins (avec ou sans recherche) ou ajoute un dossier parent à tous les paquets.',
-                '<strong class="text-white">Fusion Super .apkg :</strong> Si tu importes 2 fichiers ou plus, le bouton <strong class="text-white">Fusionner en 1 Super .apkg</strong> réunit toutes les cartes et images sans conflit.'
+                {
+                    title: "Import multiple",
+                    desc: "Clique <kbd>Chemins</kbd> en haut (ou glisse tes fichiers) pour ouvrir un ou plusieurs .apkg."
+                },
+                {
+                    title: "Actions en lot",
+                    desc: "Bascule entre <kbd>Favori</kbd>, <kbd>Remplacer</kbd> et <kbd>Préfixe</kbd> pour corriger tous les chemins d'un coup."
+                },
+                {
+                    title: "Garder le chapitre",
+                    desc: "Conserve le dernier niveau de chaque paquet lors de l'application d'un favori ou d'un remplacement."
+                },
+                {
+                    title: "Fusion Super .apkg",
+                    desc: "À partir de 2 fichiers, réunis toutes les cartes et images dans 1 Super .apkg sans conflit."
+                }
             ],
             helpSec4Title: "4. Hors-ligne & Raccourcis",
+            helpSec4Shortcuts: [
+                { label: "Valider la carte", keys: "<kbd>⌘/Ctrl + Entrée</kbd>" },
+                { label: "Annuler", keys: "<kbd>⌘/Ctrl + Z</kbd>" },
+                { label: "Zoom PDF", keys: "<kbd>⌘/Ctrl + / -</kbd>" },
+                { label: "Navigation PDF", keys: "<kbd>← / →</kbd>" },
+                { label: "Navigation LaTeX", keys: "<kbd>Tab</kbd>" }
+            ],
             helpSec4Items: [
-                '<strong class="text-white">Mode AnkiConnect (optionnel) :</strong> Ouvre <strong>Paramètres (engrenage)</strong> pour basculer entre <strong>.apkg (Hors-ligne)</strong> et <strong>Anki (AnkiConnect)</strong>. Le point de statut et le bouton de synchro apparaissent alors dans la barre du haut.',
-                '<strong class="text-white">100 % hors-ligne inclus :</strong> Toutes les bibliothèques sont déjà intégrées dans <span class="font-mono text-theme-accent">lib/</span>. Ajoute la web app à l\'écran d\'accueil ou dézippe le dossier complet en local : tout fonctionne sans Internet.',
-                '<strong class="text-white">Navigation Tab en LaTeX :</strong> Dans un bloc <span class="font-mono">\\( … \\)</span> ou <span class="font-mono">\\[ … \\]</span>, <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Tab</kbd> saute d\'un <span class="font-mono">{}</span> ou <span class="font-mono">#</span> au suivant puis sort du bloc (hors LaTeX, Tab agit normalement).',
-                '<strong class="text-white">Raccourcis Recto &amp; Math :</strong> Clique sur l\'icône crayon au bout de la barre Recto ou du Clavier Math pour modifier, réordonner ou créer tes propres boutons.',
-                '<strong class="text-white">Configuration multi-appareils (.json) :</strong> Ouvre <strong>Paramètres (engrenage)</strong> pour exporter ou importer tous tes réglages (thème, langue, favoris, raccourcis Recto &amp; Math).',
-                '<strong class="text-white">Valider la carte :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd>',
-                '<strong class="text-white">Annuler :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>',
-                '<strong class="text-white">Zoom PDF :</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + +</kbd> / <kbd class="bg-theme-bg px-1 rounded border border-theme-border">-</kbd> (ou pincement 2 doigts)',
-                '<strong class="text-white">Navigation PDF :</strong> Flèches <kbd class="bg-theme-bg px-1 rounded border border-theme-border">←</kbd> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">→</kbd> ou <kbd class="bg-theme-bg px-1 rounded border border-theme-border">PageUp</kbd>/<kbd class="bg-theme-bg px-1 rounded border border-theme-border">PageDown</kbd>. Aucune touche <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Option</kbd> n\'est bloquée.'
+                {
+                    title: "AnkiConnect",
+                    badge: "Optionnel",
+                    desc: "Bascule vers AnkiConnect dans Paramètres pour synchroniser en direct avec Anki Desktop."
+                },
+                {
+                    title: "Mode hors-ligne",
+                    desc: "Tout est embarqué dans <span class=\"font-mono\">lib/</span> (PDF, .apkg, MathJax, polices). Fonctionne sans Internet."
+                },
+                {
+                    title: "Config multi-appareils (.json)",
+                    desc: "Exporte ou importe thème, langue, favoris et raccourcis depuis Paramètres."
+                }
             ],
             offlineFullMath: "Mode 100 % hors-ligne actif (PDF, moteur .apkg et MathJax chargés en local).",
             offlineFullNoMath: "Mode hors-ligne actif (PDF et moteur .apkg prêts en local).",
@@ -568,7 +632,7 @@
             pasteUnsupportedImgErr: "Format d'image non pris en charge (seuls PNG, JPEG, WebP, GIF, BMP et AVIF sont acceptés).",
 
             // Paths / Merge modal
-            pathsTitle: "Éditer & fusionner des paquets (.apkg)",
+            pathsTitle: "Éditer et fusionner des paquets (.apkg)",
             pathsSubtitleEmpty: "Importe un ou plusieurs fichiers .apkg (simples ou Super .apkg) pour corriger leurs chemins",
             pathsExistingCardsNote: "Note : l'importateur d'Anki ne déplace pas les cartes qui existent déjà dans ta collection.",
             pathsSummaryLoaded: "{files} fichier{fs} · {decks} paquet{ds} · {cards} carte{cs}{mod}",
@@ -577,6 +641,10 @@
             pathsDropStatus: "Glisser-déposer des fichiers .apkg ici ou cliquer pour importer",
             pathsReadingStatus: "Lecture des fichiers .apkg en cours...",
             pathsBatchHeading: "Actions en lot",
+            pathsTabFav: "Favori",
+            pathsTabReplace: "Remplacer",
+            pathsTabPrefix: "Préfixe",
+            pathsImportMoreBtn: "+ Importer d'autres fichiers .apkg",
             pathsApplyFavHeading: "Appliquer un favori",
             pathsAddFavBtn: "+ Favori",
             pathsAddFavTitle: "Ajouter un favori personnalisé",
@@ -782,7 +850,7 @@
             mathEnvStepHintTitle: "Click to see why",
             mathEnvExplain: "Anki & MathJax only render symbols inside \\( … \\) (inline) or \\[ … \\] (block). Without them, commands like \\frac show as plain text.",
             mathEnvHideBtn: "Got it, hide",
-            mathEnvActive: "✓ Inside LaTeX",
+            mathEnvActive: "Inside LaTeX",
             mathEnvActiveTitle: "Cursor is inside a LaTeX block: symbols below are ready (click for tip)",
             mathInlineTitle: "1. Open inline math",
             mathBlockTitle: "1. Open block math",
@@ -959,28 +1027,33 @@
             emptySpaceSub: "Load a PDF to start creating flashcards",
             emptyMinimalTitle: "No PDF open",
             emptyMinimalSub: "Import a document to get started",
+            minimalEmptyKbdHtml: "<kbd>⌘/Ctrl + Enter</kbd> · <kbd>⌘/Ctrl + Z</kbd>",
             emptyScrapbookTitle: "Notebook ready",
             emptyScrapbookSub: "Open a PDF to clip your study cards",
-            emptyPastelBar: "✿ PASTEL STUDIO ✿",
-            emptyPastelTitle: "Welcome ✿",
+            emptyPastelBar: "PASTEL STUDIO",
+            emptyPastelTitle: "Welcome",
             emptyPastelSub: "Open a PDF to start making flashcards",
-            emptyPastelBadgeOffline: "♣ 100% OFFLINE",
-            emptyPastelBadgePixel: "★ PIXEL MODE",
+            emptyPastelBadgeOffline: "100% OFFLINE",
+            emptyPastelBadgePixel: "PIXEL MODE",
+            emptyOpenPdfCue: "+ Open or drop a PDF",
+            pdfDropLabel: "Drop PDF here",
 
             // Themes
             appPageTitle: "AnkiCreator: PDF to Anki Flashcards Creator",
             helpGithubOfflineNote: "100% free, open source & works offline",
             helpGithubRepoBtn: "GitHub · Offline ZIP",
-            themeForestTitle: "AnkiCreator — Forest",
-            themeSpaceTitle: "AnkiCreator — Space",
+            themeForestTitle: "AnkiCreator — Enchanted Forest",
+            themeSpaceTitle: "AnkiCreator — System",
             themeMinimalTitle: "AnkiCreator — Minimal",
-            themeScrapbookTitle: "AnkiCreator — Scrapbook",
-            themePastelTitle: "AnkiCreator — Pastel",
-            themeNextForest: "Switch to Forest theme",
-            themeNextSpace: "Switch to Space theme",
+            themeScrapbookTitle: "AnkiCreator — Notebook",
+            themePastelTitle: "AnkiCreator — Pastel Studio",
+            themeNextForest: "Switch to Enchanted Forest theme",
+            themeNextSpace: "Switch to System theme",
             themeNextMinimal: "Switch to Minimal theme",
-            themeNextScrapbook: "Switch to Scrapbook theme",
-            themeNextPastel: "Switch to Pastel theme",
+            themeNextMinimalDark: "Switch to Minimal Dark theme",
+            themeNextMinimalLight: "Switch to Minimal Light theme",
+            themeNextScrapbook: "Switch to Notebook theme",
+            themeNextPastel: "Switch to Pastel Studio theme",
             switchToDarkMode: "Switch to dark mode",
             switchToLightMode: "Switch to light mode",
 
@@ -997,12 +1070,12 @@
             settingsThemesHeading: "Visual theme",
             settingsThemesAria: "Choose a theme",
             settingsThemesHint: "Tip: click the logo to cycle quickly",
-            themeNameForest: "Forest",
-            themeNameSpace: "Space",
+            themeNameForest: "Enchanted Forest",
+            themeNameSpace: "System",
             themeNameMinimalDark: "Minimal Dark",
             themeNameMinimalLight: "Minimal Light",
-            themeNameScrapbook: "Scrapbook",
-            themeNamePastel: "Pastel",
+            themeNameScrapbook: "Notebook",
+            themeNamePastel: "Pastel Studio",
             helpLangLabel: "Language",
             settingsExportModeLabel: "Export mode",
             settingsExportModeDesc: "Offline .apkg files (default) or live sync via AnkiConnect.",
@@ -1024,7 +1097,7 @@
             tourPart2Title: "You know the basics! Want to learn more about...",
             tourPart2Subtitle: "Pick any feature below for a quick interactive demo, or jump straight in and start making cards.",
             tourHubBackBtn: "← Replay Part 1",
-            tourTopicVisited: "Done ✓",
+            tourTopicVisited: "Done",
             spot1Title: "1. Open one or more PDFs",
             spot1Body: '<p>Click <strong>Open PDF</strong> (or drag &amp; drop textbooks, slides, or scanned handwritten notes — even password-protected PDFs).</p><p class="text-[11px] opacity-80">Click below to load a built-in <strong>sample lesson PDF</strong> and try everything live!</p>',
             spot1NextBtn: "Load sample PDF →",
@@ -1045,12 +1118,12 @@
             spotReactTextOffMsg: "Text mode OFF — drag a rectangle on the PDF to crop!",
             spotReactQuickEditOnMsg: "Quick edit ON! The occlusion editor will now open after every crop.",
             spotReactQuickEditOffMsg: "Quick edit OFF.",
-            spotReactFavSavedMsg: "Saved to favorites ★!",
+            spotReactFavSavedMsg: "Saved to favorites!",
             spot3AnnTitle: "3. Annotate & 1-click Occlusion",
-            spot4Body: '<p><strong>Click any capture</strong> to draw, add labels, or place red <strong>? occlusion masks</strong>.</p><p class="text-[11px] opacity-80">Hit <strong>Masked Front + Revealed Back</strong> to create an occlusion card in 1 click.</p>',
+            spot4Body: '<p><strong>Click any capture</strong> to draw, add labels, or place red <strong>occlusion masks</strong>.</p><p class="text-[11px] opacity-80">Hit <strong>Masked Front + Revealed Back</strong> to create an occlusion card in 1 click.</p>',
             spot4TryAnnotatorBtn: "Try the occlusion editor on this capture",
             spot5Body: '<p>Turn on <strong>Quick edit</strong> right above Back so the occlusion &amp; annotation editor opens <strong>automatically right after every crop</strong>.</p><p class="text-[11px] opacity-80">Huge time-saver when making lots of image-occlusion cards!</p>',
-            spot6Body: '<p>Build nested Anki decks with <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> or <span class="tour-key tour-key-c2">+ Level</span> (e.g. <span class="font-mono">Course::Maths::Chapter 1</span>), and use <strong>+ Deck</strong> to queue multiple chapters in one session.</p><p class="text-[11px] opacity-80">Click the <span class="tour-key tour-key-c1">★ star</span> for favorites, and expand the slim <strong>Tags</strong> bar right below to tag your cards.</p>',
+            spot6Body: '<p>Build nested Anki decks with <kbd class="bg-theme-dark px-1 rounded border border-theme-border">::</kbd> or <span class="tour-key tour-key-c2">+ Level</span> (e.g. <span class="font-mono">Course::Maths::Chapter 1</span>), and use <strong>+ Deck</strong> to queue multiple chapters in one session.</p><p class="text-[11px] opacity-80">Click the <span class="tour-key tour-key-c1">star icon</span> for favorites, and expand the slim <strong>Tags</strong> bar right below to tag your cards.</p>',
             spot4BatchTitle: "4. Add to .apkg batch",
             spot7Body: '<p>Click <strong>Add to batch (.apkg)</strong> (or press <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>) to queue this card.</p><p class="text-[11px] opacity-80">Made a mistake? Use <span class="tour-key tour-key-c2">Undo</span> (<kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>).</p>',
             spot5ExportTitle: "5. Export 1 Super .apkg",
@@ -1058,38 +1131,38 @@
 
             // Part 2: Topic picker & feature mini-tutorials
             topicQuickEditTitle: "Quick Edit Mode",
-            topicQuickEditDesc: "Automatically open the occlusion & annotation editor right after every PDF crop.",
+            topicQuickEditDesc: "Open the annotation & occlusion editor after every crop.",
             topicQuickEditS1Title: "Quick Edit Mode (super fast)",
             topicDecksTitle: "Subdecks (::), Favorites & Tags",
-            topicDecksDesc: "Organize cards into nested Anki decks, queue multiple chapters (+ Deck), and add tags.",
+            topicDecksDesc: "Nested decks, favorites, + Deck queueing, and quick tags.",
             topicDecksS1Title: "Subdecks (::), Favorites & Tags",
             topicLatexTitle: "Math Keyboard (LaTeX) & Front Chips",
-            topicLatexDesc: "Write clean math formulas (fractions, integrals, sums) with Tab stops and live offline preview.",
+            topicLatexDesc: "LaTeX formulas, Tab stops, and live offline preview.",
             topicLatexS1Title: "Guided LaTeX Math Keyboard",
             topicLatexS1Body: '<p><strong>1.</strong> Click <span class="tour-key tour-key-c1">\\( … \\)</span> to open a math block, then pick any symbol.</p><p class="text-[11px] opacity-80"><strong>Tip:</strong> press <kbd class="bg-theme-dark px-1 rounded border border-theme-border">Tab</kbd> to jump between <span class="font-mono">{}</span> or <span class="font-mono">#</span> stops and exit the math block (outside LaTeX, Tab behaves normally). Collapsed by default.</p>',
             topicLatexS2Title: "Customizable Front Shortcuts",
-            topicLatexS2Body: '<p>Click chips like <strong>Def</strong>, <strong>Thm</strong>, or <strong>Proof</strong> to start cards faster.</p><p class="text-[11px] opacity-80">Click the pencil <span class="tour-key tour-key-c1">✎</span> at the end of the bar to edit, reorder, or create your own quick-insert buttons.</p>',
+            topicLatexS2Body: '<p>Click chips like <strong>Def</strong>, <strong>Thm</strong>, or <strong>Proof</strong> to start cards faster.</p><p class="text-[11px] opacity-80">Click the <span class="tour-key tour-key-c1">pencil button</span> at the end of the bar to edit, reorder, or create your own quick-insert buttons.</p>',
 
             topicTextTitle: "Text Selection Mode (Digital PDFs)",
-            topicTextDesc: "Highlight real text on digital PDFs and drop it straight into Front or Back in 1 click — instead of cropping an image.",
+            topicTextDesc: "Highlight text on digital PDFs and send it in 1 click.",
             topicTextS1Title: "Text Button & Auto-exit",
             topicTextS1Body: '<p>Working with a digital PDF (not a scan)? Click <strong>Text</strong> in the toolbar to try it (left off by default).</p><p class="text-[11px] opacity-80">Once active, the <span class="tour-key tour-key-c1">Auto-exit</span> toggle appears right beside it (on by default and remembered): after sending text, you jump straight back to Crop mode. Turn it off to highlight multiple passages in a row!</p>',
             topicTextS2Title: "Highlight → Send in 1 click",
             topicTextS2Body: '<p><strong>Try it now:</strong> turn <span class="tour-key tour-key-c2">Text</span> on, then highlight any words on the sample PDF (e.g. <em>Pythagorean Theorem</em>).</p><p>A floating <strong>→ Front | → Back | Copy</strong> pill pops up right above your selection! With <span class="tour-key tour-key-c1">Auto-exit</span> on, it returns to Crop mode automatically right after sending.</p>',
 
             topicTouchTitle: "Scroll vs Capture (Tablet & Mobile)",
-            topicTouchDesc: "Control 1-finger scrolling, 0.3s hold-to-crop, direct Apple Pencil/stylus cropping, and instant 1-finger Capture mode.",
+            topicTouchDesc: "Scrolling, 0.3s hold-to-crop, Apple Pencil, and Capture mode.",
             topicTouchS1Title: "Scroll / Capture Toggle",
             topicTouchS1Body: '<ul><li><strong>Scroll mode (default):</strong> 1 finger scrolls smoothly; <strong>hold 0.3s + drag</strong> to crop with your finger, or pinch with 2 fingers to zoom &amp; pan.</li><li><strong>Apple Pencil &amp; Android Styluses (S Pen, USI…):</strong> Crop directly <em>even in Scroll mode</em> with automatic palm rejection!</li><li><strong>Capture mode:</strong> Flip this button for instant 1-finger cropping without holding (click it to test!).</li></ul>',
 
             topicPathsTitle: "Paths: Edit & Merge Existing .apkg Files",
-            topicPathsDesc: "Already have .apkg decks? Batch-rename messy deck folders, add a parent folder, or combine several files into 1 Super .apkg.",
+            topicPathsDesc: "Batch-rename or merge multiple .apkg files into 1 Super .apkg.",
             topicPathsS1Title: ".apkg Path Editor & Merger",
             topicPathsS1Body: '<p>Click <strong>Paths</strong> to reorganize existing <span class="font-mono">.apkg</span> files (including modern Anki <span class="font-mono">.anki21b</span> Zstd exports):</p><ul><li>Rename or move dozens of decks in 1 click using favorites or find &amp; replace.</li><li>Merge multiple <span class="font-mono">.apkg</span> files into <strong>1 Super .apkg</strong> with zero media conflicts.</li></ul>',
             topicPathsPreviewBtn: "Preview the Paths editor now",
 
-            topicSettingsTitle: "Themes, AnkiConnect & Backup (⚙️)",
-            topicSettingsDesc: "Pick from 6 visual themes, switch to AnkiConnect mode, or sync your .json configuration across devices.",
+            topicSettingsTitle: "Themes, AnkiConnect & Backup",
+            topicSettingsDesc: "6 themes, AnkiConnect mode, and .json backup.",
             topicThemesS1Title: "5 Themes (6 Looks)",
             topicThemesS1Body: '<p>Open <strong>Settings &amp; Themes</strong> (gear icon in the top-left) to pick directly between <strong>Forest</strong>, <strong>Space</strong>, <strong>Minimal Dark</strong>, <strong>Minimal Light</strong>, <strong>Scrapbook</strong>, and <strong>Pastel</strong>.</p><p class="text-[11px] opacity-80">Tip: you can also click the <strong>logo</strong> anytime as a quick theme-cycle shortcut!</p>',
             topicThemesS2Title: "100% Offline & Optional AnkiConnect",
@@ -1115,7 +1188,7 @@
             captureQualityAria: "Capture quality",
             qualityCompact: "Compact",
             qualityCompactTitle: "Smaller files (≤ 1000 px, WebP 72%)",
-            qualityStandard: "Standard ★",
+            qualityStandard: "Standard",
             qualityStandardTitle: "Recommended: balanced sharpness / size (≤ 1400 px, WebP 80%)",
             qualityHigh: "High",
             qualityHighTitle: "High resolution for dense diagrams (≤ 2400 px, WebP 88%)",
@@ -1142,40 +1215,99 @@
             tagSavedMsg: "Tag saved for quick access.",
             tagAlreadySavedMsg: "Already in saved tags.",
             helpSec1Title: "1. PDF, Captures & Annotations",
+            helpTab1: "Captures & PDF",
+            helpTab2: "Decks & Tags",
+            helpTab3: "Edit & Merge",
+            helpTab4: "Shortcuts & Offline",
+            helpShortcutsHeading: "Keyboard shortcuts",
+            helpOfflineHeading: "Offline & Sync",
             helpSec1Items: [
-                '<strong class="text-white">Multi-PDF tabs:</strong> Open or drag multiple scanned PDFs (even 100 MB+). Only visible pages are read from disk and inactive tabs hibernate automatically to save RAM on iPad.',
-                '<strong class="text-white">Capture (Mouse / Stylus / Apple Pencil):</strong> Drag a rectangle directly on the PDF or paste a screenshot with <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + V</kbd>.',
-                '<strong class="text-white">Touch controls:</strong> Hold <strong>0.3s</strong> then drag to capture, or switch the <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Scroll / Capture</kbd> button.',
-                '<strong class="text-white">Text selection (real PDFs):</strong> Toggle <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Text</kbd> in the PDF toolbar to highlight and copy text without conflicting with cropping (or send it straight to <strong>→ Front</strong> / <strong>→ Back</strong> in 1 click).',
-                '<strong class="text-white">Axis-locked scrolling:</strong> Single-finger scroll stays vertically aligned when zoomed in (pinch with <strong>2 fingers</strong> to zoom and pan freely).',
-                '<strong class="text-white">Annotate & Occlude:</strong> Tap any added image to draw, add text, or place occlusion masks (<strong class="text-white">Masked Front + Revealed Back</strong> in 1 click — or turn on <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Quick edit</kbd>).'
+                {
+                    title: "Multi-PDF tabs",
+                    desc: "Open several PDFs (100 MB+). Only visible pages load and inactive tabs hibernate."
+                },
+                {
+                    title: "Quick capture",
+                    desc: "Drag a rectangle on the PDF or paste an image with <kbd>⌘/Ctrl + V</kbd>."
+                },
+                {
+                    title: "Touch gestures",
+                    badge: "Touchscreens",
+                    desc: "Hold 0.3s then drag to capture, or toggle <kbd>Scroll / Capture</kbd>. Pinch with 2 fingers to zoom."
+                },
+                {
+                    title: "Text selection",
+                    desc: "Toggle <kbd>Text</kbd> on digital PDFs to highlight and send text to Front or Back in 1 click."
+                },
+                {
+                    title: "Annotate and occlude",
+                    desc: "Click any capture to draw or mask a region (<kbd>Masked Front + Revealed Back</kbd>)."
+                }
             ],
             helpSec2Title: "2. Multi-Decks, Tags & Super .apkg",
             helpSec2Items: [
-                '<strong class="text-white">Anki hierarchy:</strong> Build subdecks by typing <kbd class="bg-theme-bg px-1 rounded border border-theme-border">::</kbd> or <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Enter</kbd> (e.g. <span class="font-mono text-gray-200">Course::Maths</span>).',
-                '<strong class="text-white">Personal favorites:</strong> Click the star to the right of the path (or <kbd class="bg-theme-bg px-1 rounded border border-theme-border">+</kbd>) to save your favorite deck paths locally.',
-                '<strong class="text-white">Quick tags:</strong> Expand the slim <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Tags</kbd> bar right below Settings to add, pin (<strong>Keep</strong>), or save tags.',
-                '<strong class="text-white">Queue multiple decks:</strong> Click <kbd class="bg-theme-bg px-1 rounded border border-theme-border">+ Deck</kbd> to keep current cards in memory and start a new deck. Click any deck pill to switch between them.',
-                '<strong class="text-white">Edit a queued card:</strong> Open <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Manage / Export</kbd>, expand the deck (or search), and click the pencil icon to edit it.',
-                '<strong class="text-white">Super .apkg:</strong> Export all your decks in <strong>1 single .apkg file</strong> (Anki sorts them automatically) or as separate files in a <kbd class="bg-theme-bg px-1 rounded border border-theme-border">.zip</kbd>.'
+                {
+                    title: "Anki deck hierarchy",
+                    desc: "Build subdecks with <kbd>::</kbd> or <kbd>Enter</kbd> and star favorite paths."
+                },
+                {
+                    title: "Quick tags",
+                    desc: "Expand <kbd>Tags</kbd> under Settings to add, pin (Keep), or save tags."
+                },
+                {
+                    title: "Queue multiple decks",
+                    desc: "Click <kbd>+ Deck</kbd> to keep current cards in memory and start the next chapter."
+                },
+                {
+                    title: "Edit a queued card",
+                    desc: "Open <kbd>Manage / Export</kbd>, expand a deck or search, then click the pencil icon."
+                },
+                {
+                    title: "Super .apkg export",
+                    desc: "Export all decks in 1 .apkg file (auto-sorted in Anki) or separately as a <kbd>.zip</kbd>."
+                }
             ],
             helpSec3Title: "3. Edit Paths & Merge (Paths)",
             helpSec3Items: [
-                '<strong class="text-white">Batch import:</strong> Click <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Paths</kbd> at the top to import one or more <kbd class="bg-theme-bg px-1 rounded border border-theme-border">.apkg</kbd> files (single or Super .apkg).',
-                '<strong class="text-white">Fast batch editing:</strong> Apply a favorite while keeping chapter names, find & replace deck paths, or prepend a parent folder to all decks.',
-                '<strong class="text-white">Super .apkg merge:</strong> When 2 or more files are loaded, <strong class="text-white">Merge into 1 Super .apkg</strong> combines all cards and media without conflicts.'
+                {
+                    title: "Batch import",
+                    desc: "Click <kbd>Paths</kbd> at the top (or drag files) to open one or more .apkg files."
+                },
+                {
+                    title: "Batch actions",
+                    desc: "Switch between <kbd>Favorite</kbd>, <kbd>Replace</kbd>, and <kbd>Prefix</kbd> to update every path at once."
+                },
+                {
+                    title: "Keep chapter",
+                    desc: "Preserve each deck's last segment when applying a favorite or replacement path."
+                },
+                {
+                    title: "Super .apkg merge",
+                    desc: "With 2 or more files loaded, combine all cards and media into 1 conflict-free Super .apkg."
+                }
             ],
             helpSec4Title: "4. Offline Mode & Shortcuts",
+            helpSec4Shortcuts: [
+                { label: "Submit card", keys: "<kbd>⌘/Ctrl + Enter</kbd>" },
+                { label: "Undo", keys: "<kbd>⌘/Ctrl + Z</kbd>" },
+                { label: "PDF zoom", keys: "<kbd>⌘/Ctrl + / -</kbd>" },
+                { label: "PDF navigation", keys: "<kbd>← / →</kbd>" },
+                { label: "LaTeX Tab stops", keys: "<kbd>Tab</kbd>" }
+            ],
             helpSec4Items: [
-                '<strong class="text-white">AnkiConnect mode (optional):</strong> Open <strong>Settings (gear icon)</strong> to switch between <strong>.apkg (Offline)</strong> and <strong>Anki (AnkiConnect)</strong>. The status dot and refresh button appear in the header when connected mode is active.',
-                '<strong class="text-white">100% offline built-in:</strong> All libraries are already bundled in <span class="font-mono text-theme-accent">lib/</span>. Add the web app to your Home Screen or unzip the complete folder locally — everything works without Internet.',
-                '<strong class="text-white">LaTeX Tab stops:</strong> Inside <span class="font-mono">\\( … \\)</span> or <span class="font-mono">\\[ … \\]</span>, press <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Tab</kbd> to jump between <span class="font-mono">{}</span> or <span class="font-mono">#</span> stops and exit the block (outside LaTeX, Tab behaves normally).',
-                '<strong class="text-white">Customizable Front &amp; Math shortcuts:</strong> Click the pencil button at the end of the Front bar or Math Keyboard to edit, reorder, or create your own buttons.',
-                '<strong class="text-white">Cross-device config (.json):</strong> Open <strong>Settings (gear icon)</strong> to export or import all your settings (theme, language, favorites, Front &amp; Math shortcuts) between devices.',
-                '<strong class="text-white">Submit card:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Enter</kbd>',
-                '<strong class="text-white">Undo:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd>',
-                '<strong class="text-white">PDF zoom:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">⌘/Ctrl + +</kbd> / <kbd class="bg-theme-bg px-1 rounded border border-theme-border">-</kbd> (or 2-finger pinch)',
-                '<strong class="text-white">PDF navigation:</strong> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">←</kbd> <kbd class="bg-theme-bg px-1 rounded border border-theme-border">→</kbd> arrows or <kbd class="bg-theme-bg px-1 rounded border border-theme-border">PageUp</kbd>/<kbd class="bg-theme-bg px-1 rounded border border-theme-border">PageDown</kbd>. No <kbd class="bg-theme-bg px-1 rounded border border-theme-border">Option</kbd> keys are blocked.'
+                {
+                    title: "AnkiConnect",
+                    badge: "Optional",
+                    desc: "Switch to AnkiConnect in Settings for live sync with Anki Desktop."
+                },
+                {
+                    title: "Offline mode",
+                    desc: "Everything is bundled in <span class=\"font-mono\">lib/</span> (PDF, .apkg, MathJax, fonts). Works without Internet."
+                },
+                {
+                    title: "Cross-device config (.json)",
+                    desc: "Export or import theme, language, favorites, and shortcuts from Settings."
+                }
             ],
             offlineFullMath: "100% offline mode active (PDF, .apkg engine, and MathJax loaded locally).",
             offlineFullNoMath: "Offline mode active (PDF and .apkg engine ready locally).",
@@ -1279,6 +1411,10 @@
             pathsDropStatus: "Drag and drop .apkg files here or click to import",
             pathsReadingStatus: "Reading .apkg files...",
             pathsBatchHeading: "Batch actions",
+            pathsTabFav: "Favorite",
+            pathsTabReplace: "Replace",
+            pathsTabPrefix: "Prefix",
+            pathsImportMoreBtn: "+ Import more .apkg files",
             pathsApplyFavHeading: "Apply a favorite",
             pathsAddFavBtn: "+ Favorite",
             pathsAddFavTitle: "Add a custom favorite",
@@ -1483,6 +1619,12 @@
     };
 
     const renderHelpLists = () => {
+        const escapeHtml = (s) => String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
         const sections = [
             ['help-sec1-list', 'helpSec1Items'],
             ['help-sec2-list', 'helpSec2Items'],
@@ -1492,10 +1634,23 @@
         sections.forEach(([id, key]) => {
             const ul = document.getElementById(id);
             const items = t(key);
-            if (ul && Array.isArray(items)) {
-                ul.innerHTML = items.map((html) => `<li>${html}</li>`).join('');
-            }
+            if (!ul || !Array.isArray(items)) return;
+            ul.innerHTML = items.map((item) => {
+                if (typeof item === 'string') return `<li class="guide-row">${item}</li>`;
+                const badgeHtml = item.badge
+                    ? `<span class="guide-row-badge">${escapeHtml(item.badge)}</span>`
+                    : '';
+                return `<li class="guide-row"><div class="guide-row-head"><span class="guide-row-title">${escapeHtml(item.title)}</span>${badgeHtml}</div><p class="guide-row-desc">${item.desc}</p></li>`;
+            }).join('');
         });
+
+        const kbdGrid = document.getElementById('help-sec4-shortcuts');
+        const shortcuts = t('helpSec4Shortcuts');
+        if (kbdGrid && Array.isArray(shortcuts)) {
+            kbdGrid.innerHTML = shortcuts.map((sc) =>
+                `<div class="guide-kbd-item"><span class="guide-kbd-label">${escapeHtml(sc.label)}</span>${sc.keys}</div>`
+            ).join('');
+        }
     };
 
     const applyDomTranslations = (root = document) => {

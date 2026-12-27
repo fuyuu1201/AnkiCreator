@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { FIXTURES, openApp } = require('./helpers');
 
 test.describe('Themes, language, guided tour & mobile layout', () => {
-    test('Top-left logo cycles all 5 themes & Settings modal offers 6 1-click theme swatches including Minimal light/dark', async ({ page }) => {
+    test('Top-left logo cycles all 6 themes (incl. Minimal Dark & Light) & Settings modal offers 6 1-click theme swatches', async ({ page }) => {
         const errors = await openApp(page, { theme: 'forest' });
 
         // No theme button inside PDF toolbar or header-actions
@@ -13,11 +13,21 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         const themeBtn = page.locator('#header-brand #btn-theme-toggle');
         await expect(themeBtn).toBeVisible();
 
-        const expectedCycle = ['space', 'minimal', 'scrapbook', 'pastel', 'forest', 'space'];
-        for (const theme of expectedCycle) {
+        const expectedCycle = [
+            { theme: 'space' },
+            { theme: 'minimal', minimalMode: 'dark' },
+            { theme: 'minimal', minimalMode: 'light' },
+            { theme: 'scrapbook' },
+            { theme: 'pastel' },
+            { theme: 'forest' }
+        ];
+        for (const step of expectedCycle) {
             await themeBtn.click();
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            await expect(page.locator(`#btn-theme-toggle #logo-${theme}`)).toBeVisible();
+            await expect(page.locator('html')).toHaveAttribute('data-theme', step.theme);
+            if (step.minimalMode) {
+                await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', step.minimalMode);
+            }
+            await expect(page.locator(`#btn-theme-toggle #logo-${step.theme}`)).toBeVisible();
         }
 
         // After 6 rapid clicks, confirm perf-monitor overlay is completely removed
@@ -30,7 +40,8 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         // Open Settings & Themes modal and pick Minimal Light & Minimal Dark directly
         await page.locator('#btn-settings').click();
         await expect(page.locator('#settings-modal')).toBeVisible();
-        await expect(page.locator('#offline-status-banner')).toBeVisible();
+        await expect(page.locator('#offline-status-banner')).toHaveCount(0);
+        await expect(page.locator('#settings-offline-note')).toBeVisible();
         await expect(page.locator('#theme-picker-grid [data-theme-choice]')).toHaveCount(6);
 
         await page.locator('[data-theme-choice="minimal-light"]').click();

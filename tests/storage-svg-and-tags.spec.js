@@ -482,6 +482,7 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         await page.locator('#card-front').fill('Untagged card');
         await page.locator('#card-back').fill('Answer 3');
         await page.locator('#btn-submit').click();
+        await expect(page.locator('#apkg-queue-count')).toContainText('3');
 
         // Reload & verify saved tags and expanded state persisted
         await page.reload();

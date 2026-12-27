@@ -1,153 +1,151 @@
 /* ==========================================================================
-   VARIABLES PAR THÈME
+   VARIABLES PAR THÈME (6 AMBIANCES DISTINCTES, 100 % HORS-LIGNE)
    ========================================================================== */
 
-/* 1. Forêt (Défaut) */
+/* 1. Forêt Enchantée — Grimoire d'étude 16-bit (mousse sombre & lanterne dorée) */
 :root,
 html[data-theme="forest"] {
     color-scheme: dark;
-    --c-bg: #171d18;
-    --c-panel: #1f2720;
-    --c-well: #131814;
-    --c-border: #324034;
-    --c-border-soft: #263128;
-    --c-primary: #93be76;
-    --c-secondary: #f6d878;
-    --c-text: #f3efe4;
-    --c-muted: #a2b19e;
-    --c-dim: #8a9b86;
-    --c-accent-fg: #131814;
-    --c-header: #171d18;
-    --c-glow: rgba(147, 190, 118, 0.16);
-    --c-shadow: rgba(0, 0, 0, 0.5);
-    --c-focus-bg: #182119;
+    --c-bg: #151c16;
+    --c-panel: #1d261e;
+    --c-well: #121813;
+    --c-border: #3a4c3b;
+    --c-border-soft: #2b392c;
+    --c-primary: #7eaa65;
+    --c-secondary: #eab85c;
+    --c-text: #f2ede0;
+    --c-muted: #adbaaa;
+    --c-dim: #8ea08b;
+    --c-accent-fg: #121912;
+    --c-header: #161e17;
+    --c-glow: rgba(126, 170, 101, 0.2);
+    --c-shadow: rgba(0, 0, 0, 0.54);
+    --c-focus-bg: #162017;
+    --f-bevel-hi: rgba(173, 206, 148, 0.16);
+    --f-bevel-lo: rgba(7, 11, 8, 0.65);
 }
 
-/* 2. Espace */
+/* 2. Système — Console de télémétrie orbitale rétro */
 html[data-theme="space"] {
     color-scheme: dark;
-    --c-bg: #1b1f26;
-    --c-panel: #232832;
-    --c-well: #171a20;
-    --c-border: #333b4a;
-    --c-border-soft: #29303d;
-    --c-primary: #d4e66c;
-    --c-secondary: #7de2e6;
-    --c-text: #dce4f0;
-    --c-muted: #9aa7bd;
-    --c-dim: #8896ae;
-    --c-accent-fg: #14171c;
-    --c-header: #171a20;
-    --c-glow: rgba(125, 226, 230, 0.16);
-    --c-shadow: rgba(0, 0, 0, 0.48);
-    --c-focus-bg: #191d24;
+    --c-bg: #121720;
+    --c-panel: #181e29;
+    --c-well: #10151e;
+    --c-border: #2a3548;
+    --c-border-soft: #202938;
+    --c-primary: #5ccfe6;
+    --c-secondary: #e8b059;
+    --c-text: #e2e8f2;
+    --c-muted: #9eb0c9;
+    --c-dim: #8698b3;
+    --c-accent-fg: #0b161c;
+    --c-header: #131822;
+    --c-glow: rgba(92, 207, 230, 0.2);
+    --c-shadow: rgba(0, 0, 0, 0.52);
+    --c-focus-bg: #141c28;
 }
 
-/* 3. Minimal — Studio Sombre (Obsidienne & Platine) */
+/* 3a. Minimal Dark — Graphite chaud de nuit */
 html[data-theme="minimal"],
 html[data-theme="minimal"][data-minimal-mode="dark"] {
     color-scheme: dark;
-    --c-bg: #0b0c0e;
-    --c-panel: #111216;
-    --c-well: #16181d;
-    --c-border: #24272f;
-    --c-border-soft: #1b1e24;
-    --c-primary: #f2f3f5;
-    --c-secondary: #d4d7df;
-    --c-text: #eceef2;
-    --c-muted: #989dab;
-    --c-dim: #828897;
-    --c-accent-fg: #0b0c0e;
-    --c-header: #111216;
-    --c-glow: rgba(242, 243, 245, 0.08);
-    --c-shadow: rgba(0, 0, 0, 0.56);
-    --c-focus-bg: #1a1d24;
-
-    /* Tokens raffinés propres au thème Minimal (Sombre) */
-    --m-surface-hover: #1d2027;
-    --m-surface-active: #232731;
-    --m-hairline: rgba(255, 255, 255, 0.075);
-    --m-hairline-strong: rgba(255, 255, 255, 0.14);
-    --m-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-    --m-ring: rgba(242, 243, 245, 0.12);
-    --m-elev-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.32);
-    --m-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.45);
-    --m-toolbar-bg: rgba(17, 18, 22, 0.82);
-    --m-canvas-dot: rgba(255, 255, 255, 0.045);
-    --m-canvas-vignette: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.03) 0%, transparent 62%);
-    --m-pill-track: #181a20;
-    --m-pill-thumb: #f2f3f5;
-    --m-pill-thumb-fg: #0b0c0e;
-    --m-pill-idle-fg: #6d7280;
-    --m-math-delim-bg: #191c23;
-    --m-math-delim-fg: #e2e5ec;
-    --m-math-op-bg: #16181e;
-    --m-math-op-fg: #c2c6d1;
-    --m-math-greek-bg: #171920;
-    --m-math-greek-fg: #aeb4c2;
+    --c-bg: #101113;
+    --c-panel: #141517;
+    --c-well: #1b1d20;
+    --c-border: #2a2d32;
+    --c-border-soft: #212428;
+    --c-primary: #d8dce4;
+    --c-secondary: #c5cad4;
+    --c-text: #eceae4;
+    --c-muted: #a3a29c;
+    --c-dim: #8c8b85;
+    --c-accent-fg: #141517;
+    --c-header: #141517;
+    --c-glow: rgba(216, 220, 228, 0.14);
+    --c-shadow: rgba(0, 0, 0, 0.48);
+    --c-focus-bg: #202327;
+    --m-surface-hover: #1f2226;
+    --m-surface-active: #262a2f;
+    --m-hairline: rgba(236, 234, 228, 0.085);
+    --m-hairline-strong: rgba(236, 234, 228, 0.16);
+    --m-ring: rgba(216, 220, 228, 0.22);
+    --m-elev-shadow: 0 2px 6px rgba(0, 0, 0, 0.36), 0 12px 30px rgba(0, 0, 0, 0.38);
+    --m-card-shadow: 0 2px 4px rgba(0, 0, 0, 0.42), 0 16px 38px rgba(0, 0, 0, 0.42);
+    --m-toolbar-bg: rgba(20, 21, 23, 0.88);
+    --m-canvas-grid: rgba(236, 234, 228, 0.04);
 }
 
-/* 3b. Minimal — Studio Clair (Porcelaine & Encre Architecturale) */
+/* 3b. Minimal Light — Papier d'architecte calme */
 html[data-theme="minimal"][data-minimal-mode="light"] {
     color-scheme: light;
-    --c-bg: #f3f4f6;
-    --c-panel: #fbfbfc;
-    --c-well: #ffffff;
-    --c-border: #e2e4e9;
-    --c-border-soft: #ecedf1;
-    --c-primary: #141518;
-    --c-secondary: #1e2026;
-    --c-text: #16171b;
-    --c-muted: #525763;
-    --c-dim: #626773;
-    --c-accent-fg: #ffffff;
-    --c-header: #fbfbfc;
-    --c-glow: rgba(20, 21, 24, 0.07);
-    --c-shadow: rgba(15, 20, 32, 0.07);
-    --c-focus-bg: #ffffff;
-
-    /* Tokens raffinés propres au thème Minimal (Clair) */
-    --m-surface-hover: #f1f2f5;
-    --m-surface-active: #e9ebef;
-    --m-hairline: rgba(18, 22, 33, 0.075);
-    --m-hairline-strong: rgba(18, 22, 33, 0.14);
-    --m-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    --m-ring: rgba(20, 21, 24, 0.08);
-    --m-elev-shadow: 0 1px 2px rgba(15, 20, 32, 0.04), 0 10px 28px rgba(15, 20, 32, 0.07);
-    --m-card-shadow: 0 1px 2px rgba(15, 20, 32, 0.05), 0 14px 36px rgba(15, 20, 32, 0.09);
-    --m-toolbar-bg: rgba(251, 251, 252, 0.84);
-    --m-canvas-dot: rgba(18, 22, 33, 0.075);
-    --m-canvas-vignette: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.7) 0%, transparent 65%);
-    --m-pill-track: #eceef2;
-    --m-pill-thumb: #ffffff;
-    --m-pill-thumb-fg: #141518;
-    --m-pill-idle-fg: #8c919e;
-    --m-math-delim-bg: #f6f7f9;
-    --m-math-delim-fg: #16171b;
-    --m-math-op-bg: #ffffff;
-    --m-math-op-fg: #343842;
-    --m-math-greek-bg: #f9f9fb;
-    --m-math-greek-fg: #4b505d;
+    --c-bg: #f1efe9;
+    --c-panel: #f6f5f1;
+    --c-well: #efede7;
+    --c-border: #d6d2c8;
+    --c-border-soft: #e3e0d7;
+    --c-primary: #445676;
+    --c-secondary: #374763;
+    --c-text: #1d1c1a;
+    --c-muted: #52504b;
+    --c-dim: #615e58;
+    --c-accent-fg: #faf9f6;
+    --c-header: #f6f5f1;
+    --c-glow: rgba(68, 86, 118, 0.14);
+    --c-shadow: rgba(29, 28, 26, 0.08);
+    --c-focus-bg: #faf9f6;
+    --m-surface-hover: #eae8e1;
+    --m-surface-active: #e2dfd7;
+    --m-hairline: rgba(29, 28, 26, 0.1);
+    --m-hairline-strong: rgba(29, 28, 26, 0.18);
+    --m-ring: rgba(68, 86, 118, 0.2);
+    --m-elev-shadow: 0 1px 3px rgba(29, 28, 26, 0.06), 0 10px 26px rgba(29, 28, 26, 0.08);
+    --m-card-shadow: 0 1px 3px rgba(29, 28, 26, 0.07), 0 12px 32px rgba(29, 28, 26, 0.1);
+    --m-toolbar-bg: rgba(246, 245, 241, 0.9);
+    --m-canvas-grid: rgba(29, 28, 26, 0.055);
 }
 
-/* 4. Scrapbook & Planche d'étude (Papier chaud, encre bleue & timbres) */
+/* 4. Carnet — Feuille quadrillée & marge crème à l'encre cobalt */
 html[data-theme="scrapbook"] {
     color-scheme: light;
-    --c-bg: #f4efe4;
-    --c-panel: #fbf8f1;
-    --c-well: #ffffff;
-    --c-border: #d8cfc0;
-    --c-border-soft: #e6dfd2;
-    --c-primary: #28559a;
-    --c-secondary: #28559a;
-    --c-text: #1e242b;
-    --c-muted: #4b5463;
-    --c-dim: #5b6472;
+    --c-bg: #f3ede0;
+    --c-panel: #f5efe2;
+    --c-well: #efe8d8;
+    --c-border: rgba(35, 76, 140, 0.24);
+    --c-border-soft: rgba(35, 76, 140, 0.15);
+    --c-primary: #234c8c;
+    --c-secondary: #1e427b;
+    --c-text: #1f242c;
+    --c-muted: #4b5260;
+    --c-dim: #5d6472;
+    --c-accent-fg: #fbf7ef;
+    --c-header: #ece5d5;
+    --c-glow: rgba(35, 76, 140, 0.16);
+    --c-shadow: rgba(45, 38, 24, 0.12);
+    --c-focus-bg: #f9f5eb;
+    --c-ink-red: #b93327;
+}
+
+/* 5. Studio Pastel — Papeterie kawaii japonaise & mini-OS pixel */
+html[data-theme="pastel"] {
+    color-scheme: light;
+    --c-bg: #fff5f8;
+    --c-panel: #fffbf7;
+    --c-well: #fff4f8;
+    --c-border: #edc3d5;
+    --c-border-soft: #f3d7e3;
+    --c-primary: #d9578e;
+    --c-secondary: #9c2e5e;
+    --c-text: #462837;
+    --c-muted: #6e4459;
+    --c-dim: #784f64;
     --c-accent-fg: #ffffff;
-    --c-header: #efe9dc;
-    --c-glow: rgba(40, 85, 154, 0.14);
-    --c-shadow: rgba(30, 36, 43, 0.12);
-    --c-focus-bg: #ffffff;
+    --c-header: #ffedf4;
+    --c-glow: rgba(232, 120, 166, 0.22);
+    --c-shadow: rgba(186, 114, 146, 0.16);
+    --c-focus-bg: #fffdfe;
+    --pastel-mint: #7bc268;
+    --pastel-mint-soft: #eef8e8;
+    --pastel-mint-line: #a7d996;
 }
 
 /* ==========================================================================
@@ -164,12 +162,8 @@ body {
 .bg-theme-bg\/60 { background-color: color-mix(in srgb, var(--c-bg) 60%, transparent) !important; }
 .bg-theme-bg\/85 { background-color: color-mix(in srgb, var(--c-bg) 85%, transparent) !important; }
 .bg-theme-panel { background-color: var(--c-panel) !important; }
-.bg-theme-panel\/90 {
-    background-color: color-mix(in srgb, var(--c-panel) 92%, transparent) !important;
-}
-.bg-theme-panel\/95 {
-    background-color: color-mix(in srgb, var(--c-panel) 95%, transparent) !important;
-}
+.bg-theme-panel\/90 { background-color: color-mix(in srgb, var(--c-panel) 92%, transparent) !important; }
+.bg-theme-panel\/95 { background-color: color-mix(in srgb, var(--c-panel) 95%, transparent) !important; }
 .bg-theme-dark { background-color: var(--c-well) !important; }
 .bg-theme-dark\/90 { background-color: color-mix(in srgb, var(--c-well) 90%, transparent) !important; }
 .bg-theme-accent {
@@ -193,10 +187,11 @@ body {
 .border-theme-accent { border-color: var(--c-primary) !important; }
 .border-theme-accent\/70 { border-color: color-mix(in srgb, var(--c-primary) 70%, transparent) !important; }
 .divide-theme-border\/40 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, var(--c-border) 40%, transparent) !important; }
+.divide-theme-border\/60 > :not([hidden]) ~ :not([hidden]) { border-color: color-mix(in srgb, var(--c-border) 60%, transparent) !important; }
 
 .text-theme-text { color: var(--c-text) !important; }
 .text-theme-accent { color: var(--c-secondary) !important; }
-.text-gray-300 { color: var(--c-text) !important; opacity: 0.88; }
+.text-gray-300 { color: var(--c-text) !important; opacity: 0.9; }
 .text-gray-400 { color: var(--c-muted) !important; }
 .text-gray-500 { color: var(--c-dim) !important; }
 
@@ -218,7 +213,8 @@ body {
 }
 
 #resizer:hover,
-#resizer.active {
+#resizer.active,
+#resizer.dragging {
     background-color: var(--c-secondary);
     box-shadow: 0 0 8px var(--c-glow);
 }
@@ -228,6 +224,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 textarea,
 select {
     background-color: var(--c-well) !important;
@@ -237,6 +234,7 @@ select {
 }
 
 input[type="text"]:focus,
+input[type="password"]:focus,
 textarea:focus,
 select:focus {
     outline: none !important;
@@ -245,7 +243,7 @@ select:focus {
     background-color: var(--c-focus-bg) !important;
 }
 
-/* Champs intégrés dans un conteneur encadré (ex: nom de fichier .apkg) */
+/* Champs intégrés dans un conteneur encadré (fil d'Ariane, tags, nom .apkg) */
 input.inline-clean-input,
 input.inline-clean-input:focus {
     background-color: transparent !important;
@@ -312,7 +310,6 @@ textarea::placeholder {
     color: var(--c-secondary) !important;
     border-color: var(--c-secondary) !important;
     font-weight: 600;
-    box-shadow: 0 0 0 1px var(--c-glow);
 }
 
 #btn-quick-edit.active,
@@ -321,7 +318,6 @@ textarea::placeholder {
     background-color: color-mix(in srgb, var(--c-secondary) 16%, var(--c-well)) !important;
     color: var(--c-secondary) !important;
     border-color: var(--c-secondary) !important;
-    box-shadow: 0 0 0 1px var(--c-glow);
 }
 
 .field-kbd-btn {
@@ -363,16 +359,11 @@ textarea::placeholder {
     color: var(--c-accent-fg) !important;
 }
 
-#btn-ann-save-split.bg-theme-accent {
-    box-shadow: 0 0 14px var(--c-glow), 0 2px 8px var(--c-shadow);
-}
-
 #btn-submit:hover,
 #btn-download-apkg:hover,
 #btn-shortcuts-save:hover,
 #btn-ann-save-split.bg-theme-accent:hover {
     filter: brightness(1.06);
-    box-shadow: 0 0 16px var(--c-glow);
 }
 
 .pdf-page-wrapper {
@@ -380,7 +371,6 @@ textarea::placeholder {
     border: 1px solid var(--c-border);
 }
 
-/* Onglets PDF */
 .pdf-tab {
     background-color: var(--c-well);
     border: 1px solid var(--c-border);
@@ -398,7 +388,6 @@ textarea::placeholder {
     color: var(--c-secondary);
     border-color: var(--c-secondary);
     font-weight: 700;
-    box-shadow: 0 0 8px var(--c-glow);
 }
 
 .pdf-tab-close:hover {
@@ -416,53 +405,175 @@ textarea::placeholder {
 ::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 2px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--c-secondary); }
 
-/* ==========================================================================
-   SPÉCIFICITÉS PAR THÈME (DÉCORS, POLICES & EFFETS)
-   ========================================================================== */
-
-/* --- THÈME 1 : FORÊT --- */
-html[data-theme="forest"] #app-header {
-    border-bottom-color: rgba(147, 190, 118, 0.28) !important;
-}
-
-html[data-theme="forest"] #app-title {
-    text-shadow: 0 0 10px rgba(246, 216, 120, 0.24);
-}
-
-html[data-theme="forest"] .math-delim-btn,
-html[data-theme="forest"] .math-op-btn,
-html[data-theme="forest"] .math-greek-btn {
-    border-color: var(--c-border);
-    color: var(--c-text);
-}
-
-html[data-theme="forest"] .math-delim-btn:hover,
-html[data-theme="forest"] .math-op-btn:hover,
-html[data-theme="forest"] .math-greek-btn:hover {
-    border-color: var(--c-secondary);
-    color: var(--c-secondary);
-}
-
-html[data-theme="forest"] #btn-submit,
-html[data-theme="forest"] #btn-download-apkg {
-    box-shadow: 0 0 12px rgba(147, 190, 118, 0.22);
-}
-
-html[data-theme="forest"] #forest-backdrop {
-    display: block;
-}
-
-#forest-backdrop {
+/* Masque les décors hors thème */
+#forest-backdrop,
+#space-starfield,
+#scrapbook-backdrop,
+#pastel-room-backdrop {
     display: none;
     position: absolute;
     inset: 0;
     pointer-events: none;
     overflow: hidden;
     z-index: 0;
+}
+
+/* ==========================================================================
+   THÈME 1 : FORÊT ENCHANTÉE (GRIMOIRE RPG 16-BIT)
+   ========================================================================== */
+
+html[data-theme="forest"] .rounded-lg,
+html[data-theme="forest"] .rounded-xl,
+html[data-theme="forest"] .rounded,
+html[data-theme="forest"] .math-btn,
+html[data-theme="forest"] .toggle-btn,
+html[data-theme="forest"] .prefix-btn,
+html[data-theme="forest"] .apkg-breadcrumb-shell,
+html[data-theme="forest"] .pdf-tab {
+    border-radius: 2px !important;
+}
+
+html[data-theme="forest"] #left-panel {
+    background: linear-gradient(180deg, #1e2820 0%, #1a231b 100%);
+    border-right: 2px solid #3f5340;
+    box-shadow: inset -1px 0 0 var(--f-bevel-hi), 4px 0 18px var(--c-shadow);
+}
+
+html[data-theme="forest"] #app-header {
+    background-color: #161e17 !important;
+    border-bottom: 2px solid #3a4c3b !important;
+    box-shadow: inset 0 -1px 0 var(--f-bevel-lo);
+}
+
+html[data-theme="forest"] #app-title {
+    color: #eab85c;
+    text-shadow: 1px 1px 0 #0d120e;
+}
+
+html[data-theme="forest"] .sidebar-section {
+    border-bottom: 2px solid #304031;
+    box-shadow: inset 0 -1px 0 var(--f-bevel-hi);
+}
+
+html[data-theme="forest"] #recto-section {
+    border-bottom: 2px solid #304031;
+}
+
+html[data-theme="forest"] #left-panel-footer {
+    background-color: #182019 !important;
+    border-top: 2px solid #3f5340 !important;
+    box-shadow: inset 0 1px 0 var(--f-bevel-hi);
+}
+
+html[data-theme="forest"] input[type="text"],
+html[data-theme="forest"] input[type="password"],
+html[data-theme="forest"] textarea,
+html[data-theme="forest"] select,
+html[data-theme="forest"] .apkg-breadcrumb-shell,
+html[data-theme="forest"] #tags-section .tags-input-shell {
+    background-color: #111712 !important;
+    border: 2px solid #324233 !important;
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.55), inset -1px -1px 0 rgba(173, 206, 148, 0.06);
+}
+
+html[data-theme="forest"] .compose-label {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace !important;
+    font-size: 0.6875rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.08em;
+    color: #d8d1be !important;
+}
+
+html[data-theme="forest"] .math-btn,
+html[data-theme="forest"] .toggle-btn,
+html[data-theme="forest"] .prefix-btn,
+html[data-theme="forest"] #btn-open-pdf,
+html[data-theme="forest"] .empty-open-pdf-cue {
+    background-color: #212c22;
+    border: 2px solid #3d513e;
+    color: #dfd8c8;
+    box-shadow: inset 1px 1px 0 var(--f-bevel-hi), inset -1px -1px 0 var(--f-bevel-lo);
+}
+
+html[data-theme="forest"] .math-btn:hover,
+html[data-theme="forest"] .toggle-btn:hover,
+html[data-theme="forest"] .prefix-btn:hover,
+html[data-theme="forest"] .empty-open-pdf-cue:hover {
+    background-color: #28362a;
+    border-color: #6b8e5e;
+    color: #eef0e4;
+}
+
+html[data-theme="forest"] #btn-target-recto.active,
+html[data-theme="forest"] #btn-target-verso.active,
+html[data-theme="forest"] #btn-tags-sticky.active,
+html[data-theme="forest"] #btn-quick-edit.active,
+html[data-theme="forest"] #btn-text-select-mode.active,
+html[data-theme="forest"] #btn-text-auto-exit.active,
+html[data-theme="forest"] .toggle-btn.active {
+    background-color: #2e3422 !important;
+    border-color: #eab85c !important;
+    color: #f3d489 !important;
+    box-shadow: inset 1px 1px 0 rgba(234, 184, 92, 0.25), inset -1px -1px 0 rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="forest"] #left-panel:has(#btn-target-recto.active) #recto-container,
+html[data-theme="forest"] #left-panel:has(#btn-target-verso.active) #verso-container {
+    border-color: #eab85c !important;
+}
+
+html[data-theme="forest"] .quality-seg-btn.active {
+    background-color: #7eaa65;
+    color: #101610;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.28), inset -1px -1px 0 rgba(16, 22, 16, 0.35);
+}
+
+html[data-theme="forest"] #lang-switcher,
+html[data-theme="forest"] #lang-switcher button,
+html[data-theme="forest"] #mode-switcher,
+html[data-theme="forest"] #mode-switcher button,
+html[data-theme="forest"] .tour-lang-switcher,
+html[data-theme="forest"] .tour-lang-btn {
+    border-radius: 2px !important;
+}
+
+html[data-theme="forest"] #lang-switcher,
+html[data-theme="forest"] #mode-switcher,
+html[data-theme="forest"] .tour-lang-switcher {
+    background-color: #111712 !important;
+    border: 2px solid #324233 !important;
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.5), inset -1px -1px 0 rgba(173, 206, 148, 0.06);
+}
+
+html[data-theme="forest"] #btn-submit,
+html[data-theme="forest"] #btn-download-apkg,
+html[data-theme="forest"] #btn-shortcuts-save,
+html[data-theme="forest"] #btn-math-shortcuts-save,
+html[data-theme="forest"] #btn-pdf-password-unlock,
+html[data-theme="forest"] #btn-tour-next,
+html[data-theme="forest"] #btn-tour-hub-finish {
+    background: #7eaa65 !important;
+    color: #101710 !important;
+    border: 2px solid #9cc484 !important;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.32), inset -2px -2px 0 #4d703b, 0 2px 0 #0e140f;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html[data-theme="forest"] #btn-submit:active,
+    html[data-theme="forest"] .math-btn:active,
+    html[data-theme="forest"] .toggle-btn:active,
+    html[data-theme="forest"] .prefix-btn:active {
+        transform: translateY(1px);
+        box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.45);
+    }
+}
+
+html[data-theme="forest"] #forest-backdrop {
+    display: block;
     background:
-        radial-gradient(ellipse at 50% 0%, rgba(147, 190, 118, 0.13) 0%, transparent 58%),
-        radial-gradient(ellipse at 82% 88%, rgba(135, 214, 192, 0.08) 0%, transparent 45%),
-        radial-gradient(ellipse at 18% 92%, rgba(246, 216, 120, 0.08) 0%, transparent 45%);
+        radial-gradient(ellipse at 50% 0%, rgba(126, 170, 101, 0.12) 0%, transparent 58%),
+        radial-gradient(ellipse at 82% 88%, rgba(135, 214, 192, 0.06) 0%, transparent 45%),
+        radial-gradient(ellipse at 18% 92%, rgba(234, 184, 92, 0.07) 0%, transparent 45%);
 }
 
 .forest-sunbeam {
@@ -470,16 +581,10 @@ html[data-theme="forest"] #forest-backdrop {
     top: 2.5rem;
     width: 110px;
     height: 75%;
-    background: linear-gradient(180deg, rgba(246, 216, 120, 0.07) 0%, rgba(147, 190, 118, 0.02) 65%, transparent 100%);
+    background: linear-gradient(180deg, rgba(234, 184, 92, 0.07) 0%, rgba(126, 170, 101, 0.02) 65%, transparent 100%);
     transform: skewX(-16deg);
     transform-origin: top center;
-    animation: forest-sunbeam-pulse 7s ease-in-out infinite alternate;
-    will-change: opacity;
-}
-
-@keyframes forest-sunbeam-pulse {
-    0% { opacity: 0.45; }
-    100% { opacity: 0.95; }
+    opacity: 0.65;
 }
 
 .forest-mist-layer {
@@ -488,169 +593,246 @@ html[data-theme="forest"] #forest-backdrop {
     left: -10%;
     width: 120%;
     height: 68px;
-    background: radial-gradient(ellipse at 50% 60%, rgba(168, 212, 138, 0.09) 0%, rgba(135, 214, 192, 0.04) 55%, transparent 80%);
-    animation: forest-mist-drift 14s ease-in-out infinite alternate;
-    will-change: transform;
-}
-
-@keyframes forest-mist-drift {
-    0% { transform: translate3d(-2%, 0, 0); }
-    100% { transform: translate3d(2%, -3px, 0); }
-}
-
-.forest-leaf {
-    position: absolute;
-    top: -12px;
-    animation: forest-leaf-fall var(--fall-dur, 12s) linear var(--fall-delay, 0s) infinite;
-    will-change: transform, opacity;
-}
-
-@keyframes forest-leaf-fall {
-    0% {
-        transform: translate3d(0, 0, 0) rotate(0deg);
-        opacity: 0;
-    }
-    12% {
-        opacity: var(--leaf-op, 0.8);
-    }
-    50% {
-        transform: translate3d(var(--sway, 18px), 48vh, 0) rotate(180deg);
-    }
-    88% {
-        opacity: var(--leaf-op, 0.8);
-    }
-    100% {
-        transform: translate3d(calc(var(--sway, 18px) * -0.6), 98vh, 0) rotate(360deg);
-        opacity: 0;
-    }
+    background: radial-gradient(ellipse at 50% 60%, rgba(168, 212, 138, 0.08) 0%, rgba(135, 214, 192, 0.03) 55%, transparent 80%);
 }
 
 .forest-firefly {
     position: absolute;
-    border-radius: 1px;
-    box-shadow: 0 0 6px currentColor;
-    animation:
-        forest-firefly-glow var(--glow-dur, 3s) ease-in-out var(--delay, 0s) infinite alternate,
-        forest-firefly-float var(--float-dur, 7s) ease-in-out var(--delay, 0s) infinite alternate;
-    will-change: transform, opacity;
+    border-radius: 0;
+    opacity: 0.35;
 }
 
-@keyframes forest-firefly-glow {
-    0%, 100% { opacity: 0.15; }
-    50% { opacity: 0.95; }
+@media (prefers-reduced-motion: no-preference) {
+    .forest-sunbeam {
+        animation: forest-sunbeam-breath 9s ease-in-out infinite alternate;
+    }
+
+    .forest-firefly {
+        animation: forest-mote-drift var(--drift-dur, 15s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    .forest-empty-float {
+        animation: forest-idle-bob 4.4s ease-in-out infinite;
+    }
+
+    .forest-sprout-sway {
+        transform-origin: 8px 4px;
+        animation: forest-sprout 4s ease-in-out infinite alternate;
+    }
 }
 
-@keyframes forest-firefly-float {
-    0% { transform: translate3d(0, 0, 0); }
-    100% { transform: translate3d(var(--fx, 14px), var(--fy, -12px), 0); }
+@keyframes forest-sunbeam-breath {
+    0% { opacity: 0.48; }
+    100% { opacity: 0.88; }
 }
 
-.forest-sparkle {
-    position: absolute;
-    animation: forest-twinkle var(--dur, 3.2s) steps(2, end) var(--delay, 0s) infinite;
-    will-change: opacity, transform;
+@keyframes forest-mote-drift {
+    0% {
+        transform: translate3d(0, 0, 0);
+        opacity: 0;
+    }
+    20% { opacity: 0.78; }
+    55% { transform: translate3d(var(--fx, 10px), -48px, 0); opacity: 0.52; }
+    85% { opacity: 0.72; }
+    100% {
+        transform: translate3d(calc(var(--fx, 10px) * -0.5), -108px, 0);
+        opacity: 0;
+    }
 }
 
-@keyframes forest-twinkle {
-    0%, 100% { opacity: 0.12; transform: scale(0.85); }
-    50% { opacity: 0.88; transform: scale(1.1); }
-}
-
-.forest-sprout-sway {
-    transform-origin: 8px 4px;
-    animation: forest-sprout 3.6s ease-in-out infinite alternate;
+@keyframes forest-idle-bob {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -2px, 0); }
 }
 
 @keyframes forest-sprout {
-    0% { transform: rotate(-5deg); }
-    100% { transform: rotate(6deg); }
+    0% { transform: rotate(-4deg); }
+    100% { transform: rotate(5deg); }
 }
 
-.forest-empty-float {
-    animation: forest-float 4.2s ease-in-out infinite;
-    will-change: transform;
+/* ==========================================================================
+   THÈME 2 : SYSTÈME (CONSOLE DE TÉLÉMÉTRIE ORBITALE)
+   ========================================================================== */
+
+html[data-theme="space"] .rounded-lg,
+html[data-theme="space"] .rounded-xl,
+html[data-theme="space"] .rounded,
+html[data-theme="space"] .math-btn,
+html[data-theme="space"] .toggle-btn,
+html[data-theme="space"] .prefix-btn,
+html[data-theme="space"] .apkg-breadcrumb-shell,
+html[data-theme="space"] .pdf-tab {
+    border-radius: 2px !important;
 }
 
-@keyframes forest-float {
-    0%, 100% { transform: translate3d(0, 0, 0); }
-    50% { transform: translate3d(0, -6px, 0); }
+html[data-theme="space"] #left-panel {
+    background-color: #181e29;
+    border-right: 1px solid #2e3b52;
+    box-shadow: 2px 0 16px var(--c-shadow);
 }
 
-/* --- THÈME 2 : ESPACE --- */
+html[data-theme="space"] #app-header {
+    background-color: #121720 !important;
+    border-bottom: 1px solid #2e3b52 !important;
+}
+
 html[data-theme="space"] #app-title {
-    text-shadow: 0 0 10px rgba(125, 226, 230, 0.25);
+    color: #5ccfe6;
+    text-shadow: 0 0 10px rgba(92, 207, 230, 0.22);
 }
 
-html[data-theme="space"] .math-delim-btn,
-html[data-theme="space"] .math-op-btn,
-html[data-theme="space"] .math-greek-btn {
-    border-color: var(--c-border);
-    color: var(--c-text);
+html[data-theme="space"] .sidebar-section {
+    border-bottom: 1px solid #253042;
 }
 
-html[data-theme="space"] .math-delim-btn:hover,
-html[data-theme="space"] .math-op-btn:hover,
-html[data-theme="space"] .math-greek-btn:hover {
-    border-color: var(--c-secondary);
-    color: var(--c-secondary);
+html[data-theme="space"] #recto-section {
+    border-bottom: 1px solid #253042;
+}
+
+html[data-theme="space"] #btn-toggle-config,
+html[data-theme="space"] #btn-toggle-tags,
+html[data-theme="space"] #btn-toggle-math,
+html[data-theme="space"] .compose-label {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace !important;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+html[data-theme="space"] input[type="text"],
+html[data-theme="space"] input[type="password"],
+html[data-theme="space"] textarea,
+html[data-theme="space"] select,
+html[data-theme="space"] .apkg-breadcrumb-shell,
+html[data-theme="space"] #tags-section .tags-input-shell {
+    background-color: #0f141d !important;
+    border: 1px solid #2a3548 !important;
+}
+
+html[data-theme="space"] .math-btn:not(.math-glyph-btn) {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+html[data-theme="space"] .math-btn,
+html[data-theme="space"] .toggle-btn,
+html[data-theme="space"] .prefix-btn,
+html[data-theme="space"] .empty-open-pdf-cue {
+    background-color: #141a24;
+    border: 1px solid #2c384d;
+    color: #a9bbd4;
+}
+
+html[data-theme="space"] .math-btn:hover,
+html[data-theme="space"] .toggle-btn:hover,
+html[data-theme="space"] .prefix-btn:hover,
+html[data-theme="space"] .empty-open-pdf-cue:hover {
+    border-color: #5ccfe6;
+    color: #5ccfe6;
+    background-color: rgba(92, 207, 230, 0.08);
+}
+
+html[data-theme="space"] .toggle-btn.active,
+html[data-theme="space"] #btn-quick-edit.active,
+html[data-theme="space"] #btn-text-select-mode.active,
+html[data-theme="space"] #btn-text-auto-exit.active {
+    background-color: rgba(92, 207, 230, 0.14) !important;
+    border-color: #5ccfe6 !important;
+    color: #8be4f6 !important;
+}
+
+html[data-theme="space"] #left-panel:has(#btn-target-recto.active) #recto-container,
+html[data-theme="space"] #left-panel:has(#btn-target-verso.active) #verso-container {
+    border-color: #5ccfe6 !important;
+}
+
+html[data-theme="space"] .quality-seg-btn.active {
+    background-color: #5ccfe6;
+    color: #0b161c;
+}
+
+html[data-theme="space"] #lang-switcher,
+html[data-theme="space"] #lang-switcher button,
+html[data-theme="space"] #mode-switcher,
+html[data-theme="space"] #mode-switcher button,
+html[data-theme="space"] .tour-lang-switcher,
+html[data-theme="space"] .tour-lang-btn {
+    border-radius: 2px !important;
+}
+
+html[data-theme="space"] #btn-submit,
+html[data-theme="space"] #btn-download-apkg,
+html[data-theme="space"] #btn-shortcuts-save,
+html[data-theme="space"] #btn-math-shortcuts-save,
+html[data-theme="space"] #btn-pdf-password-unlock,
+html[data-theme="space"] #btn-tour-next,
+html[data-theme="space"] #btn-tour-hub-finish {
+    background: linear-gradient(180deg, #69d6ec 0%, #48bcd4 100%) !important;
+    color: #08151b !important;
+    border: 1px solid #82e3f5 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(92, 207, 230, 0.18);
+}
+
+html[data-theme="space"] #right-panel {
+    background-color: #121720 !important;
+    background-image:
+        linear-gradient(rgba(92, 207, 230, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(92, 207, 230, 0.035) 1px, transparent 1px);
+    background-size: 36px 36px;
 }
 
 html[data-theme="space"] #space-starfield {
     display: block;
-}
-
-#space-starfield {
-    display: none;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 0;
-    background: radial-gradient(ellipse at 70% 25%, rgba(125, 226, 230, 0.06) 0%, transparent 55%),
-                radial-gradient(ellipse at 25% 80%, rgba(212, 230, 108, 0.04) 0%, transparent 50%);
+    background:
+        radial-gradient(ellipse at 68% 26%, rgba(92, 207, 230, 0.08) 0%, transparent 55%),
+        radial-gradient(ellipse at 26% 78%, rgba(232, 176, 89, 0.045) 0%, transparent 50%);
 }
 
 .space-star {
     position: absolute;
-    animation: space-twinkle var(--dur, 3.5s) steps(2, end) var(--delay, 0s) infinite;
-    will-change: opacity, transform;
-}
-
-@keyframes space-twinkle {
-    0%, 100% { opacity: var(--min-op, 0.2); transform: scale(1); }
-    50% { opacity: var(--max-op, 0.9); transform: scale(1.15); }
 }
 
 .space-shooting-star {
     position: absolute;
-    width: 34px;
+    width: 42px;
     height: 1px;
-    background: linear-gradient(90deg, rgba(125, 226, 230, 0) 0%, rgba(125, 226, 230, 0.85) 100%);
-    transform: rotate(-28deg);
+    background: linear-gradient(90deg, rgba(92, 207, 230, 0) 0%, rgba(92, 207, 230, 0.9) 100%);
+    transform: rotate(-26deg);
     opacity: 0;
-    animation: space-shoot 11s linear 2s infinite;
-    will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .space-star-twinkle {
+        animation: space-twinkle var(--dur, 4.2s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    .space-shooting-star {
+        animation: space-shoot 22s linear 5s infinite;
+    }
+
+    .space-planet-float {
+        animation: space-float 6s ease-in-out infinite;
+    }
+
+    .space-planet-spin-surface {
+        animation: space-spin-surface 14s steps(12, end) infinite;
+    }
+}
+
+@keyframes space-twinkle {
+    0%, 100% { opacity: var(--min-op, 0.2); }
+    50% { opacity: var(--max-op, 0.92); }
 }
 
 @keyframes space-shoot {
-    0%, 84% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-28deg); }
-    87% { opacity: 0.9; }
-    94% { opacity: 0; transform: translate3d(-190px, 105px, 0) rotate(-28deg); }
-    100% { opacity: 0; transform: translate3d(-190px, 105px, 0) rotate(-28deg); }
-}
-
-.space-planet-float {
-    animation: space-float 4.8s ease-in-out infinite;
-    will-change: transform;
+    0%, 91% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-26deg); }
+    93% { opacity: 0.9; }
+    97% { opacity: 0; transform: translate3d(-240px, 118px, 0) rotate(-26deg); }
+    100% { opacity: 0; transform: translate3d(-240px, 118px, 0) rotate(-26deg); }
 }
 
 @keyframes space-float {
     0%, 100% { transform: translate3d(0, 0, 0); }
-    50% { transform: translate3d(0, -6px, 0); }
-}
-
-.space-planet-spin-surface {
-    animation: space-spin-surface 14s steps(12, end) infinite;
+    50% { transform: translate3d(0, -4px, 0); }
 }
 
 @keyframes space-spin-surface {
@@ -659,10 +841,9 @@ html[data-theme="space"] #space-starfield {
 }
 
 /* ==========================================================================
-   THÈME 3 : MINIMAL STUDIO (CLAIR & SOMBRE — ARCHITECTURE ÉPURÉE)
+   THÈMES 3 & 4 : MINIMAL LIGHT & MINIMAL DARK (FEUILLE D'ARCHITECTE)
    ========================================================================== */
 
-/* Transition douce uniquement lors du basculement Clair <-> Sombre */
 html.minimal-mode-switching,
 html.minimal-mode-switching body,
 html.minimal-mode-switching #left-panel,
@@ -674,324 +855,118 @@ html.minimal-mode-switching input,
 html.minimal-mode-switching textarea,
 html.minimal-mode-switching button {
     transition:
-        background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        background-color 0.22s ease,
+        border-color 0.22s ease,
+        color 0.18s ease !important;
 }
 
-/* Bouton toggle Clair / Sombre (visible uniquement sur le thème Minimal) */
 .minimal-mode-toggle {
     display: none;
 }
 
-html[data-theme="minimal"] .minimal-mode-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    position: relative;
-    width: 44px;
-    height: 24px;
-    padding: 2px;
-    border-radius: 9999px;
-    background-color: var(--m-pill-track);
-    border: 1px solid var(--c-border);
-    box-shadow: var(--m-sheen);
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: border-color 0.18s ease, background-color 0.22s ease, box-shadow 0.18s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-html[data-theme="minimal"] .minimal-mode-toggle:hover {
-    border-color: var(--m-hairline-strong);
-    box-shadow: 0 0 0 3px var(--m-ring);
-}
-
-html[data-theme="minimal"] .minimal-mode-toggle:active {
-    transform: scale(0.96);
-}
-
-html[data-theme="minimal"] .minimal-mode-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    border-radius: 9999px;
-    background-color: var(--m-pill-thumb);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-    transform: translateX(0);
-    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.22s ease;
-    pointer-events: none;
-}
-
-html[data-theme="minimal"][data-minimal-mode="dark"] .minimal-mode-thumb {
-    transform: translateX(20px);
-}
-
-html[data-theme="minimal"] .minimal-mode-icon {
-    position: relative;
-    z-index: 1;
-    width: 18px;
-    height: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--m-pill-idle-fg);
-    transition: color 0.22s ease, transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
-    pointer-events: none;
-}
-
-html[data-theme="minimal"] .minimal-mode-icon svg {
-    width: 11px;
-    height: 11px;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] .minimal-mode-icon-sun {
-    color: var(--m-pill-thumb-fg);
-    transform: rotate(18deg);
-}
-
-html[data-theme="minimal"][data-minimal-mode="dark"] .minimal-mode-icon-moon {
-    color: var(--m-pill-thumb-fg);
-    transform: rotate(-8deg);
-}
-
-/* Version mobile compacte (garde le titre « Anki Creator » lisible sur 375px) */
-@media (max-width: 440px) {
-    html[data-theme="minimal"] .minimal-mode-toggle {
-        width: 24px;
-        height: 24px;
-        padding: 0;
-        justify-content: center;
-    }
-
-    html[data-theme="minimal"] .minimal-mode-thumb {
-        display: none;
-    }
-
-    html[data-theme="minimal"] .minimal-mode-icon {
-        width: 100%;
-        height: 100%;
-    }
-
-    html[data-theme="minimal"][data-minimal-mode="light"] .minimal-mode-icon-moon,
-    html[data-theme="minimal"][data-minimal-mode="dark"] .minimal-mode-icon-sun {
-        display: none;
-    }
-
-    html[data-theme="minimal"] #app-header {
-        padding-left: 6px;
-        padding-right: 6px;
-        gap: 4px;
-    }
-
-    html[data-theme="minimal"] #header-brand {
-        gap: 4px;
-    }
-
-    html[data-theme="minimal"] #app-title {
-        font-size: 10.5px;
-        letter-spacing: 0.02em;
-    }
-}
-
-html[data-theme="minimal"] .minimal-mode-toggle-mobile svg {
-    width: 13px;
-    height: 13px;
-}
-
-/* Typographie suisse & micro-géométrie */
 html[data-theme="minimal"] body {
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
-    letter-spacing: -0.011em;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    letter-spacing: -0.008em;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
 }
 
 html[data-theme="minimal"] #app-title {
     color: var(--c-text) !important;
     font-weight: 600;
-    letter-spacing: -0.026em;
+    letter-spacing: -0.02em;
 }
 
-html[data-theme="minimal"] #daily-card-counter,
-html[data-theme="minimal"] #pdf-page-input,
-html[data-theme="minimal"] .deck-tree-count {
-    font-variant-numeric: tabular-nums;
+html[data-theme="minimal"] #logo-minimal {
+    background-color: var(--c-well);
+    border-color: var(--c-border);
+    color: var(--c-text);
 }
 
-html[data-theme="minimal"] .rounded-xl {
-    border-radius: 12px !important;
-}
-
-html[data-theme="minimal"] .rounded-lg {
-    border-radius: 9px !important;
-}
-
+html[data-theme="minimal"] .rounded-xl { border-radius: 10px !important; }
+html[data-theme="minimal"] .rounded-lg { border-radius: 7px !important; }
 html[data-theme="minimal"] .rounded,
 html[data-theme="minimal"] .math-btn,
 html[data-theme="minimal"] .toggle-btn,
 html[data-theme="minimal"] .prefix-btn,
-html[data-theme="minimal"] .field-kbd-btn,
+html[data-theme="minimal"] .apkg-breadcrumb-shell,
 html[data-theme="minimal"] .pdf-tab {
-    border-radius: 7px !important;
+    border-radius: 5px !important;
 }
 
-/* Architecture des panneaux & en-tête */
 html[data-theme="minimal"] #app-header {
     background-color: var(--c-header) !important;
-    border-bottom: 1px solid var(--m-hairline) !important;
+    border-bottom: 1px solid var(--c-border) !important;
 }
 
 html[data-theme="minimal"] #left-panel {
     background-color: var(--c-panel) !important;
-    border-right: 1px solid var(--m-hairline) !important;
-    box-shadow: 1px 0 0 var(--m-hairline), 8px 0 32px var(--c-shadow);
+    border-right: 1px solid var(--c-border) !important;
+    box-shadow: none;
 }
 
-html[data-theme="minimal"] #left-panel-scroll > div.bg-theme-dark {
-    background-color: var(--c-well) !important;
-    border: 1px solid var(--m-hairline) !important;
-    box-shadow: var(--m-sheen);
+html[data-theme="minimal"] .sidebar-section,
+html[data-theme="minimal"] #recto-section {
+    border-bottom: 1px solid var(--c-border);
 }
 
 html[data-theme="minimal"] #left-panel-footer {
     background-color: var(--c-panel) !important;
-    border-top: 1px solid var(--m-hairline) !important;
+    border-top: 1px solid var(--c-border) !important;
 }
 
 html[data-theme="minimal"] #resizer {
     background-color: transparent !important;
-    border-left: 1px solid var(--m-hairline);
-    transition: background-color 0.18s ease, border-color 0.18s ease;
+    border-left: 1px solid var(--c-border);
 }
 
 html[data-theme="minimal"] #resizer:hover,
 html[data-theme="minimal"] #resizer.active,
 html[data-theme="minimal"] #resizer.dragging {
-    background-color: var(--m-hairline-strong) !important;
+    background-color: var(--c-primary) !important;
     border-left-color: transparent;
     box-shadow: none !important;
 }
 
-/* Panneau droit : table d'architecte subtile (trame de points ultra-fine) */
 html[data-theme="minimal"] #right-panel {
     background-color: var(--c-bg) !important;
     background-image:
-        var(--m-canvas-vignette),
-        radial-gradient(circle, var(--m-canvas-dot) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 22px 22px !important;
+        linear-gradient(var(--m-canvas-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--m-canvas-grid) 1px, transparent 1px) !important;
+    background-size: 32px 32px !important;
 }
 
 html[data-theme="minimal"] #pdf-toolbar {
     background-color: var(--m-toolbar-bg) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
-    border-bottom: 1px solid var(--m-hairline) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--c-border) !important;
 }
 
 html[data-theme="minimal"] .pdf-page-wrapper {
-    border: 1px solid var(--m-hairline) !important;
+    border: 1px solid var(--c-border) !important;
     box-shadow: var(--m-card-shadow) !important;
-    border-radius: 4px;
-    overflow: hidden;
 }
 
-/* Champs de saisie & focus chirurgical */
 html[data-theme="minimal"] input[type="text"],
+html[data-theme="minimal"] input[type="password"],
 html[data-theme="minimal"] textarea,
-html[data-theme="minimal"] select {
+html[data-theme="minimal"] select,
+html[data-theme="minimal"] .apkg-breadcrumb-shell,
+html[data-theme="minimal"] #tags-section .tags-input-shell {
     background-color: var(--c-well) !important;
     border: 1px solid var(--c-border) !important;
     color: var(--c-text) !important;
-    box-shadow: var(--m-sheen);
-    transition: border-color 0.16s ease, box-shadow 0.18s ease, background-color 0.16s ease;
-}
-
-html[data-theme="minimal"] input[type="text"]:hover,
-html[data-theme="minimal"] textarea:hover,
-html[data-theme="minimal"] select:hover {
-    border-color: var(--m-hairline-strong) !important;
 }
 
 html[data-theme="minimal"] input[type="text"]:focus,
+html[data-theme="minimal"] input[type="password"]:focus,
 html[data-theme="minimal"] textarea:focus,
 html[data-theme="minimal"] select:focus {
     border-color: var(--c-primary) !important;
-    box-shadow: 0 0 0 3px var(--m-ring) !important;
+    box-shadow: 0 0 0 2px var(--m-ring) !important;
     background-color: var(--c-focus-bg) !important;
 }
 
-html[data-theme="minimal"] .inline-input-shell:focus-within {
-    border-color: var(--c-primary) !important;
-    box-shadow: 0 0 0 3px var(--m-ring) !important;
-}
-
-/* Boutons d'action principaux — contraste éditorial pur */
-html[data-theme="minimal"] #btn-submit,
-html[data-theme="minimal"] #btn-download-apkg,
-html[data-theme="minimal"] #btn-shortcuts-save,
-html[data-theme="minimal"] #btn-math-shortcuts-save,
-html[data-theme="minimal"] #btn-pdf-password-unlock,
-html[data-theme="minimal"] #btn-apkg-paths-merge,
-html[data-theme="minimal"] #btn-apkg-paths-download-all,
-html[data-theme="minimal"] #btn-ann-save.bg-theme-accent,
-html[data-theme="minimal"] #btn-ann-save-split.bg-theme-accent,
-html[data-theme="minimal"] #btn-tour-next,
-html[data-theme="minimal"] #btn-tour-hub-finish {
-    background-color: var(--c-primary) !important;
-    color: var(--c-accent-fg) !important;
-    border: 1px solid transparent !important;
-    font-weight: 600;
-    letter-spacing: -0.012em;
-    box-shadow: 0 1px 2px var(--c-shadow);
-    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease, box-shadow 0.18s ease;
-}
-
-html[data-theme="minimal"] #mode-switcher button.bg-theme-accent,
-html[data-theme="minimal"] #lang-switcher button.bg-theme-accent {
-    background-color: var(--m-surface-active) !important;
-    color: var(--c-text) !important;
-    border: 1px solid var(--m-hairline-strong) !important;
-    font-weight: 600;
-    box-shadow: none !important;
-}
-
-html[data-theme="minimal"] #mode-switcher button.bg-theme-accent *,
-html[data-theme="minimal"] #lang-switcher button.bg-theme-accent * {
-    color: var(--c-text) !important;
-}
-
-html[data-theme="minimal"] #btn-submit:hover,
-html[data-theme="minimal"] #btn-download-apkg:hover,
-html[data-theme="minimal"] #btn-shortcuts-save:hover {
-    filter: none;
-    opacity: 0.92;
-    transform: translateY(-0.5px);
-    box-shadow: 0 6px 18px var(--c-shadow);
-}
-
-html[data-theme="minimal"] #btn-submit:active,
-html[data-theme="minimal"] #btn-download-apkg:active,
-html[data-theme="minimal"] #btn-shortcuts-save:active {
-    transform: translateY(0) scale(0.985);
-}
-
-html[data-theme="minimal"] .bg-theme-accent,
-html[data-theme="minimal"] .bg-theme-accent *,
-html[data-theme="minimal"] .prefix-btn.bg-theme-accent {
-    color: var(--c-accent-fg) !important;
-}
-
-html[data-theme="minimal"] .prefix-btn.bg-theme-accent {
-    background-color: var(--c-primary) !important;
-    border-color: var(--c-primary) !important;
-}
-
-/* Clavier Math & petits boutons tactiles */
 html[data-theme="minimal"] .math-btn,
 html[data-theme="minimal"] .toggle-btn,
 html[data-theme="minimal"] .prefix-btn,
@@ -999,128 +974,60 @@ html[data-theme="minimal"] .field-kbd-btn {
     background-color: var(--c-well);
     border: 1px solid var(--c-border);
     color: var(--c-muted);
-    box-shadow: var(--m-sheen);
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
-}
-
-html[data-theme="minimal"] .math-delim-btn {
-    background-color: var(--m-math-delim-bg);
-    color: var(--m-math-delim-fg);
-}
-
-html[data-theme="minimal"] .math-op-btn {
-    background-color: var(--m-math-op-bg);
-    color: var(--m-math-op-fg);
-}
-
-html[data-theme="minimal"] .math-greek-btn {
-    background-color: var(--m-math-greek-bg);
-    color: var(--m-math-greek-fg);
 }
 
 html[data-theme="minimal"] .math-btn:hover,
 html[data-theme="minimal"] .prefix-btn:hover,
 html[data-theme="minimal"] .toggle-btn:hover {
     background-color: var(--m-surface-hover);
-    border-color: var(--m-hairline-strong);
+    border-color: var(--c-primary);
     color: var(--c-text);
 }
 
-html[data-theme="minimal"] .math-btn:active,
-html[data-theme="minimal"] .prefix-btn:active {
-    transform: scale(0.96);
-}
-
-html[data-theme="minimal"] .toggle-btn.active {
-    background-color: var(--m-surface-active) !important;
-    color: var(--c-text) !important;
-    border-color: var(--m-hairline-strong) !important;
-    font-weight: 600;
-    box-shadow: 0 0 0 1px var(--m-ring);
-}
-
+html[data-theme="minimal"] .toggle-btn.active,
 html[data-theme="minimal"] #btn-quick-edit.active,
 html[data-theme="minimal"] #btn-text-select-mode.active,
 html[data-theme="minimal"] #btn-text-auto-exit.active {
-    background-color: var(--m-surface-active) !important;
-    color: var(--c-text) !important;
+    background-color: color-mix(in srgb, var(--c-primary) 16%, var(--c-well)) !important;
+    color: var(--c-secondary) !important;
     border-color: var(--c-primary) !important;
-    box-shadow: 0 0 0 1px var(--m-ring);
 }
 
-html[data-theme="minimal"] .field-kbd-btn:hover,
-html[data-theme="minimal"] .field-kbd-btn.active {
-    background-color: var(--c-primary);
-    color: var(--c-accent-fg);
-    border-color: var(--c-primary);
-}
-
-/* Onglets PDF raffinés */
-html[data-theme="minimal"] .pdf-tab {
-    background-color: transparent;
-    border: 1px solid transparent;
-    color: var(--c-muted);
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-html[data-theme="minimal"] .pdf-tab:hover {
-    background-color: var(--m-surface-hover);
-    color: var(--c-text);
-    border-color: var(--m-hairline);
-}
-
-html[data-theme="minimal"] .pdf-tab.active {
-    background-color: var(--c-well);
-    color: var(--c-text);
-    border-color: var(--c-border);
-    font-weight: 600;
-    box-shadow: 0 1px 3px var(--c-shadow), var(--m-sheen);
-}
-
-/* Menu déroulant des paquets, bulles & modales */
-html[data-theme="minimal"] #deck-dropdown,
-html[data-theme="minimal"] #status-popover {
-    background-color: var(--c-panel) !important;
-    border: 1px solid var(--c-border) !important;
-    box-shadow: var(--m-elev-shadow) !important;
-}
-
-html[data-theme="minimal"] #deck-list .deck-tree-row {
-    border-radius: 6px;
-}
-
-html[data-theme="minimal"] #deck-list .deck-tree-row:hover {
-    background-color: var(--m-surface-hover) !important;
-}
-
-html[data-theme="minimal"] #deck-list .deck-active {
-    background-color: var(--m-surface-active) !important;
-    color: var(--c-text) !important;
+html[data-theme="minimal"] #btn-submit,
+html[data-theme="minimal"] #btn-download-apkg,
+html[data-theme="minimal"] #btn-shortcuts-save,
+html[data-theme="minimal"] #btn-math-shortcuts-save,
+html[data-theme="minimal"] #btn-pdf-password-unlock,
+html[data-theme="minimal"] #btn-apkg-paths-merge,
+html[data-theme="minimal"] #btn-ann-save.bg-theme-accent,
+html[data-theme="minimal"] #btn-ann-save-split.bg-theme-accent,
+html[data-theme="minimal"] #btn-tour-next,
+html[data-theme="minimal"] #btn-tour-hub-finish {
+    background-color: var(--c-primary) !important;
+    color: var(--c-accent-fg) !important;
+    border: 1px solid color-mix(in srgb, var(--c-primary) 85%, var(--c-text)) !important;
     font-weight: 600;
 }
 
-html[data-theme="minimal"] #deck-list .deck-tree-count {
-    background-color: var(--m-surface-hover);
-    color: var(--c-muted);
-    border: 1px solid var(--m-hairline);
+html[data-theme="minimal"] #mode-switcher button.bg-theme-accent,
+html[data-theme="minimal"] #lang-switcher button.bg-theme-accent {
+    background-color: color-mix(in srgb, var(--c-primary) 16%, var(--c-panel)) !important;
+    color: var(--c-secondary) !important;
+    border: 1px solid var(--c-primary) !important;
 }
 
-/* État vide Minimal : composition éditoriale discrète */
-html[data-theme="minimal"] #empty-icon-minimal {
-    padding: 28px 32px;
-    border-radius: 16px;
-    background-color: color-mix(in srgb, var(--c-panel) 84%, transparent);
-    border: 1px solid var(--m-hairline);
-    box-shadow: var(--m-elev-shadow);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+html[data-theme="minimal"] #mode-switcher button.bg-theme-accent *,
+html[data-theme="minimal"] #lang-switcher button.bg-theme-accent * {
+    color: var(--c-secondary) !important;
 }
 
-/* Ajustements spécifiques au mode Minimal CLAIR (contraste & neutralité parfaite) */
+/* Contraste garanti sur Minimal Light */
 html[data-theme="minimal"][data-minimal-mode="light"] .text-white {
-    color: #16171b !important;
+    color: var(--c-text) !important;
 }
 
+html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent,
+html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent *,
 html[data-theme="minimal"][data-minimal-mode="light"] .capture-del-btn,
 html[data-theme="minimal"][data-minimal-mode="light"] .capture-edit-btn,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-submit,
@@ -1129,176 +1036,335 @@ html[data-theme="minimal"][data-minimal-mode="light"] #btn-download-apkg,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-download-apkg *,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-shortcuts-save,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-shortcuts-save *,
+html[data-theme="minimal"][data-minimal-mode="light"] #btn-math-shortcuts-save,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-apkg-paths-merge,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-apkg-paths-download-all,
 html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save.bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save-split.bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent * {
-    color: #ffffff !important;
+html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save-split.bg-theme-accent {
+    color: #faf9f6 !important;
 }
 
 html[data-theme="minimal"][data-minimal-mode="light"] #mode-switcher button.bg-theme-accent,
 html[data-theme="minimal"][data-minimal-mode="light"] #mode-switcher button.bg-theme-accent *,
 html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent *,
-html[data-theme="minimal"][data-minimal-mode="light"] .toggle-btn.active {
-    color: #16171b !important;
+html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent * {
+    color: var(--c-secondary) !important;
 }
 
-html[data-theme="minimal"][data-minimal-mode="light"] .hover\:bg-theme-border:hover {
-    background-color: #eceef2 !important;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] .text-gray-200 {
-    color: #343842 !important;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] .text-green-400 {
-    color: #166534 !important;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] .text-red-400 {
-    color: #b91c1c !important;
-}
-
+html[data-theme="minimal"][data-minimal-mode="light"] .text-gray-200 { color: #363530 !important; }
+html[data-theme="minimal"][data-minimal-mode="light"] .text-green-400 { color: #166534 !important; }
+html[data-theme="minimal"][data-minimal-mode="light"] .text-red-400 { color: #b91c1c !important; }
 html[data-theme="minimal"][data-minimal-mode="light"] .bg-green-500\/20 {
     background-color: rgba(22, 163, 74, 0.1) !important;
     border-color: rgba(22, 163, 74, 0.25) !important;
 }
-
 html[data-theme="minimal"][data-minimal-mode="light"] .bg-red-500\/20 {
     background-color: rgba(220, 38, 38, 0.1) !important;
     border-color: rgba(220, 38, 38, 0.28) !important;
 }
 
-/* Scrollbar ultra-discrète */
-html[data-theme="minimal"] ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+/* Planche d'architecte (état vide Minimal Light & Minimal Dark — zéro animation oisive) */
+.minimal-drafting-sheet {
+    position: relative;
+    width: min(320px, 84vw);
+    padding: 2.1rem 1.85rem 1.75rem;
+    border: 1px dashed var(--c-border);
+    background-color: color-mix(in srgb, var(--c-panel) 84%, transparent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-html[data-theme="minimal"] ::-webkit-scrollbar-track {
-    background: transparent;
+#pdf-empty-state:hover .minimal-drafting-sheet,
+#right-panel.pdf-drag-over .minimal-drafting-sheet {
+    border-color: var(--c-primary);
+    background-color: color-mix(in srgb, var(--c-panel) 94%, transparent);
 }
 
-html[data-theme="minimal"] ::-webkit-scrollbar-thumb {
-    background: var(--c-border);
-    border-radius: 9999px;
-    border: 1.5px solid transparent;
-    background-clip: padding-box;
+.draft-tick {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--c-secondary);
+    pointer-events: none;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.draft-tl { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; }
+.draft-tr { top: -1px; right: -1px; border-top: 2px solid; border-right: 2px solid; }
+.draft-bl { bottom: -1px; left: -1px; border-bottom: 2px solid; border-left: 2px solid; }
+.draft-br { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; }
+
+.minimal-draft-icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--c-secondary);
+    margin-bottom: 0.9rem;
+    opacity: 0.9;
 }
 
-html[data-theme="minimal"] ::-webkit-scrollbar-thumb:hover {
-    background: var(--c-muted);
-    border: 1.5px solid transparent;
-    background-clip: padding-box;
+.minimal-empty-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--c-text);
+    margin-bottom: 0.25rem;
 }
 
-/* --- THÈME 4 : SCRAPBOOK & PLANCHE D'ÉTUDE --- */
-html[data-theme="scrapbook"] body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.005em;
+.minimal-empty-sub {
+    font-size: 0.78rem;
+    color: var(--c-muted);
+    max-width: 26ch;
+    line-height: 1.45;
 }
+
+.minimal-empty-kbd {
+    margin-top: 0.85rem;
+    font-size: 0.65rem;
+    color: var(--c-dim);
+}
+
+.minimal-empty-kbd kbd {
+    padding: 0.08rem 0.32rem;
+    border: 1px solid var(--c-border);
+    border-radius: 3px;
+    background-color: var(--c-well);
+    color: var(--c-muted);
+}
+
+html[data-theme="minimal"] .pdf-tab {
+    background-color: transparent;
+    border: 1px solid transparent;
+    color: var(--c-muted);
+}
+
+html[data-theme="minimal"] .pdf-tab:hover {
+    background-color: var(--m-surface-hover);
+    color: var(--c-text);
+}
+
+html[data-theme="minimal"] .pdf-tab.active {
+    background-color: var(--c-well);
+    color: var(--c-text);
+    border-color: var(--c-border);
+    font-weight: 600;
+}
+
+html[data-theme="minimal"] #deck-dropdown,
+html[data-theme="minimal"] #status-popover {
+    background-color: var(--c-panel) !important;
+    border: 1px solid var(--c-border) !important;
+    box-shadow: var(--m-elev-shadow) !important;
+}
+
+html[data-theme="minimal"] #deck-list .deck-active {
+    background-color: var(--m-surface-active) !important;
+    color: var(--c-text) !important;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   THÈME 5 : CARNET (PAPIER QUADRILLÉ & MARGE CRÈME À L'ENCRE COBALT)
+   ========================================================================== */
 
 html[data-theme="scrapbook"] .rounded-lg,
-html[data-theme="scrapbook"] .rounded-xl {
-    border-radius: 7px !important;
-}
-
+html[data-theme="scrapbook"] .rounded-xl,
 html[data-theme="scrapbook"] .rounded,
 html[data-theme="scrapbook"] .math-btn,
 html[data-theme="scrapbook"] .toggle-btn,
 html[data-theme="scrapbook"] .prefix-btn,
-html[data-theme="scrapbook"] .field-kbd-btn,
+html[data-theme="scrapbook"] .apkg-breadcrumb-shell,
 html[data-theme="scrapbook"] .pdf-tab {
-    border-radius: 5px !important;
+    border-radius: 2px !important;
 }
 
-html[data-theme="scrapbook"] #right-panel {
-    background-color: #f4efe4;
-    background-image:
-        linear-gradient(rgba(40, 85, 154, 0.075) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(40, 85, 154, 0.075) 1px, transparent 1px);
-    background-size: 22px 22px;
+html[data-theme="scrapbook"] #left-panel {
+    background-color: #f5efe2 !important;
+    border-right: 1px solid rgba(35, 76, 140, 0.28);
+    box-shadow: inset 3px 0 0 rgba(185, 51, 39, 0.22), 2px 0 12px rgba(45, 38, 24, 0.08);
 }
 
 html[data-theme="scrapbook"] #app-header {
-    border-bottom: 1.5px solid #d4cab8 !important;
+    background-color: #ece5d5 !important;
+    border-bottom: 1px solid rgba(35, 76, 140, 0.28) !important;
     background-image: repeating-linear-gradient(
         -45deg,
-        rgba(40, 85, 154, 0.03),
-        rgba(40, 85, 154, 0.03) 6px,
+        rgba(35, 76, 140, 0.03),
+        rgba(35, 76, 140, 0.03) 6px,
         transparent 6px,
         transparent 12px
     );
 }
 
-html[data-theme="scrapbook"] #app-title,
-html[data-theme="scrapbook"] .scrapbook-caption {
-    font-family: Georgia, 'Times New Roman', serif;
-    letter-spacing: 0.01em;
+html[data-theme="scrapbook"] .sidebar-section,
+html[data-theme="scrapbook"] #recto-section {
+    border-bottom: 1px solid rgba(35, 76, 140, 0.22);
 }
 
-html[data-theme="scrapbook"] .text-white {
-    color: #1e242b !important;
+html[data-theme="scrapbook"] #left-panel-footer {
+    background-color: #f1eadb !important;
+    border-top: 1px solid rgba(35, 76, 140, 0.28) !important;
 }
 
-html[data-theme="scrapbook"] .text-gray-200 {
-    color: #2d3748 !important;
+html[data-theme="scrapbook"] #app-title {
+    color: #1e427b;
+    font-size: 0.9rem;
+    font-weight: 600;
 }
 
-html[data-theme="scrapbook"] .text-green-400 {
-    color: #166534 !important;
+html[data-theme="scrapbook"] #btn-toggle-config,
+html[data-theme="scrapbook"] #btn-toggle-math,
+html[data-theme="scrapbook"] .compose-label {
+    color: #234c8c;
 }
 
-html[data-theme="scrapbook"] .text-red-400 {
-    color: #b91c1c !important;
+/* Papier ivoire unifié sur TOUS les champs (plus de boîtes blanches flottantes) */
+html[data-theme="scrapbook"] input[type="text"],
+html[data-theme="scrapbook"] input[type="password"],
+html[data-theme="scrapbook"] textarea,
+html[data-theme="scrapbook"] select,
+html[data-theme="scrapbook"] .apkg-breadcrumb-shell,
+html[data-theme="scrapbook"] #tags-section .tags-input-shell,
+html[data-theme="scrapbook"] #config-advanced-details .quality-seg-group {
+    background-color: #efe8d8 !important;
+    border: 1px solid rgba(35, 76, 140, 0.24) !important;
+    color: #1f242c !important;
 }
 
+html[data-theme="scrapbook"] input[type="text"]:focus,
+html[data-theme="scrapbook"] input[type="password"]:focus,
+html[data-theme="scrapbook"] textarea:focus,
+html[data-theme="scrapbook"] select:focus {
+    background-color: #f9f5eb !important;
+    border-color: #234c8c !important;
+    box-shadow: 0 0 0 1px rgba(35, 76, 140, 0.22) !important;
+}
+
+html[data-theme="scrapbook"] .math-btn,
+html[data-theme="scrapbook"] .toggle-btn,
+html[data-theme="scrapbook"] .prefix-btn,
+html[data-theme="scrapbook"] .empty-open-pdf-cue {
+    background-color: #efe8d8;
+    border: 1px solid rgba(35, 76, 140, 0.28);
+    color: #28364a;
+    box-shadow: 0 1.5px 0 rgba(35, 76, 140, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html[data-theme="scrapbook"] .math-btn:active,
+    html[data-theme="scrapbook"] .toggle-btn:active,
+    html[data-theme="scrapbook"] .prefix-btn:active,
+    html[data-theme="scrapbook"] .empty-open-pdf-cue:active {
+        transform: translateY(1px);
+        box-shadow: none;
+    }
+}
+
+html[data-theme="scrapbook"] .math-btn:hover,
+html[data-theme="scrapbook"] .prefix-btn:hover,
+html[data-theme="scrapbook"] .toggle-btn:hover,
+html[data-theme="scrapbook"] .empty-open-pdf-cue:hover {
+    background-color: #e6eef9;
+    border-color: #234c8c;
+    color: #1e427b;
+}
+
+/* Tampons encre cobalt (Garder, Standard, préfixes, Capturer ici) */
+html[data-theme="scrapbook"] .toggle-btn.active,
+html[data-theme="scrapbook"] #btn-quick-edit.active,
+html[data-theme="scrapbook"] #btn-text-select-mode.active,
+html[data-theme="scrapbook"] #btn-text-auto-exit.active {
+    background-color: #e3ebf6 !important;
+    border: 1px solid #234c8c !important;
+    color: #1a3a6d !important;
+    box-shadow: inset 0 0 0 1px rgba(35, 76, 140, 0.14);
+}
+
+html[data-theme="scrapbook"] .quality-seg-btn.active {
+    background-color: #234c8c;
+    color: #fbf7ef;
+}
+
+html[data-theme="scrapbook"] #btn-submit,
+html[data-theme="scrapbook"] #btn-download-apkg,
+html[data-theme="scrapbook"] #btn-shortcuts-save,
+html[data-theme="scrapbook"] #btn-math-shortcuts-save,
+html[data-theme="scrapbook"] #btn-pdf-password-unlock,
+html[data-theme="scrapbook"] #btn-tour-next,
+html[data-theme="scrapbook"] #btn-tour-hub-finish {
+    background-color: #234c8c !important;
+    color: #fbf7ef !important;
+    border: 1px solid #183666 !important;
+    box-shadow: 0 2px 0 rgba(24, 54, 102, 0.32);
+}
+
+html[data-theme="scrapbook"] .text-white { color: #1f242c !important; }
+html[data-theme="scrapbook"] .text-gray-200 { color: #2d3748 !important; }
+html[data-theme="scrapbook"] .text-green-400 { color: #166534 !important; }
+html[data-theme="scrapbook"] .text-red-400 { color: #b93327 !important; }
 html[data-theme="scrapbook"] .bg-green-500\/20 {
     background-color: rgba(22, 163, 74, 0.12) !important;
     border-color: rgba(22, 163, 74, 0.28) !important;
 }
-
 html[data-theme="scrapbook"] .bg-red-500\/20 {
-    background-color: rgba(220, 38, 38, 0.11) !important;
-    border-color: rgba(220, 38, 38, 0.28) !important;
+    background-color: rgba(185, 51, 39, 0.1) !important;
+    border-color: rgba(185, 51, 39, 0.28) !important;
 }
-
 html[data-theme="scrapbook"] .bg-theme-accent,
-html[data-theme="scrapbook"] .bg-theme-accent * {
-    color: #ffffff !important;
+html[data-theme="scrapbook"] .bg-theme-accent *,
+html[data-theme="scrapbook"] .capture-del-btn,
+html[data-theme="scrapbook"] .capture-edit-btn {
+    color: #fbf7ef !important;
 }
 
 html[data-theme="scrapbook"] #mode-switcher button.bg-theme-accent,
 html[data-theme="scrapbook"] #mode-switcher button.bg-theme-accent *,
 html[data-theme="scrapbook"] #lang-switcher button.bg-theme-accent,
 html[data-theme="scrapbook"] #lang-switcher button.bg-theme-accent * {
-    background-color: color-mix(in srgb, #28559a 12%, #ffffff) !important;
-    color: #1e3a6d !important;
-    border-color: color-mix(in srgb, #28559a 55%, #d8cfc0) !important;
+    background-color: #e3ebf6 !important;
+    color: #1a3a6d !important;
+    border-color: #234c8c !important;
 }
 
-html[data-theme="scrapbook"] .capture-del-btn,
-html[data-theme="scrapbook"] .capture-edit-btn {
-    color: #ffffff !important;
+html[data-theme="scrapbook"] #right-panel {
+    background-color: #f3ede0;
+    background-image:
+        linear-gradient(rgba(35, 76, 140, 0.075) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(35, 76, 140, 0.075) 1px, transparent 1px);
+    background-size: 22px 22px;
 }
 
-html[data-theme="scrapbook"] .math-delim-btn,
-html[data-theme="scrapbook"] .math-op-btn,
-html[data-theme="scrapbook"] .math-greek-btn {
-    background-color: #ffffff;
-    border-color: #d8cfc0;
-    color: #1e242b;
+html[data-theme="scrapbook"] #scrapbook-backdrop {
+    display: block;
 }
 
-html[data-theme="scrapbook"] .math-delim-btn:hover,
-html[data-theme="scrapbook"] .math-op-btn:hover,
-html[data-theme="scrapbook"] .math-greek-btn:hover {
-    background-color: #eef4fb;
-    border-color: #28559a;
-    color: #28559a;
+/* Interactions papier physiques au survol (uniquement quand aucun PDF n'est ouvert) */
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-bluebell-card,
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-aplus-stamp,
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-empty-sketch {
+    pointer-events: auto;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+}
+
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-bluebell-card {
+    transform-origin: 50% 10%;
+}
+
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-bluebell-card:hover {
+    transform: rotate(-1.5deg) translateY(-4px);
+    filter: drop-shadow(0 10px 14px rgba(35, 76, 140, 0.16));
+}
+
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-aplus-stamp {
+    transform-origin: 70px 110px;
+}
+
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-aplus-stamp:hover {
+    transform: rotate(4deg) translateY(-2px);
+}
+
+html[data-theme="scrapbook"].pdf-open .scrapbook-bluebell-card,
+html[data-theme="scrapbook"].pdf-open .scrapbook-corner-cluster,
+html[data-theme="scrapbook"].pdf-open .scrapbook-aplus-stamp {
+    pointer-events: none !important;
 }
 
 html[data-theme="scrapbook"] .pdf-page-wrapper {
@@ -1306,65 +1372,25 @@ html[data-theme="scrapbook"] .pdf-page-wrapper {
     box-shadow: 2px 6px 18px rgba(30, 36, 43, 0.14);
 }
 
-html[data-theme="scrapbook"] #scrapbook-backdrop {
-    display: block;
-}
-
-#scrapbook-backdrop {
-    display: none;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 0;
+html[data-theme="scrapbook"] .pdf-drop-frame {
+    inset: 44px 22px 22px;
+    border: 2px dashed #234c8c;
+    border-radius: 2px;
+    background-color: rgba(243, 237, 224, 0.8);
 }
 
 /* ==========================================================================
-   THÈME 5 : PASTEL (STUDIO PIXEL PASTEL)
+   THÈME 6 : STUDIO PASTEL (PAPETERIE KAWAII & MINI-OS PIXEL)
    ========================================================================== */
 
-html[data-theme="pastel"] {
-    color-scheme: light;
-    --c-bg: #fff6f9;
-    --c-panel: #fffdf9;
-    --c-well: #fff2f6;
-    --c-border: #efc6d7;
-    --c-border-soft: #f4d8e4;
-    --c-primary: #e56a9d;
-    --c-secondary: #a32c60;
-    --c-text: #4a2a3a;
-    --c-muted: #6d4358;
-    --c-dim: #784f64;
-    --c-accent-fg: #2f1120;
-    --c-header: #ffeef5;
-    --c-glow: rgba(229, 106, 157, 0.22);
-    --c-shadow: rgba(186, 114, 146, 0.16);
-    --c-focus-bg: #fffdfd;
-
-    --pastel-pink: #f48cb5;
-    --pastel-pink-deep: #a32c60;
-    --pastel-pink-soft: #ffe8f1;
-    --pastel-green: #79bf63;
-    --pastel-green-soft: #eef8e8;
-    --pastel-blue: #6aa7dc;
-    --pastel-blue-soft: #edf6ff;
-    --pastel-yellow: #eab948;
-    --pastel-yellow-soft: #fff9e2;
-    --pastel-ink: #4a2a3a;
-    --pastel-shadow: rgba(186, 114, 146, 0.16);
-}
-
-/* --- Police lisible & atmosphère générale (titres en pixel via base.css) --- */
 html[data-theme="pastel"] body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    background-color: #fff6f9 !important;
-    color: #4a2a3a !important;
-    letter-spacing: normal;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background-color: #fff5f8 !important;
+    color: #462837 !important;
 }
 
-/* --- En-tête : ruban pastel --- */
 html[data-theme="pastel"] #app-header {
-    background: linear-gradient(180deg, #ffe8f1 0%, #fff6f9 100%) !important;
+    background: linear-gradient(180deg, #ffe6f0 0%, #fff4f8 100%) !important;
     border-bottom: 2px solid #eab7cd !important;
     position: relative;
 }
@@ -1378,20 +1404,16 @@ html[data-theme="pastel"] #app-header::after {
     height: 3px;
     background-image: repeating-linear-gradient(
         90deg,
-        #f497bc 0px,
-        #f497bc 6px,
-        #8fd179 6px,
-        #8fd179 12px,
-        #f7d86b 12px,
-        #f7d86b 18px
+        #f497bc 0px, #f497bc 6px,
+        #8fd179 6px, #8fd179 12px,
+        #f7d86b 12px, #f7d86b 18px
     );
-    opacity: 0.85;
+    opacity: 0.9;
     pointer-events: none;
 }
 
 html[data-theme="pastel"] #app-title {
-    color: #a32c60 !important;
-    text-shadow: 1px 1px 0 #ffffff, 0 0 8px rgba(244, 140, 181, 0.25);
+    color: #9c2e5e !important;
 }
 
 html[data-theme="pastel"] #logo-pastel:not(.hidden):not([hidden]) {
@@ -1413,21 +1435,20 @@ html[data-theme="pastel"] #logo-pastel svg {
     height: 20px;
 }
 
-/* --- Panneau latéral gauche façon carnet rétro pastel --- */
 html[data-theme="pastel"] #left-panel {
-    background-color: #fffdf9 !important;
+    background-color: #fffbf7 !important;
     border-right: 2px solid #eab7cd !important;
     box-shadow: 4px 0 18px rgba(186, 114, 146, 0.12) !important;
 }
 
-html[data-theme="pastel"] #left-panel-scroll > div.bg-theme-dark {
-    background-color: #fff7fa !important;
-    border: 1.5px solid #efc6d7 !important;
-    box-shadow: 0 2px 0 rgba(234, 183, 205, 0.55);
+/* Coutures pointillées délicates entre les sections de papeterie */
+html[data-theme="pastel"] .sidebar-section,
+html[data-theme="pastel"] #recto-section {
+    border-bottom: 1.5px dotted #e8b3ca;
 }
 
 html[data-theme="pastel"] #left-panel-footer {
-    background: linear-gradient(180deg, #fff9fb 0%, #ffeef5 100%) !important;
+    background: linear-gradient(180deg, #fff9fb 0%, #ffedf4 100%) !important;
     border-top: 2px solid #eab7cd !important;
 }
 
@@ -1437,32 +1458,13 @@ html[data-theme="pastel"] #resizer {
 
 html[data-theme="pastel"] #resizer:hover,
 html[data-theme="pastel"] #resizer.active {
-    background-color: #e56a9d !important;
-    box-shadow: 0 0 8px rgba(229, 106, 157, 0.45) !important;
+    background-color: #e878a6 !important;
 }
 
-/* --- Surcharges de texte & surfaces pour mode clair pastel --- */
-html[data-theme="pastel"] .bg-theme-bg { background-color: #fff4f8 !important; }
-html[data-theme="pastel"] .bg-theme-bg\/50 { background-color: #ffeef5 !important; }
-html[data-theme="pastel"] .bg-theme-panel { background-color: #fffdf9 !important; }
-html[data-theme="pastel"] .bg-theme-panel\/90 { background-color: rgba(255, 250, 252, 0.94) !important; }
-html[data-theme="pastel"] .bg-theme-dark { background-color: #fff2f6 !important; }
-html[data-theme="pastel"] .bg-theme-accent { background-color: #e56a9d !important; }
-html[data-theme="pastel"] .bg-theme-accent\/20 { background-color: rgba(229, 106, 157, 0.14) !important; }
-
-html[data-theme="pastel"] .border-theme-border { border-color: #efc6d7 !important; }
-html[data-theme="pastel"] .border-theme-border\/50 { border-color: #f4d8e4 !important; }
-html[data-theme="pastel"] .border-theme-accent { border-color: #e56a9d !important; }
-
-html[data-theme="pastel"] .text-theme-text { color: #4a2a3a !important; }
-html[data-theme="pastel"] .text-theme-accent { color: #a32c60 !important; }
-html[data-theme="pastel"] .text-white { color: #4a2a3a !important; }
-html[data-theme="pastel"] .text-gray-200 { color: #4a2a3a !important; }
+html[data-theme="pastel"] .text-white { color: #462837 !important; }
+html[data-theme="pastel"] .text-gray-200 { color: #462837 !important; }
 html[data-theme="pastel"] .capture-del-btn,
 html[data-theme="pastel"] .capture-edit-btn { color: #ffffff !important; }
-html[data-theme="pastel"] .text-gray-300 { color: #5b3849 !important; }
-html[data-theme="pastel"] .text-gray-400 { color: #6d4358 !important; }
-html[data-theme="pastel"] .text-gray-500 { color: #784f64 !important; }
 html[data-theme="pastel"] .text-green-400 { color: #166534 !important; }
 html[data-theme="pastel"] .text-red-400 { color: #b91c1c !important; }
 html[data-theme="pastel"] .bg-green-500\/20 {
@@ -1474,263 +1476,142 @@ html[data-theme="pastel"] .bg-red-500\/20 {
     border-color: rgba(220, 38, 38, 0.28) !important;
 }
 
-html[data-theme="pastel"] .hover\:bg-theme-border:hover { background-color: #ffe2ee !important; }
-html[data-theme="pastel"] .hover\:text-theme-accent:hover { color: #a32c60 !important; }
-html[data-theme="pastel"] .hover\:text-white:hover { color: #4a2a3a !important; }
-
-/* --- Champs texte, zones d'images & focus --- */
 html[data-theme="pastel"] input[type="text"],
+html[data-theme="pastel"] input[type="password"],
 html[data-theme="pastel"] textarea,
 html[data-theme="pastel"] select,
-html[data-theme="pastel"] .img-container {
-    background-color: #ffffff !important;
+html[data-theme="pastel"] .apkg-breadcrumb-shell,
+html[data-theme="pastel"] #tags-section .tags-input-shell {
+    background-color: #fff6fa !important;
     border: 1.5px solid #ecc0d3 !important;
-    color: #4a2a3a !important;
+    color: #462837 !important;
     border-radius: 6px !important;
 }
 
 html[data-theme="pastel"] input[type="text"]:focus,
+html[data-theme="pastel"] input[type="password"]:focus,
 html[data-theme="pastel"] textarea:focus,
 html[data-theme="pastel"] select:focus {
-    border-color: #e56a9d !important;
-    box-shadow: 0 0 0 2px rgba(229, 106, 157, 0.18) !important;
-    background-color: #fffdfd !important;
+    border-color: #e878a6 !important;
+    box-shadow: 0 0 0 2px rgba(232, 120, 166, 0.2) !important;
+    background-color: #ffffff !important;
 }
 
-html[data-theme="pastel"] input.inline-clean-input,
-html[data-theme="pastel"] input.inline-clean-input:focus {
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-/* --- Boutons pixel & pastilles pastel --- */
+/* Boutons bonbons pastel avec ombre portée franche 2px */
 html[data-theme="pastel"] .math-btn,
 html[data-theme="pastel"] .toggle-btn,
-html[data-theme="pastel"] .prefix-btn {
+html[data-theme="pastel"] .prefix-btn,
+html[data-theme="pastel"] #btn-open-pdf,
+html[data-theme="pastel"] .empty-open-pdf-cue {
     background-color: #ffffff !important;
     border: 1.5px solid #ecc0d3 !important;
     color: #6b4357 !important;
-    border-radius: 5px !important;
-    box-shadow: 0 1px 0 #f2d2e0;
+    border-radius: 6px !important;
+    box-shadow: 0 2px 0 #f0cbdc;
 }
 
 html[data-theme="pastel"] .math-btn:hover,
 html[data-theme="pastel"] .prefix-btn:hover,
-html[data-theme="pastel"] .toggle-btn:hover {
+html[data-theme="pastel"] .toggle-btn:hover,
+html[data-theme="pastel"] .empty-open-pdf-cue:hover {
     background-color: #ffeaf2 !important;
-    border-color: #e56a9d !important;
-    color: #c9467c !important;
+    border-color: #e878a6 !important;
+    color: #9c2e5e !important;
 }
 
 html[data-theme="pastel"] .toggle-btn.active {
     background: #fff0f6 !important;
-    border-color: #e56a9d !important;
-    color: #9e2b5c !important;
-    box-shadow: 0 1px 0 #f0bdd3 !important;
-}
-
-html[data-theme="pastel"] .quality-seg-btn.active {
-    background-color: #e56a9d !important;
-    color: #2f1120 !important;
+    border-color: #e878a6 !important;
+    color: #9c2e5e !important;
+    box-shadow: 0 2px 0 #eab7cd !important;
 }
 
 html[data-theme="pastel"] #btn-quick-edit.active,
 html[data-theme="pastel"] #btn-text-select-mode.active,
 html[data-theme="pastel"] #btn-text-auto-exit.active {
-    background: #eef8e8 !important;
-    border-color: #79bf63 !important;
-    color: #2f6c25 !important;
-    box-shadow: 0 1px 0 #b7dea8 !important;
+    background: var(--pastel-mint-soft) !important;
+    border-color: var(--pastel-mint) !important;
+    color: #2c6522 !important;
+    box-shadow: 0 2px 0 var(--pastel-mint-line) !important;
 }
 
-html[data-theme="pastel"] .math-delim-btn,
-html[data-theme="pastel"] .math-op-btn,
-html[data-theme="pastel"] .math-greek-btn {
-    background-color: #ffffff !important;
-    border-color: #ecc0d3 !important;
-    color: #4a2a3a !important;
+html[data-theme="pastel"] .quality-seg-btn.active {
+    background-color: #d9578e !important;
+    color: #ffffff !important;
 }
 
-html[data-theme="pastel"] .math-delim-btn:hover,
-html[data-theme="pastel"] .math-op-btn:hover,
-html[data-theme="pastel"] .math-greek-btn:hover {
-    background-color: #ffeaf2 !important;
-    border-color: #e56a9d !important;
-    color: #c9467c !important;
-}
-
-html[data-theme="pastel"] #math-env-status.is-outside {
-    background-color: #fff2f7 !important;
-    border-color: #e56a9d !important;
-    color: #a32c60 !important;
-}
-
-html[data-theme="pastel"] #math-env-status.is-inside {
-    background-color: #eef8e8 !important;
-    border-color: #97cf84 !important;
-    color: #2f6c25 !important;
-}
-
-html[data-theme="pastel"] #math-env-tip {
-    background-color: #fff7fa !important;
-    border-color: #e796b8 !important;
-    color: #4a2a3a !important;
-}
-
-html[data-theme="pastel"] .math-delim-btn.is-needed {
-    border-color: #79bf63 !important;
-    box-shadow: 0 0 0 1.5px rgba(121, 191, 99, 0.35), 0 1px 0 #b7dea8 !important;
-}
-
-/* Boutons d'action principaux (Créer la carte / Télécharger) */
-html[data-theme="pastel"] .bg-theme-accent,
-html[data-theme="pastel"] .bg-theme-accent *,
-html[data-theme="pastel"] .prefix-btn.bg-theme-accent,
 html[data-theme="pastel"] #btn-submit,
 html[data-theme="pastel"] #btn-download-apkg,
 html[data-theme="pastel"] #btn-shortcuts-save,
 html[data-theme="pastel"] #btn-math-shortcuts-save,
 html[data-theme="pastel"] #btn-pdf-password-unlock,
 html[data-theme="pastel"] #btn-apkg-paths-merge,
-html[data-theme="pastel"] #btn-apkg-paths-download-all,
 html[data-theme="pastel"] #btn-ann-save.bg-theme-accent,
 html[data-theme="pastel"] #btn-ann-save-split.bg-theme-accent,
 html[data-theme="pastel"] #btn-tour-next,
 html[data-theme="pastel"] #btn-tour-hub-finish {
-    background: linear-gradient(180deg, #f584b2 0%, #e16296 100%) !important;
-    color: #2f1120 !important;
-    border-color: #c9467c !important;
+    background: linear-gradient(180deg, #df5c93 0%, #c8447d 100%) !important;
+    color: #ffffff !important;
+    border: 1.5px solid #a63164 !important;
+    box-shadow: 0 2px 0 #a63164 !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html[data-theme="pastel"] #btn-submit:active,
+    html[data-theme="pastel"] .prefix-btn:active,
+    html[data-theme="pastel"] .toggle-btn:active,
+    html[data-theme="pastel"] .math-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 0 0 #c9467c !important;
+    }
 }
 
 html[data-theme="pastel"] #mode-switcher button.bg-theme-accent,
 html[data-theme="pastel"] #lang-switcher button.bg-theme-accent {
     background: #ffe8f1 !important;
-    color: #9e2b5c !important;
-    border: 1px solid #e56a9d !important;
+    color: #9c2e5e !important;
+    border: 1px solid #e878a6 !important;
     box-shadow: none !important;
 }
 
 html[data-theme="pastel"] #mode-switcher button.bg-theme-accent *,
 html[data-theme="pastel"] #lang-switcher button.bg-theme-accent * {
-    color: #9e2b5c !important;
+    color: #9c2e5e !important;
 }
 
-html[data-theme="pastel"] .bg-theme-accent *,
-html[data-theme="pastel"] #btn-submit *,
-html[data-theme="pastel"] #btn-download-apkg *,
-html[data-theme="pastel"] #btn-shortcuts-save * {
-    background: transparent !important;
-    border-color: transparent !important;
-}
-
-html[data-theme="pastel"] #btn-submit,
-html[data-theme="pastel"] #btn-download-apkg,
-html[data-theme="pastel"] #btn-shortcuts-save,
-html[data-theme="pastel"] #btn-math-shortcuts-save,
-html[data-theme="pastel"] #btn-pdf-password-unlock,
-html[data-theme="pastel"] #btn-apkg-paths-merge,
-html[data-theme="pastel"] #btn-apkg-paths-download-all,
-html[data-theme="pastel"] #btn-ann-save.bg-theme-accent,
-html[data-theme="pastel"] #btn-ann-save-split.bg-theme-accent,
-html[data-theme="pastel"] #btn-tour-next,
-html[data-theme="pastel"] #btn-tour-hub-finish {
-    border: 1.5px solid #c9467c !important;
-    box-shadow: 0 2px 0 #c9467c, 0 4px 12px rgba(229, 106, 157, 0.28) !important;
-}
-
-html[data-theme="pastel"] #btn-submit:hover,
-html[data-theme="pastel"] #btn-download-apkg:hover,
-html[data-theme="pastel"] #btn-shortcuts-save:hover {
-    filter: brightness(1.04);
-}
-
-/* --- Barre d'outils PDF façon fenêtre rétro pastel --- */
 html[data-theme="pastel"] #pdf-toolbar {
-    background: linear-gradient(180deg, #e1f6f1 0%, #ffeef5 100%) !important;
+    background: linear-gradient(180deg, #e5f7f2 0%, #ffedf4 100%) !important;
     border-bottom: 2px solid #eab7cd !important;
-    align-items: center !important;
-}
-
-html[data-theme="pastel"] #pdf-toolbar .pastel-mac-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0 6px 0 4px;
-    flex-shrink: 0;
-}
-
-.pastel-mac-dots {
-    display: none;
-}
-
-.pastel-mac-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 9999px;
-    border: 1px solid rgba(74, 42, 58, 0.25);
-}
-
-.pastel-mac-dot-red { background-color: #ff8aa8; }
-.pastel-mac-dot-yellow { background-color: #ffe07d; }
-.pastel-mac-dot-green { background-color: #8ee089; }
-
-html[data-theme="pastel"] #btn-open-pdf {
-    background-color: #ffffff !important;
-    border: 1.5px solid #e796b8 !important;
-    color: #a32c60 !important;
-    border-radius: 6px !important;
-    box-shadow: 0 1px 0 #eab7cd;
-}
-
-html[data-theme="pastel"] #btn-open-pdf:hover {
-    background-color: #ffe8f1 !important;
 }
 
 html[data-theme="pastel"] .pdf-tab {
     background-color: #fce7f0 !important;
     border: 1.5px solid #eab7cd !important;
-    color: #6d4358 !important;
+    color: #6e4459 !important;
     border-radius: 7px !important;
 }
 
 html[data-theme="pastel"] .pdf-tab.active {
     background-color: #ffffff !important;
-    border-color: #e56a9d !important;
-    color: #a32c60 !important;
+    border-color: #e878a6 !important;
+    color: #9c2e5e !important;
     box-shadow: 0 1px 0 #eab7cd !important;
 }
 
-html[data-theme="pastel"] .pdf-page-wrapper {
-    border: 1.5px solid #eab7cd !important;
-    box-shadow: 0 8px 24px rgba(186, 114, 146, 0.16) !important;
-}
-
-/* --- Fond du panneau droit : quadrillage pastel + broderie dentelle + sprites --- */
 html[data-theme="pastel"] #right-panel {
-    background-color: #fff6f9 !important;
+    background-color: #fff5f8 !important;
     background-image:
-        radial-gradient(circle at 20% 20%, rgba(247, 166, 198, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(158, 214, 136, 0.18) 0%, transparent 48%),
-        linear-gradient(rgba(239, 182, 206, 0.28) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(239, 182, 206, 0.28) 1px, transparent 1px) !important;
+        radial-gradient(circle at 20% 20%, rgba(247, 166, 198, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(158, 214, 136, 0.16) 0%, transparent 48%),
+        linear-gradient(rgba(239, 182, 206, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(239, 182, 206, 0.25) 1px, transparent 1px) !important;
     background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px !important;
-}
-
-#pastel-room-backdrop {
-    display: none;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 0;
 }
 
 html[data-theme="pastel"] #pastel-room-backdrop {
     display: block;
 }
 
-/* Bordure festonnée pastel sous la barre PDF */
 .pastel-lace-top {
     position: absolute;
     top: 40px;
@@ -1743,57 +1624,32 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     opacity: 0.9;
 }
 
-/* Sprites décoratifs dans les 4 coins (très discrets et jamais gênants) */
 .pastel-sprite {
     position: absolute;
-    opacity: 0.92;
+    opacity: 0.94;
     filter: drop-shadow(0 3px 0 rgba(186, 114, 146, 0.16));
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.pastel-sprite-tl {
-    top: 56px;
-    left: 16px;
-    width: 96px;
-    height: 80px;
+html[data-theme="pastel"]:not(.pdf-open) .pastel-sprite {
+    pointer-events: auto;
 }
 
-.pastel-sprite-tr {
-    top: 56px;
-    right: 18px;
-    width: 96px;
-    height: 80px;
+html[data-theme="pastel"]:not(.pdf-open) .pastel-sprite:hover,
+html[data-theme="pastel"]:not(.pdf-open) .pastel-empty-card:hover {
+    transform: translateY(-3px);
 }
 
-.pastel-sprite-bl {
-    bottom: 12px;
-    left: 16px;
-    width: 112px;
-    height: 74px;
-}
-
-.pastel-sprite-br {
-    bottom: 12px;
-    right: 18px;
-    width: 112px;
-    height: 78px;
-}
+.pastel-sprite-tl { top: 56px; left: 16px; width: 96px; height: 80px; }
+.pastel-sprite-tr { top: 56px; right: 18px; width: 96px; height: 80px; }
+.pastel-sprite-bl { bottom: 12px; left: 16px; width: 112px; height: 74px; }
+.pastel-sprite-br { bottom: 12px; right: 18px; width: 112px; height: 78px; }
 
 @media (max-width: 900px) {
-    .pastel-sprite-tl,
-    .pastel-sprite-tr {
-        width: 72px;
-        height: 60px;
-        opacity: 0.72;
-    }
-    .pastel-sprite-bl,
-    .pastel-sprite-br {
-        width: 84px;
-        height: 58px;
-        opacity: 0.75;
-    }
+    .pastel-sprite-tl, .pastel-sprite-tr { width: 72px; height: 60px; opacity: 0.72; }
+    .pastel-sprite-bl, .pastel-sprite-br { width: 84px; height: 58px; opacity: 0.75; }
 }
 
-/* --- Carte d'accueil centrale --- */
 .pastel-empty-card {
     background: #fffdf9;
     border: 2px solid #e796b8;
@@ -1801,6 +1657,7 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     box-shadow: 0 4px 0 #eab7cd, 0 12px 28px rgba(186, 114, 146, 0.18);
     overflow: hidden;
     width: min(330px, 86vw);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pastel-empty-card-bar {
@@ -1813,13 +1670,9 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     font-family: 'Silkscreen', monospace;
     font-size: 10px;
     color: #3b1629;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-.pastel-empty-card-dots {
-    letter-spacing: 2px;
-    font-size: 9px;
-}
+.pastel-empty-card-dots { letter-spacing: 2px; font-size: 9px; }
 
 .pastel-empty-card-body {
     padding: 16px 18px 14px;
@@ -1830,45 +1683,26 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     background-size: 10px 10px;
 }
 
-.pastel-bunny-float {
-    animation: pastel-bob 3.6s ease-in-out infinite;
-    will-change: transform;
-}
-
-@keyframes pastel-bob {
-    0%, 100% { transform: translate3d(0, 0, 0); }
-    50% { transform: translate3d(0, -5px, 0); }
-}
-
 .pastel-hero-svg {
     width: 148px;
     height: 112px;
     filter: drop-shadow(0 3px 0 rgba(186, 114, 146, 0.18));
 }
 
-.pastel-pixel-divider {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 6px 0 8px;
-}
-
-.pastel-mini-icon {
-    width: 12px;
-    height: 12px;
-}
+.pastel-pixel-divider { display: flex; align-items: center; gap: 6px; margin: 6px 0 8px; }
+.pastel-mini-icon { width: 12px; height: 12px; }
 
 .pastel-empty-title {
     font-family: 'Silkscreen', monospace;
     font-size: 12px;
-    color: #a32c60;
+    color: #9c2e5e;
     margin-bottom: 3px;
 }
 
 .pastel-empty-sub {
     font-size: 12.5px;
-    color: #6d4358;
-    margin-bottom: 10px;
+    color: #6e4459;
+    margin-bottom: 2px;
 }
 
 .pastel-stamps-row {
@@ -1876,6 +1710,7 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     flex-wrap: wrap;
     justify-content: center;
     gap: 5px;
+    margin-top: 10px;
 }
 
 .pastel-stamp {
@@ -1886,69 +1721,99 @@ html[data-theme="pastel"] #pastel-room-backdrop {
     border: 1px solid;
 }
 
-.pastel-stamp-pink {
-    background-color: #ffe8f1;
-    border-color: #e796b8;
-    color: #a32c60;
-}
-
-.pastel-stamp-green {
-    background-color: #eef8e8;
-    border-color: #97cf84;
-    color: #2b6121;
-}
-
-.pastel-stamp-blue {
-    background-color: #edf6ff;
-    border-color: #96c2eb;
-    color: #295785;
-}
-
-/* --- Particules flottantes douces --- */
-.pastel-particle {
-    position: absolute;
-    top: -14px;
-    animation: pastel-drift var(--pastel-dur, 13s) linear var(--pastel-delay, 0s) infinite;
-    will-change: transform, opacity;
-}
-
-@keyframes pastel-drift {
-    0% {
-        transform: translate3d(0, 0, 0) rotate(0deg);
-        opacity: 0;
-    }
-    12% { opacity: var(--pastel-op, 0.72); }
-    50% { transform: translate3d(var(--pastel-sway, 16px), 48vh, 0) rotate(12deg); }
-    88% { opacity: var(--pastel-op, 0.72); }
-    100% {
-        transform: translate3d(calc(var(--pastel-sway, 16px) * -0.5), 98vh, 0) rotate(-10deg);
-        opacity: 0;
-    }
-}
+.pastel-stamp-pink { background-color: #ffe8f1; border-color: #e796b8; color: #9c2e5e; }
+.pastel-stamp-green { background-color: #eef8e8; border-color: #97cf84; color: #2b6121; }
+.pastel-stamp-blue { background-color: #edf6ff; border-color: #96c2eb; color: #295785; }
 
 .pastel-twinkle {
     position: absolute;
-    animation: pastel-star-blink var(--pastel-dur, 3s) steps(2, end) var(--pastel-delay, 0s) infinite;
-    will-change: opacity, transform;
+    opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .pastel-twinkle {
+        animation: pastel-star-blink var(--pastel-dur, 4.8s) ease-in-out var(--pastel-delay, 0s) infinite;
+    }
 }
 
 @keyframes pastel-star-blink {
-    0%, 100% { opacity: 0.2; transform: scale(0.85); }
-    50% { opacity: 0.95; transform: scale(1.15); }
+    0%, 100% { opacity: 0.18; }
+    50% { opacity: 0.92; }
 }
 
-/* --- Scrollbars pastel --- */
 html[data-theme="pastel"] ::-webkit-scrollbar-track { background: #fff2f6; }
 html[data-theme="pastel"] ::-webkit-scrollbar-thumb { background: #eab7cd; border-radius: 4px; }
-html[data-theme="pastel"] ::-webkit-scrollbar-thumb:hover { background: #e56a9d; }
+html[data-theme="pastel"] ::-webkit-scrollbar-thumb:hover { background: #e878a6; }
 
 /* Pause des animations quand onglet masqué ou PDF ouvert */
-html.page-hidden .pastel-particle,
+html.page-hidden .forest-firefly,
+html.page-hidden .forest-sunbeam,
+html.page-hidden .forest-empty-float,
+html.page-hidden .space-star-twinkle,
+html.page-hidden .space-shooting-star,
+html.page-hidden .space-planet-float,
 html.page-hidden .pastel-twinkle,
-html.page-hidden .pastel-bunny-float,
-html.pdf-open .pastel-particle,
-html.pdf-open .pastel-twinkle,
-html.pdf-open .pastel-bunny-float {
+html.pdf-open .forest-firefly,
+html.pdf-open .forest-sunbeam,
+html.pdf-open .forest-empty-float,
+html.pdf-open .space-star-twinkle,
+html.pdf-open .space-shooting-star,
+html.pdf-open .space-planet-float,
+html.pdf-open .pastel-twinkle {
     animation-play-state: paused !important;
-    will-change: auto !important;
+}
+
+/* Garantit que les champs intégrés (breadcrumb .apkg, tags, nom de fichier) restent nus sur les 6 thèmes */
+html[data-theme] input.inline-clean-input,
+html[data-theme] input.inline-clean-input:focus {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding-top: 1px;
+    padding-bottom: 1px;
+}
+
+/* Aligne proprement les zones de capture avec la hauteur minimum garantie (84px) */
+#verso-container {
+    flex: 1.15 0 84px;
+}
+
+#recto-container {
+    flex: 0 0 auto;
+    min-height: 84px;
+}
+
+/* Améliore la lisibilité du bouton Ouvrir PDF et des badges sur les 6 thèmes */
+html[data-theme="forest"] .math-glyph-btn {
+    color: #f2ede0;
+}
+html[data-theme="space"] .math-glyph-btn {
+    color: #e2e8f2;
+}
+html[data-theme="scrapbook"] .math-glyph-btn {
+    color: #1f242c;
+}
+html[data-theme="pastel"] .math-glyph-btn {
+    color: #462837;
+}
+html[data-theme="minimal"] .math-glyph-btn {
+    color: var(--c-text);
+}
+
+/* Cohérence des surfaces de séparation sous-contrôle dans Forêt */
+html[data-theme="forest"] #config-advanced-details .quality-seg-group {
+    background-color: #111712;
+    border: 2px solid #324233;
+}
+html[data-theme="space"] #config-advanced-details .quality-seg-group {
+    background-color: #0f141d;
+    border: 1px solid #2a3548;
+}
+html[data-theme="pastel"] #config-advanced-details .quality-seg-group {
+    background-color: #fff6fa;
+    border: 1.5px solid #ecc0d3;
+}
+html[data-theme="minimal"] #config-advanced-details .quality-seg-group {
+    background-color: var(--c-well);
+    border: 1px solid var(--c-border);
 }

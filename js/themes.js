@@ -9,6 +9,7 @@
     }
 
     const THEME_ORDER = ['forest', 'space', 'minimal', 'scrapbook', 'pastel'];
+    const THEME_CYCLE = ['forest', 'space', 'minimal-dark', 'minimal-light', 'scrapbook', 'pastel'];
     const MINIMAL_MODE_STORAGE_KEY = 'anki_creator_minimal_mode';
 
     let minimalMode = 'dark';
@@ -221,19 +222,8 @@
             }
         }
 
-        // Pastilles décoratives dans la barre PDF (visibles uniquement sur le thème Pastel)
-        if (!document.querySelector('#pdf-toolbar .pastel-mac-dots')) {
-            const toolbarLeft = document.querySelector('#pdf-toolbar > div:first-child');
-            if (toolbarLeft) {
-                const dotsHtml = `
-                    <div class="pastel-mac-dots" aria-hidden="true">
-                        <span class="pastel-mac-dot pastel-mac-dot-red"></span>
-                        <span class="pastel-mac-dot pastel-mac-dot-yellow"></span>
-                        <span class="pastel-mac-dot pastel-mac-dot-green"></span>
-                    </div>`;
-                toolbarLeft.insertAdjacentHTML('afterbegin', dotsHtml);
-            }
-        }
+        // Pastilles macOS fictives retirées de la barre PDF (le navigateur en possède déjà)
+        document.querySelector('#pdf-toolbar .pastel-mac-dots')?.remove();
 
         if (!document.getElementById('pastel-room-backdrop')) {
             const anchor = document.getElementById('scrapbook-backdrop');
@@ -259,8 +249,10 @@
                 <div id="empty-icon-pastel" class="hidden flex-col items-center text-center">
                     <div class="pastel-empty-card">
                         <div class="pastel-empty-card-bar">
-                            <span data-i18n="emptyPastelBar">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelBar') : '✿ STUDIO PASTEL ✿'}</span>
-                            <span class="pastel-empty-card-dots">♥ ✦ ♥</span>
+                            <span data-i18n="emptyPastelBar">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelBar') : 'STUDIO PASTEL'}</span>
+                            <span class="pastel-empty-card-dots" aria-hidden="true">
+                                <svg width="24" height="6" viewBox="0 0 24 6" fill="currentColor" shape-rendering="crispEdges"><rect x="0" y="1" width="4" height="4"/><rect x="10" y="0" width="4" height="6" opacity="0.7"/><rect x="20" y="1" width="4" height="4"/></svg>
+                            </span>
                         </div>
                         <div class="pastel-empty-card-body">
                             <div class="pastel-bunny-float">
@@ -269,12 +261,13 @@
                             <div class="pastel-pixel-divider" aria-hidden="true">
                                 ${flw}${leaf}${flw}${leaf}${flw}
                             </div>
-                            <p class="pastel-empty-title" data-i18n="emptyPastelTitle">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelTitle') : 'Bienvenue ✿'}</p>
+                            <p class="pastel-empty-title" data-i18n="emptyPastelTitle">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelTitle') : 'Bienvenue'}</p>
                             <p class="pastel-empty-sub" data-i18n="emptyPastelSub">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelSub') : 'Ouvrez un PDF pour commencer vos fiches'}</p>
+                            <button type="button" class="empty-open-pdf-cue" data-open-pdf-trigger="true" data-i18n="emptyOpenPdfCue">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyOpenPdfCue') : '+ Ouvrir ou déposer un PDF'}</button>
                             <div class="pastel-stamps-row" aria-hidden="true">
-                                <span class="pastel-stamp pastel-stamp-pink">♥ ANKI CREATOR</span>
-                                <span class="pastel-stamp pastel-stamp-green" data-i18n="emptyPastelBadgeOffline">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelBadgeOffline') : '♣ 100% HORS-LIGNE'}</span>
-                                <span class="pastel-stamp pastel-stamp-blue" data-i18n="emptyPastelBadgePixel">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelBadgePixel') : '★ MODE PIXEL'}</span>
+                                <span class="pastel-stamp pastel-stamp-pink">ANKI CREATOR</span>
+                                <span class="pastel-stamp pastel-stamp-green" data-i18n="emptyPastelBadgeOffline">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelBadgeOffline') : '100% HORS-LIGNE'}</span>
+                                <span class="pastel-stamp pastel-stamp-blue" data-i18n="emptyPastelBadgePixel">${AnkiApp.i18n ? AnkiApp.i18n.t('emptyPastelBadgePixel') : 'MODE PIXEL'}</span>
                             </div>
                         </div>
                     </div>
@@ -293,11 +286,11 @@
     };
 
     const THEME_META = {
-        forest: { titleKey: 'themeForestTitle', nextIcon: THEME_ICONS.space, nextTitleKey: 'themeNextSpace', themeColor: '#171d18', colorScheme: 'dark' },
-        space: { titleKey: 'themeSpaceTitle', nextIcon: THEME_ICONS.minimal, nextTitleKey: 'themeNextMinimal', themeColor: '#171a20', colorScheme: 'dark' },
-        minimal: { titleKey: 'themeMinimalTitle', nextIcon: THEME_ICONS.scrapbook, nextTitleKey: 'themeNextScrapbook', themeColor: '#111216', colorScheme: 'dark' },
-        scrapbook: { titleKey: 'themeScrapbookTitle', nextIcon: THEME_ICONS.pastel, nextTitleKey: 'themeNextPastel', themeColor: '#efe9dc', colorScheme: 'light' },
-        pastel: { titleKey: 'themePastelTitle', nextIcon: THEME_ICONS.forest, nextTitleKey: 'themeNextForest', themeColor: '#ffe8f1', colorScheme: 'light' }
+        forest: { titleKey: 'themeForestTitle', nextIcon: THEME_ICONS.space, nextTitleKey: 'themeNextSpace', themeColor: '#151c16', colorScheme: 'dark' },
+        space: { titleKey: 'themeSpaceTitle', nextIcon: THEME_ICONS.minimal, nextTitleKey: 'themeNextMinimal', themeColor: '#121720', colorScheme: 'dark' },
+        minimal: { titleKey: 'themeMinimalTitle', nextIcon: THEME_ICONS.scrapbook, nextTitleKey: 'themeNextScrapbook', themeColor: '#141517', colorScheme: 'dark' },
+        scrapbook: { titleKey: 'themeScrapbookTitle', nextIcon: THEME_ICONS.pastel, nextTitleKey: 'themeNextPastel', themeColor: '#f3ede0', colorScheme: 'light' },
+        pastel: { titleKey: 'themePastelTitle', nextIcon: THEME_ICONS.forest, nextTitleKey: 'themeNextForest', themeColor: '#fff5f8', colorScheme: 'light' }
     };
 
     // Met à jour la couleur de la barre Safari (Mac & iPad) en recréant la balise meta pour forcer le rafraîchissement WebKit
@@ -355,7 +348,7 @@
         syncMinimalModeToggleUi();
 
         if (state.currentTheme === 'minimal') {
-            updateBrowserThemeColor(nextMode === 'light' ? '#fbfbfc' : '#111216', nextMode);
+            updateBrowserThemeColor(nextMode === 'light' ? '#f6f5f1' : '#141517', nextMode);
         }
     };
 
@@ -374,69 +367,31 @@
         if (!forest || forest.dataset.populated === 'true') return;
         forest.dataset.populated = 'true';
 
+        // 7 lucioles/poussières pixelisées ultra-légères (transform + opacity uniquement)
         const frag = document.createDocumentFragment();
-        const leafCount = IS_IPAD_OR_TOUCH ? 10 : 16;
-        const fireflyCount = IS_IPAD_OR_TOUCH ? 12 : 20;
-        const sporeCount = IS_IPAD_OR_TOUCH ? 18 : 30;
-
-        const leafPalette = ['#93be76', '#a8d48a', '#eab464', '#e5826f', '#c7cf74'];
-        for (let i = 0; i < leafCount; i++) {
-            const leaf = document.createElement('div');
-            leaf.className = 'forest-leaf';
-            const color = leafPalette[i % leafPalette.length];
-            leaf.style.left = `${(4 + Math.random() * 92).toFixed(2)}%`;
-            leaf.style.setProperty('--fall-dur', `${(10 + Math.random() * 9).toFixed(2)}s`);
-            leaf.style.setProperty('--fall-delay', `${(-Math.random() * 16).toFixed(2)}s`);
-            leaf.style.setProperty('--sway', `${((Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 22)).toFixed(0)}px`);
-            leaf.style.setProperty('--leaf-op', (0.65 + Math.random() * 0.25).toFixed(2));
-            leaf.innerHTML = `<svg width="6" height="6" viewBox="0 0 4 4" shape-rendering="crispEdges">
-                <rect x="1" y="0" width="2" height="1" fill="${color}"/>
-                <rect x="0" y="1" width="3" height="2" fill="${color}"/>
-                <rect x="1" y="3" width="1" height="1" fill="${color}"/>
-            </svg>`;
-            frag.appendChild(leaf);
-        }
-
-        const fireflyColors = ['#f6d878', '#f9e69b', '#b8f28c'];
-        for (let i = 0; i < fireflyCount; i++) {
+        const motePositions = [
+            { x: 18, y: 74, s: 2, d: 13.5, delay: -1.8, dx: 10 },
+            { x: 31, y: 66, s: 3, d: 16.0, delay: -5.4, dx: -12 },
+            { x: 46, y: 79, s: 2, d: 14.5, delay: -9.2, dx: 14 },
+            { x: 58, y: 70, s: 2, d: 17.5, delay: -3.6, dx: -9 },
+            { x: 70, y: 76, s: 3, d: 12.8, delay: -7.1, dx: 11 },
+            { x: 81, y: 64, s: 2, d: 15.2, delay: -11.0, dx: -10 },
+            { x: 25, y: 58, s: 2, d: 18.0, delay: -13.4, dx: 8 }
+        ];
+        const fireflyColors = ['#eab85c', '#f3d489', '#a9cf89'];
+        motePositions.forEach((m, i) => {
             const ff = document.createElement('div');
             ff.className = 'forest-firefly';
-            const size = Math.random() < 0.35 ? 3 : 2;
-            ff.style.width = `${size}px`;
-            ff.style.height = `${size}px`;
+            ff.style.width = `${m.s}px`;
+            ff.style.height = `${m.s}px`;
             ff.style.backgroundColor = fireflyColors[i % fireflyColors.length];
-            ff.style.left = `${(3 + Math.random() * 94).toFixed(2)}%`;
-            ff.style.top = `${(12 + Math.random() * 78).toFixed(2)}%`;
-            ff.style.setProperty('--glow-dur', `${(2.2 + Math.random() * 2.8).toFixed(2)}s`);
-            ff.style.setProperty('--float-dur', `${(5.5 + Math.random() * 5.5).toFixed(2)}s`);
-            ff.style.setProperty('--delay', `${(-Math.random() * 6).toFixed(2)}s`);
-            ff.style.setProperty('--fx', `${((Math.random() - 0.5) * 26).toFixed(0)}px`);
-            ff.style.setProperty('--fy', `${(-8 - Math.random() * 18).toFixed(0)}px`);
+            ff.style.left = `${m.x}%`;
+            ff.style.top = `${m.y}%`;
+            ff.style.setProperty('--drift-dur', `${m.d}s`);
+            ff.style.setProperty('--delay', `${m.delay}s`);
+            ff.style.setProperty('--fx', `${m.dx}px`);
             frag.appendChild(ff);
-        }
-
-        const sporeColors = ['#f6d878', '#87d6c0', '#f5eedc', '#a8d48a'];
-        for (let i = 0; i < sporeCount; i++) {
-            const sp = document.createElement('div');
-            sp.className = 'forest-sparkle';
-            const color = sporeColors[i % sporeColors.length];
-            sp.style.left = `${(2 + Math.random() * 96).toFixed(2)}%`;
-            sp.style.top = `${(4 + Math.random() * 88).toFixed(2)}%`;
-            sp.style.setProperty('--dur', `${(2.4 + Math.random() * 3.8).toFixed(2)}s`);
-            sp.style.setProperty('--delay', `${(-Math.random() * 4).toFixed(2)}s`);
-            if (i % 6 === 0) {
-                sp.innerHTML = `<svg width="6" height="6" viewBox="0 0 3 3" shape-rendering="crispEdges">
-                    <rect x="1" y="0" width="1" height="3" fill="${color}"/>
-                    <rect x="0" y="1" width="3" height="1" fill="${color}"/>
-                </svg>`;
-            } else {
-                const size = Math.random() < 0.3 ? 2 : 1;
-                sp.style.width = `${size}px`;
-                sp.style.height = `${size}px`;
-                sp.style.backgroundColor = color;
-            }
-            frag.appendChild(sp);
-        }
+        });
         forest.appendChild(frag);
     };
 
@@ -446,21 +401,29 @@
         field.dataset.populated = 'true';
 
         const frag = document.createDocumentFragment();
-        const starCount = IS_IPAD_OR_TOUCH ? 36 : 64;
-        const starColors = ['#dce4f0', '#7de2e6', '#d4e66c', '#f28b9c', '#ecc06d', '#9ba8bd'];
+        const starCount = IS_IPAD_OR_TOUCH ? 28 : 42;
+        const twinkleIndices = new Set([3, 9, 15, 21, 27, 33, 39]);
+        const starColors = ['#dce4f0', '#5ccfe6', '#e8b059', '#9ab0ca'];
         for (let i = 0; i < starCount; i++) {
             const star = document.createElement('div');
-            star.className = 'space-star';
-            const size = Math.random() < 0.22 ? 3 : (Math.random() < 0.55 ? 2 : 1);
+            const isTwinkle = twinkleIndices.has(i);
+            star.className = isTwinkle ? 'space-star space-star-twinkle' : 'space-star';
+            const size = isTwinkle ? (i % 2 === 0 ? 3 : 2) : (i % 5 === 0 ? 2 : 1);
             star.style.width = `${size}px`;
             star.style.height = `${size}px`;
-            star.style.backgroundColor = Math.random() < 0.65 ? '#dce4f0' : starColors[Math.floor(Math.random() * starColors.length)];
-            star.style.left = `${(Math.random() * 98).toFixed(2)}%`;
-            star.style.top = `${(Math.random() * 98).toFixed(2)}%`;
-            star.style.setProperty('--dur', `${(2.2 + Math.random() * 4.5).toFixed(2)}s`);
-            star.style.setProperty('--delay', `${(Math.random() * 4).toFixed(2)}s`);
-            star.style.setProperty('--min-op', (0.15 + Math.random() * 0.25).toFixed(2));
-            star.style.setProperty('--max-op', (0.65 + Math.random() * 0.35).toFixed(2));
+            star.style.backgroundColor = isTwinkle ? starColors[i % starColors.length] : (i % 4 === 0 ? '#9ab0ca' : '#dce4f0');
+            star.style.opacity = isTwinkle ? '0.6' : (0.18 + (i % 5) * 0.08).toFixed(2);
+            // Placement déterministe non-colinéaire pour un ciel naturel sans alignements
+            const px = ((i * 61.8034 + (i % 7) * 11.3 + 7) % 94) + 3;
+            const py = ((i * 38.1966 + i * i * 5.73 + 11) % 88) + 6;
+            star.style.left = `${px.toFixed(1)}%`;
+            star.style.top = `${py.toFixed(1)}%`;
+            if (isTwinkle) {
+                star.style.setProperty('--dur', `${(3.8 + (i % 4) * 0.9).toFixed(1)}s`);
+                star.style.setProperty('--delay', `${(-i * 0.7).toFixed(1)}s`);
+                star.style.setProperty('--min-op', '0.18');
+                star.style.setProperty('--max-op', '0.92');
+            }
             frag.appendChild(star);
         }
         field.appendChild(frag);
@@ -471,12 +434,10 @@
         if (!room || room.dataset.populated === 'true') return;
         room.dataset.populated = 'true';
 
+        // 9 scintillements doux (étincelles & mini-cœurs pixelisés, opacity seule, 4–6s)
         const frag = document.createDocumentFragment();
-        const driftCount = IS_IPAD_OR_TOUCH ? 8 : 14;
-        const twinkleCount = IS_IPAD_OR_TOUCH ? 10 : 16;
-
         const heartSvg = (fill) =>
-            `<svg width="10" height="9" viewBox="0 0 7 6" shape-rendering="crispEdges">
+            `<svg width="9" height="8" viewBox="0 0 7 6" shape-rendering="crispEdges">
                 <rect x="1" y="0" width="2" height="1" fill="${fill}"/>
                 <rect x="4" y="0" width="2" height="1" fill="${fill}"/>
                 <rect x="0" y="1" width="7" height="2" fill="${fill}"/>
@@ -484,59 +445,68 @@
                 <rect x="2" y="4" width="3" height="1" fill="${fill}"/>
                 <rect x="3" y="5" width="1" height="1" fill="${fill}"/>
             </svg>`;
-
-        const leafSvg = (fill) =>
-            `<svg width="10" height="10" viewBox="0 0 7 7" shape-rendering="crispEdges">
-                <rect x="1" y="0" width="2" height="2" fill="${fill}"/>
-                <rect x="4" y="0" width="2" height="2" fill="${fill}"/>
-                <rect x="0" y="2" width="7" height="2" fill="${fill}"/>
-                <rect x="1" y="4" width="2" height="2" fill="${fill}"/>
-                <rect x="4" y="4" width="2" height="2" fill="${fill}"/>
-                <rect x="3" y="5" width="1" height="2" fill="${fill}"/>
-            </svg>`;
-
-        const petalSvg = (fill) =>
-            `<svg width="8" height="8" viewBox="0 0 5 5" shape-rendering="crispEdges">
-                <rect x="1" y="0" width="3" height="1" fill="${fill}"/>
-                <rect x="0" y="1" width="5" height="2" fill="${fill}"/>
-                <rect x="1" y="3" width="3" height="1" fill="${fill}"/>
-                <rect x="2" y="4" width="1" height="1" fill="${fill}"/>
-            </svg>`;
-
-        const driftPalette = ['#f7a2c4', '#86c970', '#ffbdd7', '#a2d98e', '#f9b3cf'];
-        for (let i = 0; i < driftCount; i++) {
-            const p = document.createElement('div');
-            p.className = 'pastel-particle';
-            p.style.left = `${(6 + Math.random() * 88).toFixed(2)}%`;
-            p.style.setProperty('--pastel-dur', `${(11 + Math.random() * 9).toFixed(2)}s`);
-            p.style.setProperty('--pastel-delay', `${(-Math.random() * 16).toFixed(2)}s`);
-            p.style.setProperty('--pastel-sway', `${((Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 20)).toFixed(0)}px`);
-            p.style.setProperty('--pastel-op', (0.55 + Math.random() * 0.25).toFixed(2));
-            const color = driftPalette[i % driftPalette.length];
-            if (i % 3 === 0) p.innerHTML = heartSvg(color);
-            else if (i % 3 === 1) p.innerHTML = leafSvg('#82c76c');
-            else p.innerHTML = petalSvg('#f9b4cf');
-            frag.appendChild(p);
-        }
-
-        const sparklePalette = ['#f6d465', '#f79ec1', '#9ed688', '#8ec2f0'];
-        for (let i = 0; i < twinkleCount; i++) {
-            const sp = document.createElement('div');
-            sp.className = 'pastel-twinkle';
-            sp.style.left = `${(4 + Math.random() * 92).toFixed(2)}%`;
-            sp.style.top = `${(12 + Math.random() * 80).toFixed(2)}%`;
-            sp.style.setProperty('--pastel-dur', `${(2.4 + Math.random() * 3.2).toFixed(2)}s`);
-            sp.style.setProperty('--pastel-delay', `${(-Math.random() * 4).toFixed(2)}s`);
-            const color = sparklePalette[i % sparklePalette.length];
-            sp.innerHTML = `<svg width="9" height="9" viewBox="0 0 5 5" shape-rendering="crispEdges">
-                <rect x="2" y="0" width="1" height="5" fill="${color}"/>
-                <rect x="0" y="2" width="5" height="1" fill="${color}"/>
+        const sparkleSvg = (fill) =>
+            `<svg width="9" height="9" viewBox="0 0 5 5" shape-rendering="crispEdges">
+                <rect x="2" y="0" width="1" height="5" fill="${fill}"/>
+                <rect x="0" y="2" width="5" height="1" fill="${fill}"/>
                 <rect x="2" y="2" width="1" height="1" fill="#ffffff"/>
             </svg>`;
+
+        const spots = [
+            { x: 18, y: 26, dur: 4.4, delay: -0.6, kind: 'sparkle', color: '#f4c755' },
+            { x: 26, y: 54, dur: 5.2, delay: -2.1, kind: 'heart', color: '#ef92b8' },
+            { x: 14, y: 74, dur: 4.8, delay: -1.4, kind: 'sparkle', color: '#8ac978' },
+            { x: 76, y: 24, dur: 5.6, delay: -3.2, kind: 'heart', color: '#ef92b8' },
+            { x: 84, y: 48, dur: 4.2, delay: -0.9, kind: 'sparkle', color: '#85b9e8' },
+            { x: 78, y: 70, dur: 5.0, delay: -2.6, kind: 'sparkle', color: '#f4c755' },
+            { x: 38, y: 18, dur: 5.8, delay: -4.0, kind: 'sparkle', color: '#8ac978' },
+            { x: 64, y: 84, dur: 4.6, delay: -1.9, kind: 'heart', color: '#f2a4c5' },
+            { x: 48, y: 88, dur: 5.4, delay: -3.5, kind: 'sparkle', color: '#85b9e8' }
+        ];
+        spots.forEach((s) => {
+            const sp = document.createElement('div');
+            sp.className = 'pastel-twinkle';
+            sp.style.left = `${s.x}%`;
+            sp.style.top = `${s.y}%`;
+            sp.style.setProperty('--pastel-dur', `${s.dur}s`);
+            sp.style.setProperty('--pastel-delay', `${s.delay}s`);
+            sp.innerHTML = s.kind === 'heart' ? heartSvg(s.color) : sparkleSvg(s.color);
             frag.appendChild(sp);
-        }
+        });
 
         room.appendChild(frag);
+    };
+
+    const getCurrentThemeChoice = () => {
+        if (state.currentTheme === 'minimal') {
+            return minimalMode === 'light' ? 'minimal-light' : 'minimal-dark';
+        }
+        return state.currentTheme;
+    };
+
+    const getNextThemeTitleKey = () => {
+        const choice = getCurrentThemeChoice();
+        const nextMap = {
+            forest: 'themeNextSpace',
+            space: 'themeNextMinimalDark',
+            'minimal-dark': 'themeNextMinimalLight',
+            'minimal-light': 'themeNextScrapbook',
+            scrapbook: 'themeNextPastel',
+            pastel: 'themeNextForest'
+        };
+        return nextMap[choice] || 'themeNextForest';
+    };
+
+    const applyThemeChoice = (choice) => {
+        if (choice === 'minimal-light') {
+            setMinimalMode('light', { animate: state.currentTheme === 'minimal' });
+            applyTheme('minimal');
+        } else if (choice === 'minimal-dark') {
+            setMinimalMode('dark', { animate: state.currentTheme === 'minimal' });
+            applyTheme('minimal');
+        } else if (THEME_ORDER.includes(choice)) {
+            applyTheme(choice);
+        }
     };
 
     const applyTheme = (themeName) => {
@@ -559,12 +529,12 @@
 
         document.title = AnkiApp.i18n ? AnkiApp.i18n.t('appPageTitle') : 'AnkiCreator: PDF to Anki Flashcards Creator';
         if (validTheme === 'minimal') {
-            updateBrowserThemeColor(minimalMode === 'light' ? '#fbfbfc' : '#111216', minimalMode);
+            updateBrowserThemeColor(minimalMode === 'light' ? '#f6f5f1' : '#141517', minimalMode);
         } else {
             updateBrowserThemeColor(meta.themeColor, meta.colorScheme);
         }
 
-        const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(meta.nextTitleKey) : '';
+        const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(getNextThemeTitleKey()) : '';
         if (toggleBtn) {
             toggleBtn.title = nextTitle;
             toggleBtn.setAttribute('aria-label', nextTitle);
@@ -591,24 +561,15 @@
     document.getElementById('theme-picker-grid')?.addEventListener('click', (e) => {
         const card = e.target.closest('[data-theme-choice]');
         if (!card) return;
-        const choice = card.dataset.themeChoice;
-        if (choice === 'minimal-light') {
-            setMinimalMode('light', { animate: state.currentTheme === 'minimal' });
-            applyTheme('minimal');
-        } else if (choice === 'minimal-dark') {
-            setMinimalMode('dark', { animate: state.currentTheme === 'minimal' });
-            applyTheme('minimal');
-        } else if (THEME_ORDER.includes(choice)) {
-            applyTheme(choice);
-        }
+        applyThemeChoice(card.dataset.themeChoice);
     });
 
     const themeLogoBtn = document.getElementById('btn-theme-toggle');
     let switchAnimTimer = null;
     themeLogoBtn?.addEventListener('click', () => {
-        const idx = THEME_ORDER.indexOf(state.currentTheme);
-        const nextIdx = (idx + 1) % THEME_ORDER.length;
-        applyTheme(THEME_ORDER[nextIdx]);
+        const idx = THEME_CYCLE.indexOf(getCurrentThemeChoice());
+        const nextIdx = (idx + 1) % THEME_CYCLE.length;
+        applyThemeChoice(THEME_CYCLE[nextIdx]);
         themeLogoBtn.classList.remove('is-switching');
         void themeLogoBtn.offsetWidth;
         themeLogoBtn.classList.add('is-switching');
@@ -626,9 +587,8 @@
     } catch {}
 
     window.addEventListener('anki-lang-changed', () => {
-        const meta = THEME_META[state.currentTheme] || THEME_META.forest;
         document.title = AnkiApp.i18n ? AnkiApp.i18n.t('appPageTitle') : 'AnkiCreator: PDF to Anki Flashcards Creator';
-        const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(meta.nextTitleKey) : '';
+        const nextTitle = AnkiApp.i18n ? AnkiApp.i18n.t(getNextThemeTitleKey()) : '';
         const toggleBtn = document.getElementById('btn-theme-toggle');
         if (toggleBtn) {
             toggleBtn.title = nextTitle;
@@ -637,6 +597,6 @@
         syncMinimalModeToggleUi();
     });
 
-    AnkiApp.themes = { applyTheme, setMinimalMode, toggleMinimalMode, THEME_ORDER };
+    AnkiApp.themes = { applyTheme, applyThemeChoice, setMinimalMode, toggleMinimalMode, THEME_ORDER, THEME_CYCLE };
     applyTheme(initialTheme);
 })();

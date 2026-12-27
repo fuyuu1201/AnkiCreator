@@ -1462,8 +1462,9 @@
             rightWrap.className = 'flex items-center gap-1 shrink-0';
             if (isActive) {
                 const check = document.createElement('span');
-                check.className = 'text-xs font-bold text-theme-accent';
-                check.textContent = '✓';
+                check.className = 'text-theme-accent flex items-center shrink-0';
+                check.setAttribute('aria-hidden', 'true');
+                check.innerHTML = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
                 rightWrap.appendChild(check);
             }
 
@@ -2181,6 +2182,15 @@
     fileInputEl?.addEventListener('change', async (e) => {
         await openPdfFiles(e.target.files);
         e.target.value = '';
+    });
+
+    // État vide interactif : cliquer sur le canevas vide (ou le bouton d'action) ouvre le sélecteur PDF
+    const pdfEmptyStateEl = document.getElementById('pdf-empty-state');
+    pdfEmptyStateEl?.addEventListener('click', (e) => {
+        if (state.pdfDoc) return;
+        const trigger = e.target.closest?.('[data-open-pdf-trigger]') || e.target.closest?.('#pdf-empty-state');
+        if (!trigger) return;
+        fileInputEl?.click();
     });
 
     // Glisser-déposer de un ou plusieurs PDF sur le panneau droit

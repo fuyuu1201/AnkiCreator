@@ -76,11 +76,12 @@
 
                 const safeLeaf = utils.escapeHtml(leaf);
                 const safeParent = utils.escapeHtml(parentPath);
+                const checkSvg = '<svg class="w-3 h-3 text-theme-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
                 if (normQuery) {
                     item.innerHTML = `
                         <div class="flex items-center justify-between gap-1">
                             <span class="font-medium truncate">${safeLeaf}</span>
-                            ${isSelected ? '<span class="text-theme-accent text-[10px]">✓</span>' : ''}
+                            ${isSelected ? checkSvg : ''}
                         </div>
                         ${safeParent ? `<span class="text-[10px] text-gray-500 truncate">${safeParent}</span>` : ''}
                     `;
@@ -90,7 +91,7 @@
                     item.innerHTML = `
                         <div class="flex items-center justify-between gap-1">
                             <span class="truncate ${depth === 0 ? 'font-semibold text-white' : ''}">${prefix}${safeLeaf}</span>
-                            ${isSelected ? '<span class="text-theme-accent text-[10px]">✓</span>' : ''}
+                            ${isSelected ? checkSvg : ''}
                         </div>
                     `;
                 }

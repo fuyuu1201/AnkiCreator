@@ -40,6 +40,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             await expect(page.locator('#apkg-paths-list')).not.toBeEmpty();
 
             // Apply a batch parent prefix
+            await page.locator('#btn-apkg-tab-prefix').click();
             await page.locator('#apkg-batch-prefix').fill('University');
             await page.locator('#btn-apkg-batch-prefix').click();
             await expect(page.locator('#apkg-paths-list')).toContainText('University');
@@ -144,6 +145,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             await expect(page.locator('#apkg-paths-workspace')).toBeVisible();
 
             // Batch find & replace deck segment
+            await page.locator('#btn-apkg-tab-replace').click();
             await page.locator('#apkg-batch-find').fill('Course');
             await page.locator('#apkg-batch-replace').fill('Prepa');
             await page.locator('#btn-apkg-batch-replace').click();

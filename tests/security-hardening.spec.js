@@ -40,13 +40,16 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         await page.evaluate(() => AnkiApp.anki.apiCall('version'));
         expect('key' in rpcBodies[0]).toBe(false);
 
-        // Set API key via Settings UI
+        // Set API key via Settings UI (hidden in .apkg mode, visible only in AnkiConnect mode)
         await page.locator('#btn-settings').click();
+        await expect(page.locator('#settings-ankiconnect-key-row')).toBeHidden();
+        await page.locator('#btn-mode-direct').click();
+        await expect(page.locator('#settings-ankiconnect-key-row')).toBeVisible();
         await page.locator('#anki-api-key-input').fill('my-secret-key-123');
         await page.locator('#btn-close-settings-modal').click();
 
         await page.evaluate(() => AnkiApp.anki.apiCall('deckNames'));
-        const withKey = rpcBodies.find((b) => b.action === 'deckNames');
+        const withKey = [...rpcBodies].reverse().find((b) => b.action === 'deckNames');
         expect(withKey.key).toBe('my-secret-key-123');
 
         // Key must never leak into exported JSON config
@@ -101,7 +104,7 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         await page.waitForTimeout(300);
 
         const cachedHtml = await page.evaluate(async () => {
-            const cache = await caches.open('ankicreator-v78-offline-1');
+            const cache = await caches.open('ankicreator-v79-offline-1');
             const res = await cache.match('./index.html');
             return res ? (await res.text()).slice(0, 80) : null;
         });
@@ -368,13 +371,21 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         });
 
         const httpLoadedFonts = await page.evaluate(async () => {
-            await document.fonts.load('400 12px "JetBrains Mono"');
+            await Promise.all([
+                document.fonts.load('400 12px "IBM Plex Sans"'),
+                document.fonts.load('400 12px "IBM Plex Mono"'),
+                document.fonts.load('400 14px "STIX Two Math"'),
+                document.fonts.load('600 14px "Newsreader"'),
+                document.fonts.load('400 12px "Silkscreen"')
+            ]);
             await document.fonts.ready;
             return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['"]/g, '')))];
         });
         expect(httpLoadedFonts).toContain('Silkscreen');
-        expect(httpLoadedFonts).toContain('Inter');
-        expect(httpLoadedFonts).toContain('JetBrains Mono');
+        expect(httpLoadedFonts).toContain('IBM Plex Sans');
+        expect(httpLoadedFonts).toContain('IBM Plex Mono');
+        expect(httpLoadedFonts).toContain('STIX Two Math');
+        expect(httpLoadedFonts).toContain('Newsreader');
         expect(domAudit.csp).toContain("default-src 'self'");
         expect(domAudit.ref).toBe('no-referrer');
         expect(domAudit.inlineScripts).toBe(0);
@@ -434,18 +445,22 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         await filePage.goto(FILE_URL);
         await filePage.locator('#btn-submit').waitFor({ state: 'visible' });
         const fileCheck = await filePage.evaluate(async () => {
+            await Promise.all([
+                document.fonts.load('400 12px "IBM Plex Sans"'),
+                document.fonts.load('400 12px "Silkscreen"')
+            ]);
             await document.fonts.ready;
             const loaded = [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['"]/g, '')))];
             return {
                 violations: window.__CSP_VIOLATIONS__,
                 silkscreenLoaded: loaded.includes('Silkscreen'),
-                interLoaded: loaded.includes('Inter')
+                sansLoaded: loaded.includes('IBM Plex Sans')
             };
         });
         await filePage.close();
         expect(fileCheck.violations).toEqual([]);
         expect(fileCheck.silkscreenLoaded).toBe(true);
-        expect(fileCheck.interLoaded).toBe(true);
+        expect(fileCheck.sansLoaded).toBe(true);
         expect(fileExternal.filter((u) => u.includes('fonts.googleapis.com'))).toEqual([]);
     });
 

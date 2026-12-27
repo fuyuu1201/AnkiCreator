@@ -4,7 +4,7 @@
     font-style: normal;
     font-display: swap;
     font-weight: 400;
-    src: url('../fonts/silkscreen-latin-ext-400.woff2') format('woff2');
+    src: url('../lib/fonts/silkscreen-latin-ext-400.woff2') format('woff2');
     unicode-range: U+D, U+20, U+A0, U+160-161, U+178, U+17D-17E, U+192, U+300-301, U+303-304, U+308, U+2020;
 }
 
@@ -13,8 +13,8 @@
     font-style: normal;
     font-display: swap;
     font-weight: 400;
-    src: url('../fonts/silkscreen-latin-400.woff2') format('woff2');
-    unicode-range: U+D, U+20-7E, U+A0-FF, U+152-153, U+2C6, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122;
+    src: url('../lib/fonts/silkscreen-latin-400.woff2') format('woff2');
+    unicode-range: U+D, U+20-25, U+27-7E, U+A0-FF, U+152-153, U+2C6, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122;
 }
 
 @font-face {
@@ -22,7 +22,7 @@
     font-style: normal;
     font-display: swap;
     font-weight: 700;
-    src: url('../fonts/silkscreen-latin-ext-700.woff2') format('woff2');
+    src: url('../lib/fonts/silkscreen-latin-ext-700.woff2') format('woff2');
     unicode-range: U+D, U+20, U+A0, U+160-161, U+178, U+17D-17E, U+192, U+300-301, U+303-304, U+308, U+2020;
 }
 
@@ -31,50 +31,159 @@
     font-style: normal;
     font-display: swap;
     font-weight: 700;
-    src: url('../fonts/silkscreen-latin-700.woff2') format('woff2');
-    unicode-range: U+D, U+20-7E, U+A0-FF, U+152-153, U+2C6, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122;
+    src: url('../lib/fonts/silkscreen-latin-700.woff2') format('woff2');
+    unicode-range: U+D, U+20-25, U+27-7E, U+A0-FF, U+152-153, U+2C6, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122;
 }
 
-/* Inter (self-hosted, SIL OFL 1.1) — variable UI sans-serif */
+/* IBM Plex Sans (self-hosted, SIL OFL 1.1) — shared UI & textarea sans-serif */
 @font-face {
-    font-family: 'Inter';
+    font-family: 'IBM Plex Sans';
     font-style: normal;
     font-display: swap;
-    font-weight: 100 900;
-    src: url('../fonts/inter-latin-ext-wght.woff2') format('woff2');
-    unicode-range: U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
-}
-
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-display: swap;
-    font-weight: 100 900;
-    src: url('../fonts/inter-latin-wght.woff2') format('woff2');
-    unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
-}
-
-/* JetBrains Mono (self-hosted, SIL OFL 1.1) — variable monospace */
-@font-face {
-    font-family: 'JetBrains Mono';
-    font-style: normal;
-    font-display: swap;
-    font-weight: 100 800;
-    src: url('../fonts/jetbrains-mono-latin-ext-wght.woff2') format('woff2');
-    unicode-range: U+D, U+20, U+A0, U+100-130, U+134-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E6-1E7, U+1EA-1EB, U+1F4-1F5, U+1FC-1FF, U+218-21B, U+232-233, U+237, U+259, U+2B9-2BA, U+2BC, U+2C7, U+2C9, U+2DD, U+2F3, U+2F7, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20AB, U+20AE, U+20BD, U+20BF, U+2113;
+    font-weight: 400;
+    src: url('../lib/fonts/ibm-plex-sans-latin-ext-400.woff2') format('woff2');
+    unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1FA-1FF, U+218-21B, U+237, U+259, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A4, U+20A6, U+20A8-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF, U+2113;
 }
 
 @font-face {
-    font-family: 'JetBrains Mono';
+    font-family: 'IBM Plex Sans';
     font-style: normal;
     font-display: swap;
-    font-weight: 100 800;
-    src: url('../fonts/jetbrains-mono-latin-wght.woff2') format('woff2');
-    unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF;
+    font-weight: 400;
+    src: url('../lib/fonts/ibm-plex-sans-latin-400.woff2') format('woff2');
+    unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('../lib/fonts/ibm-plex-sans-latin-ext-500.woff2') format('woff2');
+    unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1FA-1FF, U+218-21B, U+237, U+259, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A4, U+20A6, U+20A8-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF, U+2113;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('../lib/fonts/ibm-plex-sans-latin-500.woff2') format('woff2');
+    unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600;
+    src: url('../lib/fonts/ibm-plex-sans-latin-ext-600.woff2') format('woff2');
+    unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1FA-1FF, U+218-21B, U+237, U+259, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A4, U+20A6, U+20A8-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF, U+2113;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600;
+    src: url('../lib/fonts/ibm-plex-sans-latin-600.woff2') format('woff2');
+    unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* IBM Plex Mono (self-hosted, SIL OFL 1.1) — delimiters, shortcuts, counters */
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url('../lib/fonts/ibm-plex-mono-latin-ext-400.woff2') format('woff2');
+    unicode-range: U+0, U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1FA-1FF, U+218-21B, U+237, U+259, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A4, U+20A6, U+20A8-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF, U+2113;
+}
+
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url('../lib/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+    unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('../lib/fonts/ibm-plex-mono-latin-ext-500.woff2') format('woff2');
+    unicode-range: U+0, U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1FA-1FF, U+218-21B, U+237, U+259, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A4, U+20A6, U+20A8-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF, U+2113;
+}
+
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('../lib/fonts/ibm-plex-mono-latin-500.woff2') format('woff2');
+    unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+/* STIX Two Math (self-hosted, SIL OFL 1.1) — uniform math symbol keys */
+@font-face {
+    font-family: 'STIX Two Math';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url('../lib/fonts/STIXTwoMath-Regular.woff2') format('woff2');
+}
+
+/* Newsreader (self-hosted, SIL OFL 1.1) — editorial serif for Carnet theme */
+@font-face {
+    font-family: 'Newsreader';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('../lib/fonts/newsreader-latin-ext-500.woff2') format('woff2');
+    unicode-range: U+20, U+A0, U+100-130, U+134-148, U+14A-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1CC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+2B9-2BA, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD;
+}
+
+@font-face {
+    font-family: 'Newsreader';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('../lib/fonts/newsreader-latin-500.woff2') format('woff2');
+    unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+    font-family: 'Newsreader';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600;
+    src: url('../lib/fonts/newsreader-latin-ext-600.woff2') format('woff2');
+    unicode-range: U+20, U+A0, U+100-130, U+134-148, U+14A-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1CC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+2B9-2BA, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD;
+}
+
+@font-face {
+    font-family: 'Newsreader';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600;
+    src: url('../lib/fonts/newsreader-latin-600.woff2') format('woff2');
+    unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+    font-family: 'Newsreader';
+    font-style: italic;
+    font-display: swap;
+    font-weight: 600;
+    src: url('../lib/fonts/newsreader-latin-600-italic.woff2') format('woff2');
+    unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     margin: 0;
     overflow: hidden;
     letter-spacing: normal;
@@ -82,28 +191,41 @@ body {
     overscroll-behavior: none;
 }
 
-/* Typographie pixel réservée aux titres & en-têtes dans les thèmes pixel (lisibilité optimale sur les contrôles) */
+/* Typographie monospace tabulaire pour code, délimiteurs LaTeX, raccourcis et compteurs */
+.font-mono,
+kbd,
+#daily-card-counter,
+#pdf-page-input,
+#btn-zoom-reset,
+.deck-tree-count,
+.math-latex-tag,
+.math-delim-btn,
+.tag-chip,
+.saved-tag-pill,
+.tags-summary-pill,
+.tags-summary-count {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Typographie pixel réservée aux titres & en-têtes dans les thèmes pixel */
 html[data-theme="forest"] #app-title,
 html[data-theme="space"] #app-title,
 html[data-theme="pastel"] #app-title {
-    font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+    font-family: 'Silkscreen', monospace;
     font-size: 0.66rem;
     letter-spacing: 0.01em;
 }
 
 html[data-theme="forest"] #btn-toggle-config [data-i18n="configHeading"],
-html[data-theme="space"] #btn-toggle-config [data-i18n="configHeading"],
 html[data-theme="pastel"] #btn-toggle-config [data-i18n="configHeading"],
 html[data-theme="forest"] #btn-toggle-math [data-i18n="mathKbHeading"],
-html[data-theme="space"] #btn-toggle-math [data-i18n="mathKbHeading"],
 html[data-theme="pastel"] #btn-toggle-math [data-i18n="mathKbHeading"],
 html[data-theme="forest"] #left-panel-scroll label[data-i18n="frontLabel"],
-html[data-theme="space"] #left-panel-scroll label[data-i18n="frontLabel"],
 html[data-theme="pastel"] #left-panel-scroll label[data-i18n="frontLabel"],
 html[data-theme="forest"] #left-panel-scroll label[data-i18n="backLabel"],
-html[data-theme="space"] #left-panel-scroll label[data-i18n="backLabel"],
 html[data-theme="pastel"] #left-panel-scroll label[data-i18n="backLabel"] {
-    font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+    font-family: 'Silkscreen', monospace;
     font-size: 0.64rem;
     letter-spacing: 0.02em;
 }
@@ -122,17 +244,55 @@ html[data-theme="space"] #apkg-paths-modal h2,
 html[data-theme="pastel"] #apkg-paths-modal h2,
 html[data-theme="forest"] #annotate-modal h2,
 html[data-theme="space"] #annotate-modal h2,
-html[data-theme="pastel"] #annotate-modal h2 {
-    font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+html[data-theme="pastel"] #annotate-modal h2,
+html[data-theme="forest"] #settings-modal h2,
+html[data-theme="space"] #settings-modal h2,
+html[data-theme="pastel"] #settings-modal h2,
+html[data-theme="forest"] #apkg-paths-modal h2,
+html[data-theme="space"] #apkg-paths-modal h2,
+html[data-theme="pastel"] #apkg-paths-modal h2 {
+    font-family: 'Silkscreen', 'IBM Plex Mono', monospace;
     letter-spacing: 0.02em;
+}
+
+/* Typographie éditoriale Newsreader pour Carnet */
+html[data-theme="scrapbook"] #app-title,
+html[data-theme="scrapbook"] .scrapbook-caption,
+html[data-theme="scrapbook"] #tutorial-modal h2,
+html[data-theme="scrapbook"] #settings-modal h2,
+html[data-theme="scrapbook"] #export-apkg-modal h2,
+html[data-theme="scrapbook"] #apkg-paths-modal h2,
+html[data-theme="scrapbook"] #annotate-modal h2,
+html[data-theme="scrapbook"] dialog h2 {
+    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    letter-spacing: -0.005em;
 }
 
 input[type="text"],
 textarea,
 select,
 .math-preview-box {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
     letter-spacing: normal !important;
+}
+
+/* Glyphes mathématiques uniformes dans CLAVIER MATH (STIX Two Math uniquement) */
+.math-btn.math-glyph-btn {
+    font-family: 'STIX Two Math', 'Cambria Math', serif !important;
+    font-size: 0.88rem;
+    line-height: 1.05;
+    min-width: 1.65rem;
+    min-height: 1.55rem;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.math-glyph-underline {
+    display: inline-block;
+    border-bottom: 1.5px solid currentColor;
+    padding-bottom: 0.5px;
+    line-height: 0.96;
+    font-style: italic;
+    font-size: 0.92em;
 }
 
 .MathJax,
@@ -200,13 +360,257 @@ label,
     justify-content: center;
 }
 
-/* Anneau de focus clavier visible sur les 6 thèmes */
+/* Anneau de focus clavier uniquement sur les 6 thèmes (jamais après un clic souris) */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+summary:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible),
+[role="dialog"][tabindex="-1"]:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
     outline: 2px solid var(--c-secondary, var(--c-primary));
     outline-offset: 2px;
+}
+
+/* Retour tactile discret sur les contrôles interactifs */
+@media (prefers-reduced-motion: no-preference) {
+    .math-btn:active,
+    .toggle-btn:active,
+    .prefix-btn:active,
+    .quality-seg-btn:active,
+    #btn-submit:active,
+    #btn-undo:active,
+    #btn-open-pdf:active,
+    .empty-open-pdf-cue:active {
+        transform: translateY(1px);
+    }
+}
+
+/* Structure partagée de la barre latérale : sections plein cadre + tiroirs fluides */
+.sidebar-section {
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--c-border);
+    background: transparent;
+}
+
+.drawer-trigger {
+    padding: 0.55rem 0.875rem;
+    min-height: 36px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.drawer-trigger-slim {
+    padding: 0.42rem 0.875rem;
+    min-height: 31px;
+}
+
+.drawer-trigger:hover {
+    background-color: color-mix(in srgb, var(--c-text) 4%, transparent);
+}
+
+.drawer-body {
+    padding: 0.25rem 0.875rem 0.7rem;
+}
+
+/* Accordéon CSS Grid fluide (0fr -> 1fr, ~220ms) compatible .hidden / aria-expanded */
+.drawer-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+}
+
+.drawer-collapse:has(> .drawer-collapse-inner > .drawer-body:not(.hidden)) {
+    grid-template-rows: 1fr;
+    visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .drawer-collapse {
+        transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
+    }
+    .drawer-collapse:has(> .drawer-collapse-inner > .drawer-body:not(.hidden)) {
+        transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+}
+
+.drawer-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Garde le DOM visible pour la transition fluide tout en masquant à l'accessibilité quand replié */
+.drawer-collapse-inner > .drawer-body.hidden {
+    display: flex;
+}
+
+/* Empêche le découpage du menu déroulant AnkiConnect #deck-dropdown */
+#config-drawer-collapse:has(#deck-dropdown:not(.hidden)) > .drawer-collapse-inner {
+    overflow: visible;
+}
+
+/* Sous-accordéon fluide multi-navigateurs (Modèle / Qualité image) */
+.sub-drawer-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+}
+
+#config-advanced-details.is-expanded .sub-drawer-collapse,
+#config-advanced-details[open]:not(.is-closing) .sub-drawer-collapse {
+    grid-template-rows: 1fr;
+}
+
+#config-advanced-details.is-closing .sub-drawer-collapse {
+    grid-template-rows: 0fr;
+}
+
+.sub-drawer-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+#config-advanced-details .details-chevron {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#config-advanced-details.is-expanded .details-chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sub-drawer-collapse {
+        transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+/* Zone de composition flexible : Recto + Verso + Emplacement capture PDF */
+#card-compose-area {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.compose-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.65rem 0.875rem;
+    min-height: fit-content;
+}
+
+#recto-section {
+    flex: 1 0 auto;
+    border-bottom: 1px solid var(--c-border);
+}
+
+#verso-section {
+    flex: 1.55 0 auto;
+    padding-bottom: 0.75rem;
+}
+
+.compose-textarea {
+    flex: 1 0 76px;
+    min-height: 76px;
+    resize: none !important;
+    line-height: 1.45;
+}
+
+/* Fil d'Ariane compact unifié pour les chemins .apkg */
+.apkg-breadcrumb-shell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    background-color: var(--c-well);
+    border: 1px solid var(--c-border);
+    border-radius: 5px;
+    padding: 2px 4px;
+    min-height: 28px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.apkg-breadcrumb-shell:focus-within {
+    border-color: var(--c-secondary, var(--c-primary));
+    box-shadow: 0 0 0 1px var(--c-glow);
+}
+
+.apkg-crumb-seg {
+    background: transparent;
+    border: 1px solid transparent;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.apkg-crumb-seg:hover,
+.apkg-crumb-seg:focus-within {
+    background-color: color-mix(in srgb, var(--c-text) 6%, transparent);
+    border-color: color-mix(in srgb, var(--c-border) 80%, transparent);
+}
+
+.apkg-crumb-sep {
+    opacity: 0.7;
+    padding: 0 1px;
+}
+
+.apkg-crumb-add {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--c-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.apkg-crumb-add:hover {
+    color: var(--c-secondary, var(--c-primary));
+    background-color: color-mix(in srgb, var(--c-secondary, var(--c-primary)) 12%, transparent);
+    border-color: color-mix(in srgb, var(--c-secondary, var(--c-primary)) 35%, transparent);
+}
+
+/* Révélation au survol/focus des boutons × sur les puces favoris et segments de fil d'Ariane */
+@media (hover: hover) and (pointer: fine) {
+    .fav-chip-remove,
+    .apkg-crumb-del {
+        opacity: 0;
+        max-width: 0;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin-left: 0 !important;
+        overflow: hidden;
+        pointer-events: none;
+        transition: opacity 0.14s ease, max-width 0.16s ease, padding 0.14s ease;
+    }
+
+    .fav-path-chip:hover .fav-chip-remove,
+    .fav-path-chip:focus-within .fav-chip-remove,
+    .apkg-crumb-seg:hover .apkg-crumb-del,
+    .apkg-crumb-seg:focus-within .apkg-crumb-del {
+        opacity: 0.85;
+        max-width: 18px;
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+        pointer-events: auto;
+    }
+
+    .fav-path-chip .fav-chip-remove:hover,
+    .apkg-crumb-seg .apkg-crumb-del:hover {
+        opacity: 1;
+    }
+}
+
+/* Groupe segmenté Qualité image */
+.quality-seg-group {
+    background-color: var(--c-well);
+    border: 1px solid var(--c-border);
 }
 
 .modal-scroll-body {
@@ -316,43 +720,149 @@ summary:focus-visible,
     white-space: nowrap;
 }
 
-/* Conteneurs d'images Recto / Verso */
+/* Conteneurs d'images Recto / Verso — zone de viseur de capture PDF */
 .img-container {
-    resize: vertical;
+    resize: none !important;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    min-height: 64px;
-    max-height: 240px;
+    min-height: 84px;
+    max-height: none;
+    position: relative;
+}
+
+#verso-container {
+    flex: 1.15 1 84px;
+    min-height: 84px;
+}
+
+.img-container.capture-dropzone:not(:has(.capture-preview-wrap)) {
+    border-style: dashed !important;
+    border-width: 1.5px !important;
+    border-color: var(--c-border) !important;
+    background-color: color-mix(in srgb, var(--c-well) 72%, transparent) !important;
+    background-image: none !important;
+}
+
+.capture-dropzone-empty {
+    color: var(--c-dim);
+}
+
+.capture-dropzone-icon {
+    opacity: 0.72;
+    color: var(--c-muted);
 }
 
 .img-container.hidden {
     display: none !important;
 }
 
-#recto-container:empty {
-    position: relative;
-    align-items: center;
-    justify-content: center;
+#left-panel:has(#btn-target-recto.active) #recto-container,
+#left-panel:has(#btn-target-verso.active) #verso-container {
+    border-color: color-mix(in srgb, var(--c-primary) 58%, var(--c-border)) !important;
 }
 
-#recto-container:empty::before {
-    content: "Les captures PDF s'ajouteront ici (Recto).";
-    font-size: 0.75rem;
-    color: var(--c-dim, #6b7280);
-    text-align: center;
-    padding: 0.75rem;
+#left-panel:has(#btn-target-recto.active) #recto-container .capture-dropzone-icon,
+#left-panel:has(#btn-target-verso.active) #verso-container .capture-dropzone-icon {
+    color: var(--c-secondary, var(--c-primary));
+}
+
+#recto-container:has(.capture-preview-wrap),
+#verso-container:has(.capture-preview-wrap),
+.img-container.capture-dropzone:has(.capture-preview-wrap) {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0.35rem;
+}
+
+.capture-thumb-card {
+    background-color: #ffffff;
+}
+
+.capture-preview-wrap img {
+    display: block;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    max-height: 240px;
+    object-fit: contain;
+}
+
+/* Canevas vide interactif + superposition glisser-déposer PDF */
+#pdf-empty-state {
+    cursor: pointer;
+}
+
+.empty-open-pdf-cue {
+    margin-top: 0.85rem;
+    padding: 0.35rem 0.78rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.25;
+    border-radius: 4px;
+    border: 1px solid var(--c-border);
+    background-color: color-mix(in srgb, var(--c-panel) 88%, transparent);
+    color: var(--c-secondary, var(--c-primary));
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.empty-open-pdf-cue:hover {
+    border-color: var(--c-secondary, var(--c-primary));
+    background-color: color-mix(in srgb, var(--c-secondary, var(--c-primary)) 12%, var(--c-panel));
+}
+
+#pdf-drop-overlay {
+    display: none;
+    position: absolute;
+    inset: 44px 12px 12px;
+    z-index: 35;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
 }
 
-html[lang="en"] #recto-container:empty::before {
-    content: "PDF captures will appear here (Front).";
+#right-panel.pdf-drag-over #pdf-drop-overlay {
+    display: flex;
 }
 
-#left-panel:has(#btn-target-recto.active) #recto-container,
-#left-panel:has(#btn-target-verso.active) #verso-container {
-    border-color: color-mix(in srgb, var(--c-secondary, var(--accent, #93be76)) 65%, transparent) !important;
+.pdf-drop-frame {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border: 2px dashed var(--c-secondary, var(--c-primary));
+    border-radius: 6px;
+    background-color: color-mix(in srgb, var(--c-bg) 78%, transparent);
+    color: var(--c-secondary, var(--c-primary));
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+.pdf-drop-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+/* Masque complètement l'état vide et gèle/masque les animations ambiantes dès qu'un PDF est ouvert */
+html.pdf-open #pdf-empty-state {
+    display: none !important;
+}
+
+html.pdf-open #forest-backdrop .forest-firefly,
+html.pdf-open #forest-backdrop .forest-sunbeam,
+html.pdf-open #space-starfield .space-star,
+html.pdf-open #space-starfield .space-shooting-star,
+html.pdf-open #pastel-room-backdrop .pastel-twinkle {
+    display: none !important;
+    animation-play-state: paused !important;
 }
 
 /* Guidage visuel de l'environnement LaTeX dans le Clavier Math */
@@ -413,9 +923,9 @@ html[lang="en"] #recto-container:empty::before {
 }
 
 #math-env-status.is-outside {
-    border-color: color-mix(in srgb, var(--c-secondary) 55%, var(--c-border));
-    background-color: color-mix(in srgb, var(--c-secondary) 12%, var(--c-well));
-    color: var(--c-secondary);
+    border-color: var(--c-border);
+    background-color: var(--c-well);
+    color: var(--c-muted);
 }
 
 #math-env-status.is-inside {
@@ -429,8 +939,8 @@ html[lang="en"] #recto-container:empty::before {
     line-height: 1.4;
     padding: 6px 8px;
     border-radius: 4px;
-    border: 1px solid color-mix(in srgb, var(--c-secondary) 45%, var(--c-border));
-    background-color: color-mix(in srgb, var(--c-secondary) 9%, var(--c-panel));
+    border: 1px solid var(--c-border);
+    background-color: var(--c-well);
     color: var(--c-text);
 }
 
@@ -438,25 +948,28 @@ html[lang="en"] #recto-container:empty::before {
     display: inline-flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    font-family: 'STIX Two Math', 'Cambria Math', serif;
     line-height: 1;
-    margin-top: -2px;
+    transform: translateY(-1.5px);
 }
 
 .math-vec-arrow {
-    font-family: system-ui, -apple-system, sans-serif;
-    font-size: 0.56rem;
-    line-height: 0.65;
-    margin-bottom: -1px;
+    font-family: 'STIX Two Math', 'Cambria Math', serif;
+    font-size: 0.52rem;
+    line-height: 0.52;
+    margin-bottom: 0;
 }
 
 .math-vec-letter {
+    font-family: 'STIX Two Math', 'Cambria Math', serif;
     font-style: italic;
-    line-height: 0.95;
+    font-size: 0.92em;
+    line-height: 0.92;
 }
 
 .math-delim-btn.is-needed {
-    border-color: var(--c-secondary) !important;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-secondary) 45%, transparent), 0 0 8px var(--c-glow);
+    border-color: var(--c-border) !important;
 }
 
 #math-symbols-section:not(.hidden):not([hidden]) {
@@ -498,13 +1011,30 @@ html[lang="en"] #recto-container:empty::before {
     -webkit-backdrop-filter: blur(4px);
 }
 
-#tutorial-modal > div,
+#settings-modal > div {
+    width: 92vw;
+    max-width: 580px;
+    max-height: 86vh;
+    max-height: 86dvh;
+}
+
+#tutorial-modal > div {
+    width: 92vw;
+    max-width: 660px;
+    max-height: 86vh;
+    max-height: 86dvh;
+}
+
 #export-apkg-modal > div {
+    width: 92vw;
+    max-width: 680px;
     max-height: 86vh;
     max-height: 86dvh;
 }
 
 #apkg-paths-modal > div {
+    width: 92vw;
+    max-width: 920px;
     max-height: 88vh;
     max-height: 88dvh;
 }
@@ -720,8 +1250,8 @@ html:not(.is-apkg-mode) #btn-open-apkg-paths {
     }
 
     #left-panel-scroll {
-        padding: 0.65rem !important;
-        gap: 0.65rem !important;
+        padding: 0 !important;
+        gap: 0 !important;
     }
 
     #left-panel-footer {
@@ -1199,8 +1729,8 @@ html.pdf-open .space-planet-float {
     }
 
     #left-panel-scroll {
-        padding: 0.75rem !important;
-        gap: 0.75rem !important;
+        padding: 0 !important;
+        gap: 0 !important;
     }
 
     #left-panel-footer {
@@ -1360,12 +1890,14 @@ dialog#pdf-password-dialog::backdrop {
 }
 
 #math-kb-header {
+    display: flex;
     align-items: center;
     gap: 0.25rem;
+    min-height: 36px;
 }
 
 #btn-toggle-math {
-    padding: 0.625rem 0.2rem 0.625rem 0.625rem;
+    padding: 0.55rem 0.2rem 0.55rem 0.875rem;
     transition: color 0.15s ease;
 }
 
@@ -1378,7 +1910,7 @@ dialog#pdf-password-dialog::backdrop {
     align-items: center;
     justify-content: flex-end;
     gap: 0.375rem;
-    padding: 0.625rem 0.625rem 0.625rem 0.2rem;
+    padding: 0.55rem 0.875rem 0.55rem 0.2rem;
     color: var(--c-muted);
     cursor: pointer;
     transition: color 0.15s ease;
@@ -1528,32 +2060,31 @@ html[data-theme="pastel"] {
     position: fixed;
     pointer-events: none;
     z-index: 74;
-    border-radius: 8px;
+    border-radius: 6px;
     transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
-    animation: tourCalloutPulse 1.9s ease-in-out infinite;
 }
 
 .tour-callout-ring.tour-callout-c1 {
-    border: 2.5px solid var(--tour-c1);
+    border: 2px solid var(--tour-c1);
     background: transparent;
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4), 0 0 18px var(--tour-c1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tour-c1) 24%, transparent);
 }
 
 .tour-callout-ring.tour-callout-c2 {
-    border: 2.5px solid var(--tour-c2);
+    border: 2px solid var(--tour-c2);
     background: transparent;
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4), 0 0 18px var(--tour-c2);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tour-c2) 24%, transparent);
 }
 
 .tour-callout-tag {
     position: absolute;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.2;
-    padding: 2px 6px;
+    padding: 1px 6px;
     border-radius: 9999px;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
     pointer-events: none;
 }
 
@@ -1715,44 +2246,278 @@ html[data-theme="pastel"] {
     gap: 0.75rem;
     width: 100%;
     text-align: left;
-    padding: 0.65rem 0.75rem;
-    border-radius: 0.625rem;
-    background: var(--c-well);
-    border: 1px solid var(--c-border);
+    padding: 0.65rem 0.5rem;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
     color: var(--c-text);
     cursor: pointer;
-    transition: border-color 0.16s ease, transform 0.14s ease, background-color 0.16s ease;
+    transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .tour-topic-card:hover {
-    border-color: var(--c-primary);
-    transform: translateY(-1px);
+    background: color-mix(in srgb, var(--c-primary) 8%, transparent);
+}
+
+.tour-topic-card:hover .tour-topic-arrow {
+    color: var(--c-secondary, var(--c-primary));
+    transform: translateX(2px);
+}
+
+.tour-topic-arrow {
+    color: var(--c-dim);
+    transition: transform 0.14s ease, color 0.14s ease;
 }
 
 .tour-topic-icon {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 0.5rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 0.375rem;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    background: var(--c-panel);
-    border: 1px solid var(--c-border);
-    color: var(--c-primary);
-    font-weight: 800;
-    font-size: 0.875rem;
+    background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+    border: 0;
+    color: var(--c-secondary, var(--c-primary));
 }
 
 .tour-topic-done {
     font-size: 10px;
-    font-weight: 700;
-    padding: 0.1rem 0.4rem;
+    font-weight: 600;
+    padding: 0.08rem 0.42rem;
     border-radius: 9999px;
-    background: rgba(34, 197, 94, 0.18);
-    color: #4ade80;
-    border: 1px solid rgba(34, 197, 94, 0.35);
+    background: color-mix(in srgb, var(--c-primary) 14%, transparent);
+    color: var(--c-secondary, var(--c-primary));
+    border: 0;
     flex-shrink: 0;
+}
+
+/* --- Modales unifiées (épurées, filets 1px, adaptées aux 6 thèmes) --- */
+.anki-modal-card {
+    background-color: var(--c-panel) !important;
+    border: 1px solid var(--c-border) !important;
+    color: var(--c-text);
+}
+
+.anki-modal-close {
+    padding: 0.25rem;
+    border-radius: 0.35rem;
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.anki-modal-close:hover {
+    background-color: color-mix(in srgb, var(--c-text) 8%, transparent);
+    color: var(--c-text) !important;
+}
+
+.anki-seg-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    background-color: var(--c-well);
+    border: 1px solid var(--c-border);
+}
+
+.anki-seg-tab {
+    padding: 0.32rem 0.5rem;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 0.3rem;
+    color: var(--c-muted);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.anki-seg-tab:hover {
+    color: var(--c-text);
+}
+
+.anki-seg-tab.active {
+    background-color: var(--c-panel);
+    color: var(--c-text);
+    box-shadow: 0 1px 2px var(--c-shadow);
+}
+
+.anki-btn-secondary {
+    background: transparent !important;
+    color: var(--c-text) !important;
+    border: 1px solid var(--c-border) !important;
+    box-shadow: none !important;
+}
+
+.anki-btn-secondary:hover {
+    border-color: var(--c-primary) !important;
+    background-color: color-mix(in srgb, var(--c-primary) 10%, transparent) !important;
+}
+
+.anki-guide-tabs {
+    gap: 0.25rem;
+}
+
+.anki-guide-tab {
+    padding: 0.45rem 0.7rem;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--c-muted);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.anki-guide-tab:hover {
+    color: var(--c-text);
+}
+
+.anki-guide-tab.active {
+    color: var(--c-secondary, var(--c-primary));
+    border-bottom-color: var(--c-primary);
+}
+
+#tour-hub-list .tour-topic-card + .tour-topic-card {
+    border-top: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent);
+}
+
+#guide-tab-body {
+    padding: 16px 4px;
+    min-height: 320px;
+    max-height: 54vh;
+}
+
+.guide-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.guide-row {
+    padding: 12px 0;
+}
+
+.guide-row:first-child {
+    padding-top: 0;
+}
+
+.guide-row:last-child {
+    padding-bottom: 0;
+}
+
+.guide-row + .guide-row {
+    border-top: 1px solid color-mix(in srgb, var(--c-border) 55%, transparent);
+}
+
+.guide-row-head {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.25rem;
+}
+
+.guide-row-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--c-text);
+}
+
+.guide-row-badge {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c-primary) 12%, var(--c-well));
+    color: var(--c-secondary, var(--c-primary));
+    border: 1px solid color-mix(in srgb, var(--c-primary) 28%, var(--c-border));
+}
+
+.guide-row-desc {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--c-muted);
+}
+
+.guide-section-heading {
+    margin: 0 0 0.65rem 0;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--c-dim);
+}
+
+.guide-section-divided {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent);
+}
+
+.guide-kbd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    row-gap: 0.55rem;
+}
+
+@media (max-width: 520px) {
+    .guide-kbd-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.guide-kbd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.28rem 0;
+    font-size: 0.75rem;
+    color: var(--c-text);
+}
+
+.guide-kbd-label {
+    min-width: 0;
+    color: var(--c-muted);
+}
+
+.guide-list kbd,
+.guide-rows kbd,
+.guide-kbd-grid kbd {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.68rem;
+    padding: 0.08rem 0.34rem;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    background-color: var(--c-well);
+    border: 1px solid var(--c-border);
+    box-shadow: 0 1px 0 var(--c-border);
+    color: var(--c-text);
+}
+
+#apkg-paths-dropzone.is-compact {
+    flex-direction: row;
+    justify-content: center;
+    padding: 0.48rem 0.85rem !important;
+    background: transparent !important;
+}
+
+.theme-picker-compact .theme-card {
+    gap: 0.3rem;
+    padding: 0.38rem;
+}
+
+.theme-picker-compact .theme-swatch-bg {
+    height: 1.45rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2032,7 +2797,7 @@ html[data-theme="pastel"] {
     white-space: nowrap;
 }
 
-/* --- Sélecteur de langue segmenté dans le tutoriel (🌐 FR | EN) --- */
+/* --- Sélecteur de langue segmenté dans le tutoriel (FR | EN) --- */
 .tour-lang-switcher {
     display: inline-flex;
     align-items: center;
@@ -2095,11 +2860,7 @@ html[data-theme="pastel"] {
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.tags-slim-bar:hover,
-.tags-slim-bar:has(#tags-content:not(.hidden)) {
-    border-color: var(--c-border);
-}
-
 #tags-section .tags-input-shell {
     background-color: var(--c-well);
+    border: 1px solid var(--c-border);
 }

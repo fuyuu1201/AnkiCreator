@@ -511,8 +511,9 @@ img {
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'text-gray-400 hover:text-red-400 leading-none px-0.5';
+            delBtn.className = 'fav-chip-remove text-gray-400 hover:text-red-400 leading-none px-0.5';
             delBtn.title = t('removeFavTitle', { path: favPath });
+            delBtn.setAttribute('aria-label', t('removeFavTitle', { path: favPath }));
             delBtn.textContent = '×';
             delBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -638,20 +639,31 @@ img {
         state.exportPathSegments.forEach((seg, idx) => {
             if (idx > 0) {
                 const sep = document.createElement('span');
-                sep.className = 'text-[11px] font-mono font-bold text-theme-accent select-none';
+                sep.className = compact
+                    ? 'apkg-crumb-sep text-[10px] font-mono font-semibold text-theme-accent select-none'
+                    : 'text-[11px] font-mono font-bold text-theme-accent select-none';
                 sep.textContent = '::';
                 containerEl.appendChild(sep);
             }
 
             const pill = document.createElement('div');
-            pill.className = 'flex items-center bg-theme-bg border border-theme-border rounded px-1.5 py-0.5 gap-1 focus-within:border-theme-accent';
+            pill.className = compact
+                ? 'apkg-crumb-seg flex items-center gap-0.5 rounded px-1 py-0.5'
+                : 'flex items-center bg-theme-bg border border-theme-border rounded px-1.5 py-0.5 gap-1 focus-within:border-theme-accent';
 
             const input = document.createElement('input');
             input.type = 'text';
             input.value = seg;
             input.placeholder = idx === 0 ? t('folderPlaceholder') : t('subfolderPlaceholder');
-            input.className = 'inline-clean-input bg-transparent text-xs text-theme-text focus:outline-none min-w-[54px] max-w-[155px]';
-            input.style.width = `${Math.max(58, (seg.length + 2) * 7.2)}px`;
+            input.className = compact
+                ? 'inline-clean-input bg-transparent text-xs text-theme-text focus:outline-none min-w-[60px] max-w-[155px]'
+                : 'inline-clean-input bg-transparent text-xs text-theme-text focus:outline-none min-w-[66px] max-w-[165px]';
+            const calcSegWidth = (val) => {
+                const phLen = (input.placeholder || '').length;
+                const charBasis = val.length > 0 ? val.length : Math.max(seg.length, phLen);
+                return `${Math.max(compact ? 66 : 74, (charBasis + 1.5) * (compact ? 6.8 : 7.2))}px`;
+            };
+            input.style.width = calcSegWidth(seg);
 
             input.addEventListener('input', (e) => {
                 const val = e.target.value;
@@ -663,7 +675,7 @@ img {
                     return;
                 }
                 state.exportPathSegments[idx] = val;
-                input.style.width = `${Math.max(58, (val.length + 2) * 7.2)}px`;
+                input.style.width = calcSegWidth(val);
                 savePathSegments();
                 updatePathTextLightweight();
             });
@@ -690,8 +702,11 @@ img {
             if (state.exportPathSegments.length > 1) {
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
-                delBtn.className = 'text-gray-500 hover:text-red-400 text-xs leading-none px-0.5';
+                delBtn.className = compact
+                    ? 'apkg-crumb-del text-gray-500 hover:text-red-400 text-xs leading-none px-0.5'
+                    : 'text-gray-500 hover:text-red-400 text-xs leading-none px-0.5';
                 delBtn.title = t('deleteLevelTitle');
+                delBtn.setAttribute('aria-label', t('deleteLevelTitle'));
                 delBtn.textContent = '×';
                 delBtn.addEventListener('click', () => {
                     state.exportPathSegments.splice(idx, 1);
@@ -713,7 +728,9 @@ img {
 
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
-        addBtn.className = 'prefix-btn apkg-add-level-btn text-[10px] px-1.5 py-0.5 font-semibold';
+        addBtn.className = compact
+            ? 'apkg-add-level-btn apkg-crumb-add text-[10px] px-1.5 py-0.5 font-semibold ml-auto'
+            : 'prefix-btn apkg-add-level-btn text-[10px] px-1.5 py-0.5 font-semibold';
         addBtn.title = t('addSubfolderTitle');
         addBtn.textContent = compact ? t('addLevelBtn') : t('addSubfolderBtn');
         addBtn.addEventListener('click', () => {
@@ -920,6 +937,11 @@ img {
             exportBar.classList.toggle('flex', isApkg);
         }
         if (btnSync) btnSync.classList.toggle('hidden', isApkg);
+        const apiKeyRow = document.getElementById('settings-ankiconnect-key-row');
+        if (apiKeyRow) {
+            apiKeyRow.classList.toggle('hidden', isApkg);
+            apiKeyRow.classList.toggle('flex', !isApkg);
+        }
         const statusPill = document.getElementById('status-pill');
         if (statusPill) {
             statusPill.classList.toggle('hidden', isApkg);

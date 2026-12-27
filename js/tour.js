@@ -34,19 +34,31 @@
     // --- Générateur léger de PDF d'exemple (100 % local, zéro fichier externe) ---
     const createSampleLessonPdfFile = (lang = 'en') => {
         const isFr = lang === 'fr';
-        const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+        const esc = (s) => {
+            let out = '';
+            const str = String(s);
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                const code = ch.charCodeAt(0);
+                if (ch === '\\') out += '\\\\';
+                else if (ch === '(') out += '\\(';
+                else if (ch === ')') out += '\\)';
+                else if (code >= 0x80 && code <= 0xff) out += '\\' + code.toString(8).padStart(3, '0');
+                else out += ch;
+            }
+            return out;
+        };
 
         const title = isFr ? 'Exemple de cours - Tutoriel AnkiCreator' : 'Sample Lesson - AnkiCreator Tour';
         const subtitle = isFr ? 'Utilise cette page pour tester la capture et l\'occultation' : 'Use this sample page to try cropping & image occlusion';
-        const thmTitle = isFr ? 'Theoreme de Pythagore' : 'Pythagorean Theorem';
-        const thmLine1 = isFr ? 'Dans un triangle rectangle d\'hypotenuse c :' : 'In any right triangle with hypotenuse c:';
-        const thmFormula = 'a^2 + b^2 = c^2';
-        const thmHint = isFr ? '[ Trace un cadre ici pour t\'entrainer a capturer ! ]' : '[ Drag a rectangle here to practice cropping! ]';
-        const defTitle = isFr ? 'Identite d\'Euler' : 'Euler\'s Identity';
-        const defLine1 = isFr ? 'Relie les 5 constantes fondamentales des mathematiques :' : 'Connects the 5 fundamental constants of mathematics:';
-        const defFormula = 'e^(i * pi) + 1 = 0';
+        const thmTitle = isFr ? 'Théorème de Pythagore' : 'Pythagorean Theorem';
+        const thmLine1 = isFr ? 'Dans un triangle rectangle d\'hypoténuse c :' : 'In any right triangle with hypotenuse c:';
+        const thmFormula = 'a² + b² = c²';
+        const thmHint = isFr ? '[ Trace un cadre ici pour t\'entraîner à capturer ! ]' : '[ Drag a rectangle here to practice cropping! ]';
+        const defTitle = isFr ? 'Identité d\'Euler' : 'Euler\'s Identity';
+        const defLine1 = isFr ? 'Relie les 5 constantes fondamentales des mathématiques :' : 'Connects the 5 fundamental constants of mathematics:';
         const tipLine = isFr
-            ? 'Astuce : avec de vrais PDF numeriques, active le bouton Texte en haut pour surligner.'
+            ? 'Astuce : avec de vrais PDF numériques, active le bouton Texte en haut pour surligner.'
             : 'Tip: on digital PDFs, toggle Text at the top to highlight and send text in 1 click.';
 
         const ops = [
@@ -55,7 +67,7 @@
             `BT /F2 17 Tf 0.96 0.98 1 rg 60 735 Td (${esc(title)}) Tj ET`,
             `BT /F1 10.5 Tf 0.75 0.84 0.92 rg 60 718 Td (${esc(subtitle)}) Tj ET`,
 
-            // Encadre 1 : Theoreme de Pythagore
+            // Encadré 1 : Théorème de Pythagore
             '0.99 0.95 0.95 rg 42 448 528 232 re f',
             '0.82 0.28 0.28 RG 2 w 42 448 528 232 re S',
             '0.82 0.28 0.28 rg 42 648 528 32 re f',
@@ -64,22 +76,22 @@
             '1 1 1 rg 58 548 250 52 re f',
             '0.85 0.72 0.72 RG 1 w 58 548 250 52 re S',
             `BT /F2 22 Tf 0.1 0.12 0.16 rg 92 567 Td (${esc(thmFormula)}) Tj ET`,
-            '0.16 0.38 0.68 RG 2.2 w 365 510 m 520 510 l 365 612 l h S',
-            '0.16 0.38 0.68 RG 1.2 w 365 524 m 379 524 l 379 510 l S',
+            '0.16 0.38 0.68 RG 2.2 w 365 512 m 520 512 l 365 612 l h S',
+            '0.16 0.38 0.68 RG 1.2 w 365 526 m 379 526 l 379 512 l S',
             'BT /F2 13 Tf 0.16 0.38 0.68 rg 349 558 Td (a) Tj ET',
-            'BT /F2 13 Tf 0.16 0.38 0.68 rg 438 494 Td (b) Tj ET',
+            'BT /F2 13 Tf 0.16 0.38 0.68 rg 438 498 Td (b) Tj ET',
             'BT /F2 13 Tf 0.82 0.28 0.28 rg 450 568 Td (c) Tj ET',
             '0.94 0.98 0.92 rg 58 464 496 28 re f',
             '0.35 0.62 0.32 RG 1 w [4 3] 0 d 58 464 496 28 re S [] 0 d',
             `BT /F2 11 Tf 0.18 0.45 0.16 rg 118 474 Td (${esc(thmHint)}) Tj ET`,
 
-            // Encadre 2 : Identite d'Euler
+            // Encadré 2 : Identité d'Euler
             '0.94 0.96 0.99 rg 42 266 528 150 re f',
             '0.22 0.44 0.74 RG 1.6 w 42 266 528 150 re S',
             '0.22 0.44 0.74 rg 42 386 528 30 re f',
             `BT /F2 13.5 Tf 1 1 1 rg 58 396 Td (${esc(defTitle)}) Tj ET`,
             `BT /F1 12 Tf 0.12 0.14 0.18 rg 58 358 Td (${esc(defLine1)}) Tj ET`,
-            `BT /F2 21 Tf 0.12 0.22 0.45 rg 178 306 Td (${esc(defFormula)}) Tj ET`,
+            'BT /F2 22 Tf 0.12 0.22 0.45 rg 242 308 Td (e) Tj 9.5 Ts /F2 13 Tf (i) Tj /F3 13 Tf (p) Tj 0 Ts /F2 22 Tf ( + 1 = 0) Tj ET',
 
             // Note en bas de page
             '0.96 0.96 0.97 rg 42 180 528 54 re f',
@@ -90,10 +102,11 @@
         const objects = [
             '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
             '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-            '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>\nendobj\n',
+            '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> /Contents 4 0 R >>\nendobj\n',
             `4 0 obj\n<< /Length ${ops.length} >>\nstream\n${ops}endstream\nendobj\n`,
-            '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
-            '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n'
+            '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n',
+            '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n',
+            '7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>\nendobj\n'
         ];
 
         let pdf = '%PDF-1.4\n';
@@ -641,7 +654,7 @@
         },
         {
             id: 'latex',
-            icon: '∑',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5H6l6 7-6 7h12"/></svg>',
             titleKey: 'topicLatexTitle',
             descKey: 'topicLatexDesc',
             steps: [
@@ -686,7 +699,7 @@
         },
         {
             id: 'text',
-            icon: 'T',
+            icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M12 6v13M9 19h6"/></svg>',
             titleKey: 'topicTextTitle',
             descKey: 'topicTextDesc',
             steps: [
@@ -1035,7 +1048,7 @@
                         </span>
                         <span class="text-[11px] text-gray-400 leading-snug">${utils.escapeHtml(t(topic.descKey))}</span>
                     </span>
-                    <span class="text-theme-accent font-bold text-sm shrink-0" aria-hidden="true">→</span>
+                    <span class="tour-topic-arrow shrink-0" aria-hidden="true"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
                 `;
                 card.addEventListener('click', () => startTopic(topic.id));
                 hubListEl.appendChild(card);

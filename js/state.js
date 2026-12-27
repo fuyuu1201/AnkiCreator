@@ -1112,6 +1112,14 @@ AnkiApp.modalFocus = (() => {
         }
     };
 
+    let lastInputModality = 'pointer';
+    document.addEventListener('pointerdown', () => { lastInputModality = 'pointer'; }, true);
+    document.addEventListener('keydown', (e) => {
+        if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            lastInputModality = 'keyboard';
+        }
+    }, true);
+
     document.addEventListener('keydown', onKeyDown, true);
 
     return {
@@ -1132,6 +1140,11 @@ AnkiApp.modalFocus = (() => {
                 if (!modalEl.isConnected || modalEl.classList.contains('hidden')) return;
                 if (initialFocusEl && initialFocusEl.isConnected && !initialFocusEl.disabled) {
                     initialFocusEl.focus({ preventScroll: true });
+                    return;
+                }
+                if (lastInputModality !== 'keyboard') {
+                    if (!modalEl.hasAttribute('tabindex')) modalEl.setAttribute('tabindex', '-1');
+                    modalEl.focus({ preventScroll: true });
                     return;
                 }
                 const focusables = getFocusable(modalEl);

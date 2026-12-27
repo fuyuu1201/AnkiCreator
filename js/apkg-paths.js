@@ -1489,17 +1489,46 @@
         );
     };
 
+    let activeBatchTab = 'fav';
+
+    const setBatchTab = (tab) => {
+        activeBatchTab = ['fav', 'replace', 'prefix'].includes(tab) ? tab : 'fav';
+        const tabs = [
+            { id: 'fav', btn: 'btn-apkg-tab-fav', panel: 'apkg-batch-panel-fav' },
+            { id: 'replace', btn: 'btn-apkg-tab-replace', panel: 'apkg-batch-panel-replace' },
+            { id: 'prefix', btn: 'btn-apkg-tab-prefix', panel: 'apkg-batch-panel-prefix' }
+        ];
+        tabs.forEach((entry) => {
+            const isActive = entry.id === activeBatchTab;
+            const btn = document.getElementById(entry.btn);
+            const panel = document.getElementById(entry.panel);
+            if (btn) {
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                btn.setAttribute('tabindex', isActive ? '0' : '-1');
+            }
+            if (panel) {
+                panel.classList.toggle('hidden', !isActive);
+                panel.classList.toggle('flex', isActive);
+            }
+        });
+        updateReplaceKeepLeafState();
+    };
+
     const updateReplaceKeepLeafState = () => {
         const findVal = (document.getElementById('apkg-batch-find')?.value || '').trim();
-        const row = document.getElementById('apkg-batch-replace-keep-leaf-row');
-        const checkbox = document.getElementById('apkg-batch-replace-keep-leaf');
-        const hasFind = findVal.length > 0;
+        const row = document.getElementById('apkg-batch-keep-leaf-row');
+        const checkbox = document.getElementById('apkg-batch-keep-leaf');
+        const show = activeBatchTab === 'fav' || activeBatchTab === 'replace';
+        const disableForFind = activeBatchTab === 'replace' && findVal.length > 0;
         if (row) {
-            row.classList.toggle('opacity-60', hasFind);
-            row.classList.toggle('pointer-events-none', hasFind);
+            row.classList.toggle('hidden', !show);
+            row.classList.toggle('flex', show);
+            row.classList.toggle('opacity-50', disableForFind);
+            row.classList.toggle('pointer-events-none', disableForFind);
         }
         if (checkbox) {
-            checkbox.disabled = hasFind;
+            checkbox.disabled = disableForFind;
         }
         const detectedWrap = document.getElementById('apkg-batch-detected-bases');
         if (detectedWrap) {
@@ -1580,8 +1609,13 @@
 
         const refreshVisualState = () => {
             const currentPath = joinSegments(deck.segments);
+            const modified = isDeckModified(deck);
             previewEl.textContent = currentPath;
-            badgeEl.classList.toggle('hidden', !isDeckModified(deck));
+            badgeEl.classList.toggle('hidden', !modified);
+            const diffLine = previewEl.parentElement;
+            if (diffLine?.classList?.contains('apkg-deck-diff-line')) {
+                diffLine.classList.toggle('hidden', !modified);
+            }
             updateSummaryAndButtons();
         };
 
@@ -1673,6 +1707,7 @@
 
     const updateSummaryAndButtons = () => {
         const summaryEl = document.getElementById('apkg-paths-summary');
+        const statusBadge = document.getElementById('apkg-paths-status-badge');
         const batchBar = document.getElementById('apkg-paths-batch-bar');
         const btnDownloadAll = document.getElementById('btn-apkg-paths-download-all');
         const btnMerge = document.getElementById('btn-apkg-paths-merge');
@@ -1684,11 +1719,15 @@
         const modifiedCount = loadedFiles.filter(isFileModified).length;
 
         if (summaryEl) {
+            summaryEl.textContent = t('pathsSubtitleEmpty');
+        }
+        if (statusBadge) {
             if (totalFiles === 0) {
-                summaryEl.textContent = t('pathsSubtitleEmpty');
+                statusBadge.classList.add('hidden');
+                statusBadge.textContent = '';
             } else {
                 const modPart = modifiedCount > 0 ? t('pathsModifiedPart', { count: modifiedCount, s: plural(modifiedCount) }) : '';
-                summaryEl.textContent = t('pathsSummaryLoaded', {
+                statusBadge.textContent = t('pathsSummaryLoaded', {
                     files: totalFiles,
                     fs: plural(totalFiles),
                     decks: totalDecks,
@@ -1697,6 +1736,7 @@
                     cs: plural(totalCards),
                     mod: modPart
                 });
+                statusBadge.classList.remove('hidden');
             }
         }
 
@@ -1713,8 +1753,13 @@
 
         const dropzone = document.getElementById('apkg-paths-dropzone');
         if (dropzone) {
+            dropzone.classList.toggle('is-compact', totalFiles > 0);
             dropzone.classList.toggle('py-2', totalFiles > 0);
             dropzone.classList.toggle('py-8', totalFiles === 0);
+            const titleSpan = dropzone.querySelector('[data-i18n="pathsImportTitle"], [data-i18n="pathsImportMoreBtn"]');
+            if (titleSpan) titleSpan.textContent = totalFiles > 0 ? t('pathsImportMoreBtn') : t('pathsImportTitle');
+            const subSpan = document.getElementById('apkg-paths-drop-status');
+            if (subSpan) subSpan.classList.toggle('hidden', totalFiles > 0);
         }
 
         if (btnMerge) {
@@ -1730,7 +1775,8 @@
                 : t('pathsDownloadModifiedBtn');
             btnDownloadAll.classList.toggle('bg-theme-accent', totalFiles <= 1);
             btnDownloadAll.classList.toggle('text-black', totalFiles <= 1);
-            btnDownloadAll.classList.toggle('prefix-btn', totalFiles > 1);
+            btnDownloadAll.classList.toggle('anki-btn-secondary', totalFiles > 1);
+            btnDownloadAll.classList.remove('prefix-btn');
         }
 
         if (btnClearAll) {
@@ -1755,10 +1801,10 @@
 
         loadedFiles.forEach((fileItem) => {
             const card = document.createElement('div');
-            card.className = 'bg-theme-dark border border-theme-border rounded-lg p-3 flex flex-col gap-2.5';
+            card.className = 'apkg-file-row py-3 first:pt-1 flex flex-col gap-2 border-b border-theme-border/60 last:border-b-0';
 
             const header = document.createElement('div');
-            header.className = 'flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-theme-border/50';
+            header.className = 'flex flex-wrap items-center justify-between gap-2';
 
             const infoCol = document.createElement('div');
             infoCol.className = 'min-w-0 flex-1 flex flex-col gap-0.5';
@@ -1844,14 +1890,14 @@
 
             fileItem.decks.forEach((deck) => {
                 const deckBox = document.createElement('div');
-                deckBox.className = 'flex flex-col gap-1.5 bg-theme-bg/60 border border-theme-border/70 rounded p-2';
+                deckBox.className = 'flex flex-col gap-1.5 pl-1 pt-1.5';
 
                 const topRow = document.createElement('div');
                 topRow.className = 'flex items-center justify-between gap-2 text-[10px]';
                 topRow.innerHTML = `
                     <span class="text-gray-400 truncate" title="${utils.escapeHtml(t('pathsOrigPathTitle'))}">
-                        ${utils.escapeHtml(t('pathsBeforeLabel'))}<span class="font-mono text-gray-300">${utils.escapeHtml(deck.originalPath)}</span>
-                        <span class="text-gray-500">(${deck.cardCount} ${i18n?.isEnglish?.() ? 'card' : 'carte'}${plural(deck.cardCount)})</span>
+                        <span class="font-mono text-gray-300">${utils.escapeHtml(deck.originalPath)}</span>
+                        <span class="text-gray-500 ml-1">(${deck.cardCount} ${i18n?.isEnglish?.() ? 'card' : 'carte'}${plural(deck.cardCount)})</span>
                     </span>
                 `;
 
@@ -1880,8 +1926,8 @@
                 builderEl.className = 'flex flex-wrap items-center gap-1';
 
                 const previewLine = document.createElement('div');
-                previewLine.className = 'text-[11px] font-mono text-gray-400 truncate';
-                previewLine.innerHTML = utils.escapeHtml(t('pathsAfterLabel'));
+                previewLine.className = 'apkg-deck-diff-line hidden text-[11px] font-mono text-gray-400 truncate';
+                previewLine.innerHTML = `<span class="text-gray-500">${utils.escapeHtml(deck.originalPath)}</span> <span class="text-gray-500">→</span> `;
                 const previewEl = document.createElement('span');
                 previewEl.className = 'text-theme-accent font-semibold';
                 previewLine.appendChild(previewEl);
@@ -1932,7 +1978,8 @@
         if (errors.length > 0) {
             showModalFeedback(errors[0], true);
         } else if (added > 0) {
-            showModalFeedback(t('pathsFilesLoadedMsg', { count: added, s: plural(added) }));
+            const box = document.getElementById('apkg-paths-feedback');
+            if (box) box.classList.add('hidden');
         }
     };
 
@@ -1951,7 +1998,7 @@
             if (cleanParts.length === 0) {
                 return showModalFeedback(t('pathsReplaceInvalidErr'), true);
             }
-            const keepLeaf = document.getElementById('apkg-batch-replace-keep-leaf')?.checked ?? true;
+            const keepLeaf = document.getElementById('apkg-batch-keep-leaf')?.checked ?? true;
             const { count, normalizedPath } = applyTargetPathToAllDecks(cleanParts.join('::'), keepLeaf);
             return showModalFeedback(
                 keepLeaf
@@ -2122,6 +2169,7 @@
             e.target.value = '';
         });
 
+        const modalCard = modal?.querySelector('.anki-modal-card') || modal?.firstElementChild;
         if (dropzone) {
             ['dragenter', 'dragover'].forEach((evt) => {
                 dropzone.addEventListener(evt, (e) => {
@@ -2143,6 +2191,41 @@
                 }
             });
         }
+        if (modalCard) {
+            ['dragenter', 'dragover'].forEach((evt) => {
+                modalCard.addEventListener(evt, (e) => {
+                    if (!e.dataTransfer?.types?.includes('Files')) return;
+                    e.preventDefault();
+                    dropzone?.classList.add('drag-over');
+                });
+            });
+            modalCard.addEventListener('dragleave', (e) => {
+                if (!modalCard.contains(e.relatedTarget)) dropzone?.classList.remove('drag-over');
+            });
+            modalCard.addEventListener('drop', (e) => {
+                dropzone?.classList.remove('drag-over');
+                if (e.target.closest('#apkg-paths-dropzone')) return;
+                if (e.dataTransfer?.files?.length) {
+                    e.preventDefault();
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+        }
+
+        const tabOrder = ['fav', 'replace', 'prefix'];
+        tabOrder.forEach((tabId) => {
+            const btn = document.getElementById(`btn-apkg-tab-${tabId}`);
+            btn?.addEventListener('click', () => setBatchTab(tabId));
+            btn?.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                const idx = tabOrder.indexOf(tabId);
+                const next = tabOrder[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabOrder.length) % tabOrder.length];
+                setBatchTab(next);
+                document.getElementById(`btn-apkg-tab-${next}`)?.focus();
+            });
+        });
+        setBatchTab('fav');
 
         document.getElementById('btn-apkg-paths-fav-ok')?.addEventListener('click', confirmPathsFavAdd);
         document.getElementById('apkg-paths-fav-add-input')?.addEventListener('keydown', (e) => {
