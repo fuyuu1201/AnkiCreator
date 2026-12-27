@@ -395,6 +395,7 @@ img {
         } catch {}
         if (!state.savedDeckPaths.includes(clean)) {
             state.savedDeckPaths.push(clean);
+            AnkiApp.cloudSync?.clearTombstone?.('savedDeckPaths', clean);
             saveDeckPathsMemory();
         }
     };
@@ -578,6 +579,7 @@ img {
                 rmBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     state.savedDeckPaths = state.savedDeckPaths.filter(p => p !== path);
+                    AnkiApp.cloudSync?.recordTombstone?.('savedDeckPaths', path);
                     saveDeckPathsMemory();
                     renderDecksMemoryBar();
                 });

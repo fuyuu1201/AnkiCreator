@@ -1837,34 +1837,46 @@
         : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     let draftSaveTimer = null;
 
+    const persistDraftNow = () => {
+        try {
+            const payload = {
+                ownerTabId: DRAFT_TAB_ID,
+                front: dom.frontInput.value,
+                back: dom.backInput.value,
+                targetCapture: state.targetCapture,
+                tags: [...(state.activeTags || [])],
+                updatedAt: Date.now()
+            };
+            if (!payload.front && !payload.back && payload.tags.length === 0) {
+                const existingRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
+                if (existingRaw) {
+                    const existing = JSON.parse(existingRaw);
+                    if (existing?.ownerTabId && existing.ownerTabId !== DRAFT_TAB_ID) return;
+                }
+                localStorage.removeItem(DRAFT_STORAGE_KEY);
+                AnkiApp.cloudSync?.recordTombstone?.('drafts', 'active');
+                AnkiApp.cloudSync?.schedulePush?.();
+            } else {
+                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
+                AnkiApp.cloudSync?.clearTombstone?.('drafts', 'active');
+                AnkiApp.cloudSync?.schedulePush?.();
+            }
+        } catch {}
+    };
+
     const saveDraft = () => {
         clearTimeout(draftSaveTimer);
         draftSaveTimer = setTimeout(() => {
-            try {
-                const payload = {
-                    ownerTabId: DRAFT_TAB_ID,
-                    front: dom.frontInput.value,
-                    back: dom.backInput.value,
-                    targetCapture: state.targetCapture,
-                    tags: [...(state.activeTags || [])],
-                    updatedAt: Date.now()
-                };
-                if (!payload.front && !payload.back && payload.tags.length === 0) {
-                    const existingRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
-                    if (existingRaw) {
-                        const existing = JSON.parse(existingRaw);
-                        if (existing?.ownerTabId && existing.ownerTabId !== DRAFT_TAB_ID) return;
-                    }
-                    localStorage.removeItem(DRAFT_STORAGE_KEY);
-                    AnkiApp.cloudSync?.recordTombstone?.('drafts', 'active');
-                    AnkiApp.cloudSync?.schedulePush?.();
-                } else {
-                    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
-                    AnkiApp.cloudSync?.clearTombstone?.('drafts', 'active');
-                    AnkiApp.cloudSync?.schedulePush?.();
-                }
-            } catch {}
+            draftSaveTimer = null;
+            persistDraftNow();
         }, 250);
+    };
+
+    const flushDraftSave = () => {
+        if (!draftSaveTimer) return;
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = null;
+        persistDraftNow();
     };
 
     const clearDraft = () => {
@@ -1989,6 +2001,7 @@
         syncMathEnvHintUI,
         setHideMathEnvHint,
         saveDraft,
+        flushDraftSave,
         clearDraft,
         getActiveTags,
         setActiveTags,

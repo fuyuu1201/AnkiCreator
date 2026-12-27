@@ -471,12 +471,12 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(errors).toEqual([]);
     });
 
-    test('Audit regressions: SDK 11.10.0, API key exclusion, media URI stripping, delete→re-add, deduped pull & no echo write, fresh device prefs, multi-tab sign-out & visibility flush', async ({ page }) => {
+    test('Audit regressions: SDK 13.5.1, real API key exclusion, media URI stripping, delete→re-add, deduped pull & no echo write, fresh device prefs, multi-tab sign-out & visibility flush', async ({ page }) => {
         const errors = await openApp(page, { lang: 'en' });
 
-        // 1. SDK version alignment (11.10.0) & API key never enters cloud payload (H4 / L1 / Sec 1)
+        // 1. SDK version alignment (13.5.1) & real anki_connect_api_key_v1 never enters cloud payload
         const payloadCheck = await page.evaluate(() => {
-            localStorage.setItem('anki_api_key_v1', 'super-secret-anki-key-xyz');
+            window.AnkiApp.anki.setApiKey('super-secret-anki-key-xyz');
             document.getElementById('card-front').value = 'See data:image/png;base64,AAAA and blob:https://example.com/12345';
             localStorage.setItem('anki_creator_draft_v1', JSON.stringify({
                 front: 'See data:image/png;base64,AAAA and blob:https://example.com/12345',
@@ -489,11 +489,13 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
             const serialized = JSON.stringify(built);
             return {
                 sdkVersion: window.AnkiApp.cloudSync.FIREBASE_SDK_VERSION,
+                storedRealKey: localStorage.getItem('anki_connect_api_key_v1'),
                 containsApiKey: serialized.includes('super-secret-anki-key-xyz'),
                 draftFront: built.drafts.active?.front || ''
             };
         });
-        expect(payloadCheck.sdkVersion).toBe('11.10.0');
+        expect(payloadCheck.sdkVersion).toBe('13.5.1');
+        expect(payloadCheck.storedRealKey).toBe('super-secret-anki-key-xyz');
         expect(payloadCheck.containsApiKey).toBe(false);
         expect(payloadCheck.draftFront).not.toContain('data:image/');
         expect(payloadCheck.draftFront).not.toContain('blob:');
@@ -664,6 +666,416 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
             Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
         });
         await expect.poll(() => page.evaluate(() => window.__VIS_MOCK__.setDocCalls)).toBe(before + 1);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('Real defaultSdkLoader() ESM import from gstatic 13.5.1 passes strict CSP and syncs cleanly', async ({ browser }) => {
+        const ctx = await browser.newContext({ serviceWorkers: 'block' });
+        const page = await ctx.newPage();
+        try {
+            await page.addInitScript(() => {
+                window.__CSP_V__ = [];
+                document.addEventListener('securitypolicyviolation', (e) => {
+                    window.__CSP_V__.push(`${e.violatedDirective}: ${e.blockedURI}`);
+                });
+                window.__GSTATIC_MOCK__ = { config: null, reads: 0, writes: 0, remoteDoc: null, user: null, listeners: [] };
+            });
+
+            await page.route('https://www.gstatic.com/firebasejs/13.5.1/*', async (route) => {
+                const url = route.request().url();
+                let body = '';
+                if (url.endsWith('/firebase-app.js')) {
+                    body = `
+                        const apps = [];
+                        export function getApps() { return apps; }
+                        export function getApp() { return apps[0]; }
+                        export function initializeApp(cfg) {
+                            window.__GSTATIC_MOCK__.config = cfg;
+                            const app = { name: '[DEFAULT]', options: cfg };
+                            apps.length = 0;
+                            apps.push(app);
+                            return app;
+                        }
+                    `;
+                } else if (url.endsWith('/firebase-auth.js')) {
+                    body = `
+                        export class GoogleAuthProvider { constructor() { this.providerId = 'google.com'; } }
+                        export class GithubAuthProvider { constructor() { this.providerId = 'github.com'; } }
+                        export function getAuth(app) { return { app, currentUser: window.__GSTATIC_MOCK__.user }; }
+                        export function onAuthStateChanged(auth, cb) {
+                            window.__GSTATIC_MOCK__.listeners.push(cb);
+                            Promise.resolve().then(() => cb(window.__GSTATIC_MOCK__.user));
+                            return () => {};
+                        }
+                        export function signInWithPopup(auth) {
+                            const user = { uid: 'uid-real-esm', email: 'esm@example.com', providerData: [{ providerId: 'google.com' }] };
+                            window.__GSTATIC_MOCK__.user = user;
+                            auth.currentUser = user;
+                            return Promise.resolve({ user });
+                        }
+                        export function signOut(auth) {
+                            window.__GSTATIC_MOCK__.user = null;
+                            auth.currentUser = null;
+                            window.__GSTATIC_MOCK__.listeners.forEach((cb) => cb(null));
+                            return Promise.resolve();
+                        }
+                    `;
+                } else if (url.endsWith('/firebase-firestore.js')) {
+                    body = `
+                        export function getFirestore(app) { return { app }; }
+                        export function doc(_db, ...segs) { return { path: segs.join('/') }; }
+                        export function getDoc() {
+                            window.__GSTATIC_MOCK__.reads += 1;
+                            const d = window.__GSTATIC_MOCK__.remoteDoc;
+                            return Promise.resolve({ exists: () => Boolean(d), data: () => d });
+                        }
+                        export function setDoc(_ref, data) {
+                            window.__GSTATIC_MOCK__.writes += 1;
+                            window.__GSTATIC_MOCK__.remoteDoc = JSON.parse(JSON.stringify(data));
+                            return Promise.resolve();
+                        }
+                    `;
+                } else {
+                    return route.abort();
+                }
+                return route.fulfill({
+                    status: 200,
+                    contentType: 'application/javascript; charset=utf-8',
+                    headers: { 'access-control-allow-origin': '*' },
+                    body
+                });
+            });
+
+            const errors = await openApp(page, { lang: 'en' });
+            await page.locator('#btn-settings').click();
+            await expect.poll(() => page.evaluate(() => window.__GSTATIC_MOCK__.config?.projectId)).toBe('fuyuu-study-sync');
+            await page.locator('#btn-cloud-signin-google').click();
+            await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+            await expect(page.locator('#cloud-sync-user-email')).toHaveText('esm@example.com');
+
+            const state = await page.evaluate(() => ({
+                reads: window.__GSTATIC_MOCK__.reads,
+                writes: window.__GSTATIC_MOCK__.writes,
+                violations: window.__CSP_V__
+            }));
+            expect(state.reads).toBe(1);
+            expect(state.writes).toBe(1);
+            expect(state.violations).toEqual([]);
+            expect(errors).toEqual([]);
+        } finally {
+            await ctx.close();
+        }
+    });
+
+    test('C1, H4, H2, H3: opt-in gate, cross-app sign-out, mid-pull sign-out race, and focused draft/localStorage protection', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+
+        await page.evaluate(() => {
+            window.__RACE__ = {
+                reads: 0,
+                writes: 0,
+                holdGetDoc: false,
+                releaseGetDoc: null,
+                onAuthCb: null,
+                remoteDoc: {
+                    schemaVersion: 1,
+                    updatedAt: Date.now() - 1000,
+                    preferences: { updatedAt: 1, theme: 'forest', language: 'en' },
+                    favorites: ['Course::RemoteFav'],
+                    savedDeckPaths: [],
+                    savedTags: [],
+                    shortcuts: { recto: [], math: [] },
+                    dailyStats: {},
+                    drafts: { active: { id: 'active', front: 'REMOTE DRAFT', back: 'REMOTE BACK', tags: ['rt'], updatedAt: Date.now() + 2000 } },
+                    tombstones: {},
+                    itemAddedAt: {}
+                }
+            };
+            const authObj = {
+                currentUser: { uid: 'uid-shared', email: 'shared@example.com', providerData: [{ providerId: 'google.com' }] }
+            };
+            window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
+                auth: authObj,
+                db: {},
+                googleProvider: { id: 'google.com' },
+                githubProvider: { id: 'github.com' },
+                onAuthStateChanged: (_auth, cb) => {
+                    window.__RACE__.onAuthCb = cb;
+                    Promise.resolve().then(() => cb(authObj.currentUser));
+                    return () => {};
+                },
+                signInWithPopup: async () => {
+                    const user = { uid: 'uid-shared', email: 'shared@example.com', providerData: [{ providerId: 'google.com' }] };
+                    authObj.currentUser = user;
+                    return { user };
+                },
+                signOut: async () => {
+                    authObj.currentUser = null;
+                    window.__RACE__.onAuthCb?.(null);
+                },
+                doc: (_db, ...p) => ({ path: p.join('/') }),
+                getDoc: async () => {
+                    window.__RACE__.reads += 1;
+                    if (window.__RACE__.holdGetDoc) {
+                        return new Promise((resolve) => {
+                            window.__RACE__.releaseGetDoc = () => resolve({
+                                exists: () => true,
+                                data: () => ({
+                                    ...window.__RACE__.remoteDoc,
+                                    favorites: ['Course::GhostAfterSignOut']
+                                })
+                            });
+                        });
+                    }
+                    return { exists: () => true, data: () => window.__RACE__.remoteDoc };
+                },
+                setDoc: async (_ref, data) => {
+                    window.__RACE__.writes += 1;
+                    window.__RACE__.remoteDoc = data;
+                }
+            }));
+        });
+
+        // C1: Opening Settings with shared session MUST NOT auto-sync when anki_cloud_sync_enabled_v1 is unset
+        await page.locator('#btn-settings').click();
+        await expect.poll(() => page.evaluate(() => Boolean(window.__RACE__.onAuthCb))).toBe(true);
+        await page.waitForTimeout(300);
+        const beforeOptIn = await page.evaluate(() => ({
+            reads: window.__RACE__.reads,
+            writes: window.__RACE__.writes,
+            flag: localStorage.getItem('anki_cloud_sync_enabled_v1')
+        }));
+        expect(beforeOptIn.reads).toBe(0);
+        expect(beforeOptIn.writes).toBe(0);
+        expect(beforeOptIn.flag).toBeNull();
+        await expect(page.locator('#cloud-sync-signed-out')).toBeVisible();
+
+        // Explicit click opts in & pulls even when same UID didn't re-fire onAuthStateChanged
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.__RACE__.reads)).toBe(1);
+
+        // H3: Focused #card-front protects DOM value, caret, AND localStorage draft from background pull overwrite
+        await page.locator('#btn-close-settings-modal').click();
+        await page.evaluate(() => {
+            const front = document.getElementById('card-front');
+            front.value = 'Local typing text';
+            localStorage.setItem('anki_creator_draft_v1', JSON.stringify({
+                front: 'Local typing text',
+                back: 'Local back',
+                tags: ['localtag'],
+                targetCapture: 'verso',
+                updatedAt: Date.now() - 1000
+            }));
+            front.focus();
+            front.setSelectionRange(6, 6);
+            window.__RACE__.remoteDoc = {
+                ...window.__RACE__.remoteDoc,
+                drafts: { active: { id: 'active', front: 'REMOTE OVERWRITE', back: 'REMOTE BACK 2', tags: ['rt'], updatedAt: Date.now() + 5000 } }
+            };
+        });
+        await page.evaluate(() => window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: false }));
+        const draftCheck = await page.evaluate(() => {
+            const front = document.getElementById('card-front');
+            const stored = JSON.parse(localStorage.getItem('anki_creator_draft_v1') || '{}');
+            return {
+                isFocused: document.activeElement === front,
+                frontVal: front.value,
+                caret: front.selectionStart,
+                storedFront: stored.front
+            };
+        });
+        expect(draftCheck.isFocused).toBe(true);
+        expect(draftCheck.frontVal).toBe('Local typing text');
+        expect(draftCheck.caret).toBe(6);
+        expect(draftCheck.storedFront).toBe('Local typing text');
+
+        // H2: Sign-out mid-getDoc() race -> no TypeError, no ghost overwrite, stays signed out
+        await page.locator('#btn-settings').click();
+        await page.evaluate(() => {
+            window.__RACE__.holdGetDoc = true;
+            window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
+        });
+        await page.waitForTimeout(80);
+        await page.locator('#btn-cloud-signout').click();
+        await expect(page.locator('#cloud-sync-signed-out')).toBeVisible();
+        await page.evaluate(() => {
+            window.__RACE__.holdGetDoc = false;
+            window.__RACE__.releaseGetDoc?.();
+        });
+        await page.waitForTimeout(150);
+        const afterRace = await page.evaluate(() => ({
+            favs: window.AnkiApp.favorites.getAll(),
+            isSignedIn: window.AnkiApp.cloudSync._getInternalStateForTest().isSignedIn,
+            statusText: document.getElementById('cloud-sync-status-text')?.textContent || ''
+        }));
+        expect(afterRace.favs).not.toContain('Course::GhostAfterSignOut');
+        expect(afterRace.isSignedIn).toBe(false);
+
+        // H4: Cross-app sign-out (onAuthStateChanged(null)) cancels pending push, clears flag, resets status to idle, keeps local data
+        await page.evaluate(() => {
+            window.AnkiApp.favorites.add('Course::KeepAcrossSignOut');
+        });
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        const writesBefore = await page.evaluate(() => window.__RACE__.writes);
+        await page.evaluate(() => {
+            window.AnkiApp.cloudSync.schedulePush();
+            window.__RACE__.onAuthCb?.(null);
+        });
+        await expect(page.locator('#cloud-sync-signed-out')).toBeVisible();
+        await page.waitForTimeout(2800);
+        const afterCrossOut = await page.evaluate(() => ({
+            flag: localStorage.getItem('anki_cloud_sync_enabled_v1'),
+            writes: window.__RACE__.writes,
+            favs: window.AnkiApp.favorites.getAll(),
+            internal: window.AnkiApp.cloudSync._getInternalStateForTest()
+        }));
+        expect(afterCrossOut.flag).toBeNull();
+        expect(afterCrossOut.writes).toBe(writesBefore);
+        expect(afterCrossOut.favs).toContain('Course::KeepAcrossSignOut');
+        expect(afterCrossOut.internal.hasPendingPush).toBe(false);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('H6, H7, M1, M2, M4, L2, L4: stripMediaUris completeness, savedDeckPaths tombstones, Firestore error codes, online flush, restricted localStorage, key-order diff', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+
+        // H6 + L2 + L4 unit checks
+        const checks = await page.evaluate(() => {
+            const cs = window.AnkiApp.cloudSync;
+            const cleanedProse = cs.stripMediaUris('Before data:image/png;base64,AAAA hello world');
+            const strippedHtml = cs.stripMediaUris('x data:text/html;base64,PHNjcmlwdD4= y');
+            const strippedPdf = cs.stripMediaUris('x data:application/pdf;base64,JVBERi0= y');
+            const strippedSvg = cs.stripMediaUris('x data:image/svg+xml,<svg> y');
+            const strippedParam = cs.stripMediaUris('x data:image/png;charset=utf-8;base64,AAAA y');
+            const strippedBlob = cs.stripMediaUris('x blob:https://fuyuu1201.github.io/abc-123 y');
+
+            const sanitized = cs.sanitizeCloudPayload({
+                shortcuts: {
+                    recto: [{ label: 'Bad data:text/html;base64,AAAA', text: 'Prefix data:application/pdf;base64,JVBERi0= ok' }],
+                    math: [{ label: 'M', snippet: '\\frac{1}{2} blob:https://example.com/1', font: 'comic', glyph: 'evil', titleKey: 'helpSec1Items' }]
+                }
+            }, Date.now());
+
+            const sameDiff = !cs.hasMeaningfulDiff(
+                { updatedAt: 1, preferences: { theme: 'forest', language: 'en' }, dailyStats: { '2026-12-01': 2, '2026-12-02': 5 } },
+                { updatedAt: 99999, dailyStats: { '2026-12-02': 5, '2026-12-01': 2 }, preferences: { language: 'en', theme: 'forest' } }
+            );
+
+            // H7 savedDeckPaths tombstone merge
+            const now = Date.now();
+            const mergedDeckPaths = cs.mergeCloudState(
+                { savedDeckPaths: [], tombstones: { savedDeckPaths: { 'Course::OldDeck': now - 500 } } },
+                { savedDeckPaths: ['Course::OldDeck', 'Course::KeepDeck'], tombstones: {} },
+                now
+            );
+
+            return {
+                cleanedProse, strippedHtml, strippedPdf, strippedSvg, strippedParam, strippedBlob,
+                rectoLabel: sanitized.shortcuts.recto[0]?.label,
+                rectoText: sanitized.shortcuts.recto[0]?.text,
+                mathSnippet: sanitized.shortcuts.math[0]?.snippet,
+                mathFont: sanitized.shortcuts.math[0]?.font,
+                mathGlyph: sanitized.shortcuts.math[0]?.glyph,
+                mathTitleKey: sanitized.shortcuts.math[0]?.titleKey,
+                sameDiff,
+                mergedDeckPaths: mergedDeckPaths.savedDeckPaths
+            };
+        });
+
+        expect(checks.cleanedProse).toBe('Before  hello world');
+        expect(checks.strippedHtml).not.toContain('data:');
+        expect(checks.strippedPdf).not.toContain('data:');
+        expect(checks.strippedSvg).not.toContain('data:');
+        expect(checks.strippedParam).not.toContain('data:');
+        expect(checks.strippedBlob).not.toContain('blob:');
+        expect(checks.rectoLabel).not.toContain('data:');
+        expect(checks.rectoText).not.toContain('data:');
+        expect(checks.mathSnippet).not.toContain('blob:');
+        expect(checks.mathFont).toBe('');
+        expect(checks.mathGlyph).toBe('');
+        expect(checks.mathTitleKey).toBe('');
+        expect(checks.sameDiff).toBe(true);
+        expect(checks.mergedDeckPaths).toEqual(['Course::KeepDeck']);
+
+        // M1 Firestore error codes + M2 online reconnect flush + M4 in-session sync when localStorage.setItem throws
+        await page.evaluate(() => {
+            window.__ERR__ = { nextError: null, writes: 0 };
+            const authObj = { currentUser: null };
+            window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
+                auth: authObj,
+                db: {},
+                googleProvider: { id: 'google.com' },
+                githubProvider: { id: 'github.com' },
+                onAuthStateChanged: () => () => {},
+                signInWithPopup: async () => {
+                    const user = { uid: 'u-err', email: 'err@example.com', providerData: [{ providerId: 'google.com' }] };
+                    authObj.currentUser = user;
+                    return { user };
+                },
+                signOut: async () => { authObj.currentUser = null; },
+                doc: (_db, ...p) => ({ path: p.join('/') }),
+                getDoc: async () => {
+                    if (window.__ERR__.nextError) {
+                        const err = new Error('FS err');
+                        err.code = window.__ERR__.nextError;
+                        window.__ERR__.nextError = null;
+                        throw err;
+                    }
+                    return { exists: () => false, data: () => null };
+                },
+                setDoc: async () => {
+                    if (window.__ERR__.nextError) {
+                        const err = new Error('FS write err');
+                        err.code = window.__ERR__.nextError;
+                        window.__ERR__.nextError = null;
+                        throw err;
+                    }
+                    window.__ERR__.writes += 1;
+                }
+            }));
+        });
+
+        await page.locator('#btn-settings').click();
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+
+        // M1: permission-denied
+        await page.evaluate(() => { window.__ERR__.nextError = 'permission-denied'; });
+        await page.locator('#btn-cloud-sync-now').click();
+        await expect(page.locator('#cloud-sync-feedback')).toContainText(/Firestore denied/i);
+
+        // M1: resource-exhausted
+        await page.evaluate(() => { window.__ERR__.nextError = 'resource-exhausted'; });
+        await page.locator('#btn-cloud-sync-now').click();
+        await expect(page.locator('#cloud-sync-feedback')).toContainText(/quota/i);
+
+        // M2: online event flushes pending offline write
+        const writesBeforeOffline = await page.evaluate(() => window.__ERR__.writes);
+        await page.evaluate(async () => {
+            window.__ERR__.nextError = 'unavailable';
+            window.AnkiApp.cloudSync.schedulePush();
+            await window.AnkiApp.cloudSync.pushToCloud();
+        });
+        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Offline/i);
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await expect.poll(() => page.evaluate(() => window.__ERR__.writes)).toBe(writesBeforeOffline + 1);
+
+        // M4: restricted localStorage.setItem still allows in-session sign-in & push
+        await page.evaluate(async () => {
+            const origSet = Storage.prototype.setItem;
+            Storage.prototype.setItem = function () { throw new DOMException('Quota/blocked', 'SecurityError'); };
+            try {
+                await window.AnkiApp.cloudSync.signOut();
+                await window.AnkiApp.cloudSync.signIn('google');
+            } finally {
+                Storage.prototype.setItem = origSet;
+            }
+        });
+        await expect.poll(() => page.evaluate(() => window.AnkiApp.cloudSync._getInternalStateForTest().syncEnabledSession)).toBe(true);
 
         expect(errors).toEqual([]);
     });

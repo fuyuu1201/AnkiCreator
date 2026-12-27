@@ -104,7 +104,7 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         await page.waitForTimeout(300);
 
         const cachedHtml = await page.evaluate(async () => {
-            const cache = await caches.open('ankicreator-v80-offline-1');
+            const cache = await caches.open('ankicreator-v81-offline-1');
             const res = await cache.match('./index.html');
             return res ? (await res.text()).slice(0, 80) : null;
         });
@@ -387,7 +387,7 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         expect(httpLoadedFonts).toContain('STIX Two Math');
         expect(httpLoadedFonts).toContain('Newsreader');
         expect(domAudit.csp).toContain("default-src 'self'");
-        expect(domAudit.ref).toBe('no-referrer');
+        expect(domAudit.ref).toBe('strict-origin-when-cross-origin');
         expect(domAudit.inlineScripts).toBe(0);
         expect(domAudit.inlineHandlers).toBe(0);
         expect(domAudit.violations).toEqual([]);

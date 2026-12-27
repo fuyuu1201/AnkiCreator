@@ -3,7 +3,7 @@
     const { state, dom, utils, i18n } = AnkiApp;
     const t = (k, v) => (i18n ? i18n.t(k, v) : k);
 
-    const FIREBASE_SDK_VERSION = '11.10.0';
+    const FIREBASE_SDK_VERSION = '13.5.1';
     const FIREBASE_SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
     const FIREBASE_CONFIG = {
         apiKey: 'AIzaSyBWXsMl_A99uZbOgqNH-H-Erl_bKVu-IP8',
@@ -63,8 +63,8 @@
         'rectoShortcuts',
         'mathShortcuts'
     ];
-    const DATA_IMAGE_URI_RE = /data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+/gi;
-    const BLOB_URI_RE = /blob:[^\s"'<>)]+/gi;
+    const DATA_URI_RE = /\bdata:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[^\s"'<>),]*)?,[^\s"'<>)]*/gi;
+    const BLOB_URI_RE = /\bblob:[^\s"'<>)]+/gi;
 
     const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
@@ -99,7 +99,7 @@
     const stripMediaUris = (val) => {
         if (typeof val !== 'string') return '';
         return val
-            .replace(DATA_IMAGE_URI_RE, '')
+            .replace(DATA_URI_RE, '')
             .replace(BLOB_URI_RE, '');
     };
 
@@ -247,8 +247,12 @@
         for (const item of raw) {
             if (out.length >= MAX_SHORTCUTS) break;
             if (!isPlainObject(item)) continue;
-            const label = hasOwn(item, 'label') && typeof item.label === 'string' ? item.label.trim().slice(0, MAX_SHORTCUT_LABEL_LEN) : '';
-            const text = hasOwn(item, 'text') && typeof item.text === 'string' ? item.text.slice(0, MAX_SHORTCUT_TEXT_LEN) : '';
+            const label = hasOwn(item, 'label') && typeof item.label === 'string'
+                ? stripMediaUris(item.label).trim().slice(0, MAX_SHORTCUT_LABEL_LEN)
+                : '';
+            const text = hasOwn(item, 'text') && typeof item.text === 'string'
+                ? stripMediaUris(item.text).slice(0, MAX_SHORTCUT_TEXT_LEN)
+                : '';
             if (!label || !text.trim()) continue;
             const key = rectoShortcutKey({ label, text });
             if (seen.has(key)) continue;
@@ -258,6 +262,10 @@
         return out;
     };
 
+    const MATH_TITLE_KEY_RE = /^math[A-Za-z0-9]+Title$/;
+    const VALID_MATH_FONTS = new Set(['mono', 'serif']);
+    const VALID_MATH_GLYPHS = new Set(['underline', 'vec']);
+
     const sanitizeMathShortcuts = (raw) => {
         if (!Array.isArray(raw)) return [];
         const seen = new Set();
@@ -265,8 +273,12 @@
         for (const item of raw) {
             if (out.length >= MAX_SHORTCUTS) break;
             if (!isPlainObject(item)) continue;
-            const label = hasOwn(item, 'label') && typeof item.label === 'string' ? item.label.trim().slice(0, MAX_SHORTCUT_LABEL_LEN) : '';
-            const snippet = hasOwn(item, 'snippet') && typeof item.snippet === 'string' ? item.snippet.slice(0, MAX_SHORTCUT_TEXT_LEN) : '';
+            const label = hasOwn(item, 'label') && typeof item.label === 'string'
+                ? stripMediaUris(item.label).trim().slice(0, MAX_SHORTCUT_LABEL_LEN)
+                : '';
+            const snippet = hasOwn(item, 'snippet') && typeof item.snippet === 'string'
+                ? stripMediaUris(item.snippet).slice(0, MAX_SHORTCUT_TEXT_LEN)
+                : '';
             if (!label || !snippet.trim()) continue;
             const key = mathShortcutKey({ label, snippet });
             if (seen.has(key)) continue;
@@ -276,9 +288,9 @@
                 snippet,
                 group: hasOwn(item, 'group') && item.group === 'extra' ? 'extra' : 'main',
                 style: hasOwn(item, 'style') && item.style === 'greek' ? 'greek' : 'op',
-                font: hasOwn(item, 'font') && typeof item.font === 'string' ? item.font.slice(0, 64) : '',
-                glyph: hasOwn(item, 'glyph') && typeof item.glyph === 'string' ? item.glyph.slice(0, 64) : '',
-                titleKey: hasOwn(item, 'titleKey') && typeof item.titleKey === 'string' ? item.titleKey.slice(0, 64) : ''
+                font: hasOwn(item, 'font') && typeof item.font === 'string' && VALID_MATH_FONTS.has(item.font) ? item.font : '',
+                glyph: hasOwn(item, 'glyph') && typeof item.glyph === 'string' && VALID_MATH_GLYPHS.has(item.glyph) ? item.glyph : '',
+                titleKey: hasOwn(item, 'titleKey') && typeof item.titleKey === 'string' && MATH_TITLE_KEY_RE.test(item.titleKey) ? item.titleKey : ''
             };
             out.push(clean);
         }
@@ -532,9 +544,21 @@
         };
     };
 
+    const canonicalizeValue = (val) => {
+        if (Array.isArray(val)) return val.map(canonicalizeValue);
+        if (isPlainObject(val)) {
+            const out = {};
+            for (const key of Object.keys(val).sort()) {
+                out[key] = canonicalizeValue(val[key]);
+            }
+            return out;
+        }
+        return val;
+    };
+
     const hasMeaningfulDiff = (a, b) => {
         if (!a || !b) return true;
-        const norm = (x) => JSON.stringify({ ...x, updatedAt: 0 });
+        const norm = (x) => JSON.stringify(canonicalizeValue({ ...x, updatedAt: 0 }));
         return norm(a) !== norm(b);
     };
 
@@ -544,22 +568,27 @@
 
     const providerDisplayName = (providerId) => (providerId === 'github' ? 'GitHub' : 'Google');
 
-    const formatAuthError = (err, attemptedProvider) => {
+    const formatAuthErrorKey = (err, attemptedProvider) => {
         const code = err?.code || '';
         if (code === 'auth/account-exists-with-different-credential') {
             const alt = inferAlternateProvider(attemptedProvider);
-            return t('cloudErrAccountExists', { provider: providerDisplayName(alt) });
+            return { key: 'cloudErrAccountExists', vars: { provider: providerDisplayName(alt) } };
         }
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-            return t('cloudErrPopupClosed');
+            return { key: 'cloudErrPopupClosed', vars: null };
         }
         if (code === 'auth/popup-blocked') {
-            return t('cloudErrPopupBlocked');
+            return { key: 'cloudErrPopupBlocked', vars: null };
         }
         if (code === 'auth/network-request-failed') {
-            return t('cloudErrNetwork');
+            return { key: 'cloudErrNetwork', vars: null };
         }
-        return t('cloudErrGeneric');
+        return { key: 'cloudErrGeneric', vars: null };
+    };
+
+    const formatAuthError = (err, attemptedProvider) => {
+        const info = formatAuthErrorKey(err, attemptedProvider);
+        return t(info.key, info.vars);
     };
 
     // --- Tombstone persistence helpers ---
@@ -800,25 +829,34 @@
                 AnkiApp.stats?.render?.();
             }
 
-            // Active text-only draft
+            // Active text-only draft (never clobber focused inputs or DRAFT_STORAGE_KEY while typing)
+            const frontFocused = document.activeElement === dom.frontInput;
+            const backFocused = document.activeElement === dom.backInput;
+            const isTypingDraft = frontFocused || backFocused;
+
             if (hasOwn(merged.drafts, 'active')) {
                 const draft = merged.drafts.active;
-                safeSetStorage(DRAFT_STORAGE_KEY, JSON.stringify({
-                    front: draft.front,
-                    back: draft.back,
-                    tags: draft.tags,
-                    targetCapture: draft.targetCapture,
-                    updatedAt: draft.updatedAt
-                }));
-                if (dom.frontInput) dom.frontInput.value = draft.front;
-                if (dom.backInput) dom.backInput.value = draft.back;
-                utils?.updateMathPreview?.('recto');
-                utils?.updateMathPreview?.('verso');
-                if (AnkiApp.editor?.setActiveTags) {
+                if (!isTypingDraft) {
+                    safeSetStorage(DRAFT_STORAGE_KEY, JSON.stringify({
+                        front: draft.front,
+                        back: draft.back,
+                        tags: draft.tags,
+                        targetCapture: draft.targetCapture,
+                        updatedAt: draft.updatedAt
+                    }));
+                }
+                if (!frontFocused && dom.frontInput && dom.frontInput.value !== draft.front) {
+                    dom.frontInput.value = draft.front;
+                    utils?.updateMathPreview?.('recto');
+                }
+                if (!backFocused && dom.backInput && dom.backInput.value !== draft.back) {
+                    dom.backInput.value = draft.back;
+                    utils?.updateMathPreview?.('verso');
+                }
+                if (!isTypingDraft && AnkiApp.editor?.setActiveTags) {
                     AnkiApp.editor.setActiveTags(draft.tags, { pushUndo: false, save: false });
                 }
             } else if (hasOwn(merged.tombstones.drafts, 'active')) {
-                const isTypingDraft = document.activeElement === dom.frontInput || document.activeElement === dom.backInput;
                 if (!isTypingDraft) {
                     safeRemoveStorage(DRAFT_STORAGE_KEY);
                     if (dom.frontInput) dom.frontInput.value = '';
@@ -848,11 +886,14 @@
     let pullInFlightPromise = null;
     let authUnsub = null;
     let currentUser = null;
+    let syncEnabledSession = isSyncEnabledFlag();
+    let isSigningIn = false;
     let pushTimer = null;
     let hasPendingPush = false;
     let localMutationSeq = 0;
     let lastFocusPullAt = 0;
     let lastSyncStatus = { state: 'idle', timeStr: '', isError: false };
+    let lastFeedback = null; // { key, vars, isError }
     let isSigningOut = false;
 
     const getElements = () => ({
@@ -870,7 +911,7 @@
         feedback: document.getElementById('cloud-sync-feedback')
     });
 
-    const showFeedback = (message, isError = false) => {
+    const renderFeedbackText = (message, isError = false) => {
         const { feedback } = getElements();
         if (!feedback) return;
         if (!message) {
@@ -881,6 +922,37 @@
         feedback.textContent = message;
         feedback.classList.remove('hidden', 'text-red-400', 'text-theme-accent');
         feedback.classList.add(isError ? 'text-red-400' : 'text-theme-accent');
+    };
+
+    const showFeedback = (message, isError = false) => {
+        lastFeedback = null;
+        renderFeedbackText(message, isError);
+    };
+
+    const showFeedbackKey = (key, isError = false, vars = null) => {
+        lastFeedback = { key, vars, isError };
+        renderFeedbackText(t(key, vars), isError);
+    };
+
+    const handleFirestoreError = (err, showUserFeedback = false) => {
+        const code = err?.code || '';
+        if (code === 'permission-denied') {
+            setStatus('error');
+            showFeedbackKey('cloudErrPermission', true);
+            return;
+        }
+        if (code === 'resource-exhausted') {
+            setStatus('error');
+            showFeedbackKey('cloudErrQuota', true);
+            return;
+        }
+        if (navigator.onLine === false || code === 'unavailable') {
+            setStatus('offline');
+            if (showUserFeedback) showFeedbackKey('cloudErrNetwork', true);
+            return;
+        }
+        setStatus('error');
+        if (showUserFeedback) showFeedbackKey('cloudErrGeneric', true);
     };
 
     const setStatus = (stateName, timeStr = '') => {
@@ -950,11 +1022,16 @@
             els.signedInBox?.classList.add('flex');
             if (els.userEmail) els.userEmail.textContent = currentUser.email || currentUser.displayName || 'Account';
             if (els.providerBadge) els.providerBadge.textContent = detectUserProviderLabel(currentUser);
+            if (els.btnSyncNow) els.btnSyncNow.disabled = Boolean(pullInFlightPromise);
             setStatus(lastSyncStatus.state, lastSyncStatus.timeStr);
         } else {
             els.signedInBox?.classList.add('hidden');
             els.signedInBox?.classList.remove('flex');
             els.signedOutBox?.classList.remove('hidden');
+        }
+
+        if (lastFeedback && els.feedback && !els.feedback.classList.contains('hidden')) {
+            renderFeedbackText(t(lastFeedback.key, lastFeedback.vars), lastFeedback.isError);
         }
     };
 
@@ -989,13 +1066,32 @@
     const attachAuthListener = (sdk) => {
         if (authUnsub || typeof sdk.onAuthStateChanged !== 'function') return;
         authUnsub = sdk.onAuthStateChanged(sdk.auth, (user) => {
-            currentUser = user || null;
-            if (currentUser && !isSigningOut) {
-                safeSetStorage(SYNC_ENABLED_KEY, '1');
-                syncUi();
-                lastFocusPullAt = Date.now();
-                pullAndMerge({ pushIfChanged: true }).catch(() => {});
+            if (user) {
+                // Same-origin safety (C1): never silently opt in to AnkiCreator sync just because
+                // a sibling app on fuyuu1201.github.io signed into the shared Firebase Auth session.
+                if (!syncEnabledSession && !isSyncEnabledFlag()) {
+                    currentUser = null;
+                    syncUi();
+                    return;
+                }
+                syncEnabledSession = true;
+                currentUser = user;
+                if (!isSigningOut) {
+                    safeSetStorage(SYNC_ENABLED_KEY, '1');
+                    syncUi();
+                    lastFocusPullAt = Date.now();
+                    pullAndMerge({ pushIfChanged: true }).catch(() => {});
+                } else {
+                    syncUi();
+                }
             } else {
+                cancelPendingPush();
+                currentUser = null;
+                if (!isSigningIn) {
+                    syncEnabledSession = false;
+                    safeRemoveStorage(SYNC_ENABLED_KEY);
+                }
+                setStatus('idle');
                 syncUi();
             }
         });
@@ -1032,22 +1128,25 @@
     };
 
     const pushToCloud = async (payloadOverride = null) => {
-        if (isFileProtocol() || !loadedSdk || !currentUser || !isSyncEnabledFlag()) return false;
+        if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession) return false;
         if (navigator.onLine === false) {
             setStatus('offline');
             return false;
         }
+        const pushUid = currentUser.uid;
         const seqAtStart = localMutationSeq;
         const payload = payloadOverride ? sanitizeCloudPayload(payloadOverride, Date.now()) : buildLocalCloudPayload(Date.now());
         const sizeInfo = checkPayloadSize(payload);
         if (!sizeInfo.ok) {
             setStatus('error');
-            showFeedback(t('cloudErrPayloadTooLarge'), true);
+            showFeedbackKey('cloudErrPayloadTooLarge', true);
+            utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
             return false;
         }
         try {
             setStatus('syncing');
-            await loadedSdk.setDoc(getDocRef(loadedSdk, currentUser.uid), payload);
+            await loadedSdk.setDoc(getDocRef(loadedSdk, pushUid), payload);
+            if (!currentUser || currentUser.uid !== pushUid || !syncEnabledSession) return false;
             if (localMutationSeq === seqAtStart) {
                 hasPendingPush = false;
             } else {
@@ -1055,25 +1154,30 @@
             }
             setStatus('synced', formatShortTime(Date.now()));
             return true;
-        } catch {
-            setStatus(navigator.onLine === false ? 'offline' : 'error');
+        } catch (err) {
+            if (!currentUser || currentUser.uid !== pushUid || !syncEnabledSession) return false;
+            handleFirestoreError(err, false);
             return false;
         }
     };
 
     const pullAndMerge = ({ pushIfChanged = false, showSuccessToast = false } = {}) => {
-        if (isFileProtocol() || !loadedSdk || !currentUser || !isSyncEnabledFlag()) return Promise.resolve(null);
+        if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession) return Promise.resolve(null);
         if (pullInFlightPromise) return pullInFlightPromise;
         if (navigator.onLine === false) {
             setStatus('offline');
+            if (showSuccessToast) showFeedbackKey('cloudErrNetwork', true);
             return Promise.resolve(null);
         }
 
+        const syncUid = currentUser.uid;
         const seqAtStart = localMutationSeq;
         pullInFlightPromise = (async () => {
             try {
                 setStatus('syncing');
-                const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, currentUser.uid));
+                syncUi();
+                const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, syncUid));
+                if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
                 const nowMs = Date.now();
                 const remoteRaw = snap && snap.exists() ? stripDangerousKeys(snap.data()) : null;
                 const remoteSanitized = remoteRaw ? sanitizeCloudPayload(remoteRaw, nowMs) : null;
@@ -1087,13 +1191,16 @@
                 const sizeInfo = checkPayloadSize(merged);
                 if (!sizeInfo.ok) {
                     setStatus('error');
-                    showFeedback(t('cloudErrPayloadTooLarge'), true);
+                    showFeedbackKey('cloudErrPayloadTooLarge', true);
+                    utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
                     return merged;
                 }
 
                 const shouldWrite = !remoteSanitized || (pushIfChanged && hasMeaningfulDiff(remoteSanitized, merged));
                 if (shouldWrite) {
-                    await loadedSdk.setDoc(getDocRef(loadedSdk, currentUser.uid), merged);
+                    if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                    await loadedSdk.setDoc(getDocRef(loadedSdk, syncUid), merged);
+                    if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
                 }
 
                 if (localMutationSeq === seqAtStart) {
@@ -1104,17 +1211,17 @@
                 setStatus('synced', formatShortTime(Date.now()));
                 if (showSuccessToast) {
                     const msg = t('cloudSyncSuccess');
-                    showFeedback(msg, false);
+                    showFeedbackKey('cloudSyncSuccess', false);
                     utils?.showMessage?.(msg);
                 }
                 return merged;
-            } catch {
-                const offline = navigator.onLine === false;
-                setStatus(offline ? 'offline' : 'error');
-                if (!offline) showFeedback(t('cloudErrNetwork'), true);
+            } catch (err) {
+                if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                handleFirestoreError(err, true);
                 return null;
             } finally {
                 pullInFlightPromise = null;
+                syncUi();
             }
         })();
         return pullInFlightPromise;
@@ -1129,7 +1236,7 @@
     };
 
     const schedulePush = () => {
-        if (isApplyingCloudState || isFileProtocol() || !currentUser || !isSyncEnabledFlag()) return;
+        if (isApplyingCloudState || isFileProtocol() || !currentUser || !syncEnabledSession) return;
         localMutationSeq += 1;
         hasPendingPush = true;
         if (pushTimer) clearTimeout(pushTimer);
@@ -1180,8 +1287,11 @@
         try {
             showFeedback('');
             const cred = await popupPromise;
-            currentUser = cred?.user || loadedSdk?.auth?.currentUser || null;
-            if (currentUser) {
+            const signedUser = cred?.user || loadedSdk?.auth?.currentUser || null;
+            if (signedUser) {
+                // Explicit opt-in: also covers shared-session UIDs where onAuthStateChanged may not re-fire
+                syncEnabledSession = true;
+                currentUser = signedUser;
                 safeSetStorage(SYNC_ENABLED_KEY, '1');
                 syncUi();
                 lastFocusPullAt = Date.now();
@@ -1189,10 +1299,12 @@
             }
             return currentUser;
         } catch (err) {
-            const msg = formatAuthError(err, providerName);
-            showFeedback(msg, true);
+            const info = formatAuthErrorKey(err, providerName);
+            showFeedbackKey(info.key, true, info.vars);
             setStatus('error');
             return null;
+        } finally {
+            isSigningIn = false;
         }
     };
 
@@ -1205,27 +1317,27 @@
 
         // Safari gesture safety: when pre-warmed on Settings open, call signInWithPopup synchronously
         if (loadedSdk) {
+            isSigningIn = true;
             const provider = normalized === 'github' ? loadedSdk.githubProvider : loadedSdk.googleProvider;
             const popupPromise = loadedSdk.signInWithPopup(loadedSdk.auth, provider);
             return handlePopupSignInResult(popupPromise, normalized);
         }
 
-        // Fallback if user clicked before pre-warm finished
+        // Fast-click / retry-after-offline fallback: never invoke signInWithPopup asynchronously after await
         return prewarm().then((sdk) => {
             if (!sdk) {
-                showFeedback(t('cloudErrNetwork'), true);
+                showFeedbackKey('cloudErrNetwork', true);
                 return null;
             }
-            const provider = normalized === 'github' ? sdk.githubProvider : sdk.googleProvider;
-            const popupPromise = sdk.signInWithPopup(sdk.auth, provider);
-            return handlePopupSignInResult(popupPromise, normalized);
+            showFeedbackKey('cloudErrSdkLoading', false);
+            return null;
         });
     };
 
     const signOut = async () => {
         isSigningOut = true;
         try {
-            if (hasPendingPush && loadedSdk && currentUser && navigator.onLine !== false) {
+            if (hasPendingPush && loadedSdk && currentUser && syncEnabledSession && navigator.onLine !== false) {
                 if (pushTimer) {
                     clearTimeout(pushTimer);
                     pushTimer = null;
@@ -1234,6 +1346,7 @@
             } else {
                 cancelPendingPush();
             }
+            syncEnabledSession = false;
             safeRemoveStorage(SYNC_ENABLED_KEY);
             if (loadedSdk?.signOut && loadedSdk?.auth) {
                 await loadedSdk.signOut(loadedSdk.auth).catch(() => {});
@@ -1242,7 +1355,7 @@
             setStatus('idle');
             syncUi();
             const msg = t('cloudSignOutSuccess');
-            showFeedback(msg, false);
+            showFeedbackKey('cloudSignOutSuccess', false);
             utils?.showMessage?.(msg);
         } finally {
             isSigningOut = false;
@@ -1250,7 +1363,7 @@
     };
 
     const syncNow = () => {
-        if (isFileProtocol() || !loadedSdk || !currentUser) return Promise.resolve(null);
+        if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession) return Promise.resolve(null);
         lastFocusPullAt = Date.now();
         return pullAndMerge({ pushIfChanged: true, showSuccessToast: true });
     };
@@ -1266,8 +1379,11 @@
         loadedSdk = null;
         prewarmPromise = null;
         isPrewarming = false;
+        isSigningIn = false;
         pullInFlightPromise = null;
         currentUser = null;
+        syncEnabledSession = isSyncEnabledFlag();
+        lastFeedback = null;
         syncUi();
     };
 
@@ -1275,10 +1391,23 @@
         hasPendingPush: Boolean(hasPendingPush || pushTimer),
         isSignedIn: Boolean(currentUser),
         syncEnabled: isSyncEnabledFlag(),
+        syncEnabledSession,
         sdkVersion: FIREBASE_SDK_VERSION,
         maxPayloadBytes: MAX_CLOUD_PAYLOAD_BYTES,
         tombstoneTtlMs: TOMBSTONE_TTL_MS
     });
+
+    const flushOnHide = () => {
+        if (isFileProtocol() || !currentUser || !syncEnabledSession) return;
+        AnkiApp.editor?.flushDraftSave?.();
+        if (hasPendingPush || pushTimer) {
+            if (pushTimer) {
+                clearTimeout(pushTimer);
+                pushTimer = null;
+            }
+            pushToCloud().catch(() => {});
+        }
+    };
 
     const init = () => {
         const els = getElements();
@@ -1289,13 +1418,9 @@
 
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {
-                if (hasPendingPush && pushTimer) {
-                    clearTimeout(pushTimer);
-                    pushTimer = null;
-                    pushToCloud().catch(() => {});
-                }
+                flushOnHide();
             } else if (document.visibilityState === 'visible') {
-                if (!isFileProtocol() && currentUser && isSyncEnabledFlag()) {
+                if (!isFileProtocol() && currentUser && syncEnabledSession) {
                     const now = Date.now();
                     if (now - lastFocusPullAt >= FOCUS_PULL_THROTTLE_MS) {
                         lastFocusPullAt = now;
@@ -1303,6 +1428,18 @@
                     }
                 }
             }
+        });
+
+        window.addEventListener('pagehide', flushOnHide);
+
+        window.addEventListener('online', () => {
+            if (isFileProtocol() || !currentUser || !syncEnabledSession) return;
+            if (hasPendingPush) pushToCloud().catch(() => {});
+            else if (lastSyncStatus.state === 'offline') pullAndMerge({ pushIfChanged: false }).catch(() => {});
+        });
+
+        window.addEventListener('offline', () => {
+            if (currentUser && syncEnabledSession) setStatus('offline');
         });
 
         window.addEventListener('anki-lang-changed', () => {
@@ -1314,6 +1451,7 @@
             if (e.key !== SYNC_ENABLED_KEY) return;
             if (e.newValue !== '1') {
                 cancelPendingPush();
+                syncEnabledSession = false;
                 currentUser = null;
                 setStatus('idle');
                 syncUi();
