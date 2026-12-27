@@ -155,6 +155,37 @@
         }
     });
 
+    const ANKI_API_KEY_STORAGE_KEY = 'anki_connect_api_key_v1';
+
+    const getApiKey = () => {
+        try {
+            const val = localStorage.getItem(ANKI_API_KEY_STORAGE_KEY);
+            return typeof val === 'string' ? val.trim() : '';
+        } catch {
+            return '';
+        }
+    };
+
+    const setApiKey = (rawVal) => {
+        const clean = String(rawVal ?? '').trim();
+        try {
+            if (clean) localStorage.setItem(ANKI_API_KEY_STORAGE_KEY, clean);
+            else localStorage.removeItem(ANKI_API_KEY_STORAGE_KEY);
+        } catch {}
+        return clean;
+    };
+
+    const apiKeyInputEl = document.getElementById('anki-api-key-input');
+    if (apiKeyInputEl) {
+        apiKeyInputEl.value = getApiKey();
+        apiKeyInputEl.addEventListener('input', (e) => {
+            setApiKey(e.target.value);
+        });
+        apiKeyInputEl.addEventListener('change', () => {
+            if (state.appMode === 'direct') checkAnki();
+        });
+    }
+
     // API AnkiConnect
     const apiCall = async (action, params = {}, timeoutMs = 8000) => {
         // Protection anti-clickjacking : refuse les appels AnkiConnect si l'app est intégrée dans une iframe
@@ -171,12 +202,16 @@
         const controller = 'AbortController' in window ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
         try {
+            const payload = { action, version: 6, params };
+            const apiKey = getApiKey();
+            if (apiKey) payload.key = apiKey;
+
             let res;
             try {
                 res = await fetch('http://127.0.0.1:8765', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action, version: 6, params }),
+                    body: JSON.stringify(payload),
                     signal: controller ? controller.signal : undefined
                 });
             } catch (networkErr) {
@@ -186,7 +221,13 @@
                 else err.isAnkiConnectUnreachable = true;
                 throw err;
             }
+            if (!res.ok) {
+                throw new Error(`AnkiConnect HTTP ${res.status}`);
+            }
             const result = await res.json();
+            if (!result || typeof result !== 'object') {
+                throw new Error('Invalid AnkiConnect response');
+            }
             if (result.error) throw new Error(result.error);
             return result.result;
         } finally {
@@ -213,6 +254,9 @@
     const formatAnkiError = (err, { model = '', deck = '' } = {}) => {
         const raw = String(err?.message || err || '');
         const lower = raw.toLowerCase();
+        if (lower.includes('api key')) {
+            return t('ankiInvalidApiKeyErr');
+        }
         if (lower.includes('model was not found')) {
             return t('ankiModelNotFoundErr', { model: model || raw });
         }
@@ -228,6 +272,9 @@
     const fetchDecks = async (interactive = false) => {
         try {
             const deckNames = await apiCall('deckNames');
+            if (!Array.isArray(deckNames)) {
+                throw new Error('Invalid deckNames response');
+            }
             state.ankiDecks = deckNames.sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
             let lastDeck = null; try { lastDeck = localStorage.getItem('anki_last_deck'); } catch {}
             if (lastDeck && state.ankiDecks.includes(lastDeck)) selectDeck(lastDeck);
@@ -444,5 +491,5 @@
         }
     });
 
-    AnkiApp.anki = { apiCall, checkAnki, submitToAnki, closeDeckDropdown, updateDeckHighlight };
+    AnkiApp.anki = { apiCall, checkAnki, submitToAnki, closeDeckDropdown, updateDeckHighlight, getApiKey, setApiKey };
 })();

@@ -1456,6 +1456,13 @@
         }
     });
 
+    document.querySelectorAll('#math-env-bar button[data-math-open]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+            insertMath(btn.dataset.mathOpen || '', btn.dataset.mathClose || '');
+        });
+    });
+
     window.insertMath = insertMath;
     window.insertPrefix = insertPrefix;
     window.focusCardField = focusCardField;
@@ -1471,9 +1478,24 @@
     const btnTagsStickyEl = document.getElementById('btn-tags-sticky');
     const ankiTagsDatalistEl = document.getElementById('anki-tags-datalist');
 
+    const syncSavedTagsFromStorage = () => {
+        try {
+            const raw = localStorage.getItem(SAVED_TAGS_KEY);
+            if (raw === null) return;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                state.savedTags = utils.parseTags(parsed);
+            }
+        } catch {}
+    };
+
     const saveSavedTagsToStorage = () => {
         try { localStorage.setItem(SAVED_TAGS_KEY, JSON.stringify(state.savedTags)); } catch {}
     };
+
+    window.addEventListener('anki-saved-tags-changed', () => {
+        renderTagsUI();
+    });
 
     const tagsContentEl = document.getElementById('tags-content');
     const tagsHeaderSummaryEl = document.getElementById('tags-header-summary');
@@ -1598,6 +1620,7 @@
                 delBtn.title = t('unsaveTagTitle', { tag });
                 delBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
+                    syncSavedTagsFromStorage();
                     state.savedTags = state.savedTags.filter((x) => x.toLowerCase() !== tag.toLowerCase());
                     saveSavedTagsToStorage();
                     renderTagsUI();
@@ -1714,6 +1737,7 @@
             utils.showMessage(t('tagSaveEmptyHint'), true);
             return;
         }
+        syncSavedTagsFromStorage();
         const prevLen = state.savedTags.length;
         state.savedTags = utils.parseTags([...state.savedTags, ...toSave]);
         saveSavedTagsToStorage();
@@ -1760,6 +1784,9 @@
 
     // Sauvegarde automatique du brouillon texte (protège contre le rechargement d'onglet sur iPad)
     const DRAFT_STORAGE_KEY = 'anki_creator_draft_v1';
+    const DRAFT_TAB_ID = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+        ? crypto.randomUUID()
+        : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     let draftSaveTimer = null;
 
     const saveDraft = () => {
@@ -1767,12 +1794,18 @@
         draftSaveTimer = setTimeout(() => {
             try {
                 const payload = {
+                    ownerTabId: DRAFT_TAB_ID,
                     front: dom.frontInput.value,
                     back: dom.backInput.value,
                     targetCapture: state.targetCapture,
                     tags: [...(state.activeTags || [])]
                 };
                 if (!payload.front && !payload.back && payload.tags.length === 0) {
+                    const existingRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
+                    if (existingRaw) {
+                        const existing = JSON.parse(existingRaw);
+                        if (existing?.ownerTabId && existing.ownerTabId !== DRAFT_TAB_ID) return;
+                    }
                     localStorage.removeItem(DRAFT_STORAGE_KEY);
                 } else {
                     localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
@@ -1784,8 +1817,16 @@
     const clearDraft = () => {
         clearTimeout(draftSaveTimer);
         try {
+            const existingRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
+            if (existingRaw) {
+                const existing = JSON.parse(existingRaw);
+                if (existing?.ownerTabId && existing.ownerTabId !== DRAFT_TAB_ID) {
+                    return;
+                }
+            }
             if (state.keepTags && (state.activeTags || []).length > 0) {
                 localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+                    ownerTabId: DRAFT_TAB_ID,
                     front: '',
                     back: '',
                     targetCapture: state.targetCapture,

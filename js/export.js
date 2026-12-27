@@ -45,6 +45,7 @@ img {
 
     let sqlInstancePromise = null;
     let editingBackup = null;
+    let editingBaseRev = 0;
     let modalExportStyle = 'super'; // 'super' | 'zip'
     let inlineEditingDeckPath = null;
     let modalSearchQuery = '';
@@ -286,6 +287,14 @@ img {
         }
     };
 
+    const getCardMetaFromDB = async (cardId) => {
+        try {
+            return await withTx([CARDS_STORE], 'readonly', (tx) => tx.objectStore(CARDS_STORE).get(cardId)) || null;
+        } catch {
+            return null;
+        }
+    };
+
     const loadQueueFromDB = async () => {
         try {
             const rawItems = await withTx([CARDS_STORE], 'readonly', (tx) => tx.objectStore(CARDS_STORE).getAll());
@@ -318,7 +327,8 @@ img {
                             deckPath: item.deckPath || 'Default',
                             modelName: item.modelName || 'Basique',
                             tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
-                            createdAt: item.createdAt || Date.now()
+                            createdAt: item.createdAt || Date.now(),
+                            updatedAt: Number(item.updatedAt) || Number(item.createdAt) || 0
                         };
                         await saveCardWithMediaToDB(lightCard, mediaRecords);
                         migratedList.push(lightCard);
@@ -334,7 +344,8 @@ img {
                             deckPath: item.deckPath || 'Default',
                             modelName: item.modelName || 'Basique',
                             tags: Array.isArray(item.tags) ? utils.parseTags(item.tags) : [],
-                            createdAt: item.createdAt || Date.now()
+                            createdAt: item.createdAt || Date.now(),
+                            updatedAt: Number(item.updatedAt) || Number(item.createdAt) || 0
                         };
                         if (!hadGuid) {
                             await saveManyCardsMetaToDB([normalized]).catch(() => {});
@@ -371,6 +382,15 @@ img {
     const registerDeckPathInMemory = (pathStr) => {
         const clean = AnkiApp.favorites?.normalize(pathStr) || String(pathStr || '').trim();
         if (!clean || clean === 'Default') return;
+        try {
+            const raw = localStorage.getItem('anki_saved_deck_paths_v1');
+            if (raw !== null) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    state.savedDeckPaths = parsed.map(String).filter(Boolean);
+                }
+            }
+        } catch {}
         if (!state.savedDeckPaths.includes(clean)) {
             state.savedDeckPaths.push(clean);
             saveDeckPathsMemory();
@@ -788,6 +808,7 @@ img {
 
         utils.bumpDraftGeneration?.();
         state.editingCardId = card.id;
+        editingBaseRev = Number(card.updatedAt) || Number(card.createdAt) || 0;
         dom.frontInput.value = card.rectoText || '';
         dom.backInput.value = card.versoText || '';
         state.captures = { recto: rectoRes.captures, verso: versoRes.captures };
@@ -813,6 +834,7 @@ img {
         if (!state.editingCardId) return;
         const finishedEditId = state.editingCardId;
         state.editingCardId = null;
+        editingBaseRev = 0;
         utils.bumpDraftGeneration?.();
 
         if (restoreBackup && editingBackup) {
@@ -986,7 +1008,35 @@ img {
         if (state.editingCardId) {
             const finishedEditId = state.editingCardId;
             const existing = state.exportQueue.find(c => c.id === finishedEditId);
-            if (existing) {
+            const latestInDb = existing ? await getCardMetaFromDB(finishedEditId) : null;
+            const latestRev = latestInDb ? (Number(latestInDb.updatedAt) || Number(latestInDb.createdAt) || 0) : 0;
+            const hasConcurrentEdit = Boolean(existing && latestInDb && editingBaseRev > 0 && latestRev > editingBaseRev);
+            let savedAsCopy = false;
+
+            if (hasConcurrentEdit) {
+                const copyNow = Date.now();
+                const copyCard = {
+                    id: `card_${copyNow}_${Math.random().toString(36).slice(2, 7)}`,
+                    guid: randomGuid(),
+                    rectoText,
+                    versoText,
+                    rectoMedia,
+                    versoMedia,
+                    deckPath,
+                    modelName,
+                    tags,
+                    createdAt: copyNow,
+                    updatedAt: copyNow
+                };
+                try {
+                    await saveCardWithMediaToDB(copyCard, mediaRecords);
+                } catch (err) {
+                    showIdbWriteError(err);
+                    return;
+                }
+                state.exportQueue = await loadQueueFromDB();
+                savedAsCopy = true;
+            } else if (existing) {
                 const oldMediaIds = [
                     ...(existing.rectoMedia || []).map(m => m.id),
                     ...(existing.versoMedia || []).map(m => m.id)
@@ -1000,7 +1050,8 @@ img {
                     versoMedia,
                     deckPath,
                     modelName,
-                    tags
+                    tags,
+                    updatedAt: Math.max(Date.now(), latestRev + 1)
                 };
                 try {
                     await saveCardWithMediaToDB(updatedCard, mediaRecords, oldMediaIds);
@@ -1010,6 +1061,7 @@ img {
                 }
                 Object.assign(existing, updatedCard);
             } else {
+                const copyNow = Date.now();
                 const recreatedCard = {
                     id: finishedEditId,
                     guid: randomGuid(),
@@ -1020,7 +1072,8 @@ img {
                     deckPath,
                     modelName,
                     tags,
-                    createdAt: Date.now()
+                    createdAt: copyNow,
+                    updatedAt: copyNow
                 };
                 try {
                     await saveCardWithMediaToDB(recreatedCard, mediaRecords);
@@ -1032,6 +1085,7 @@ img {
             }
             state.editingCardId = null;
             editingBackup = null;
+            editingBaseRev = 0;
             utils.bumpDraftGeneration?.();
             AnkiApp.undo?.purgeEditingScope?.(finishedEditId);
             notifyOtherTabs();
@@ -1047,12 +1101,13 @@ img {
             utils.setMathTarget(dom.frontInput, t('frontLabel'));
             updateEditingUI();
             updateQueueUI();
-            utils.showMessage(t('cardEditedMsg'));
+            utils.showMessage(t(savedAsCopy ? 'multiTabEditSavedAsCopyMsg' : 'cardEditedMsg'));
             return;
         }
 
+        const createNow = Date.now();
         const cardItem = {
-            id: `card_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            id: `card_${createNow}_${Math.random().toString(36).slice(2, 7)}`,
             guid: randomGuid(),
             rectoText,
             versoText,
@@ -1061,7 +1116,8 @@ img {
             deckPath,
             modelName,
             tags,
-            createdAt: Date.now()
+            createdAt: createNow,
+            updatedAt: createNow
         };
 
         try {
@@ -1723,7 +1779,7 @@ img {
         }, 60000);
     };
 
-    const buildApkgBlobForCards = async (cards, { forcedDeckPath = null } = {}) => {
+    const buildApkgBlobForCards = async (cards, { forcedDeckPath = null, idSeed = null } = {}) => {
         await ensureApkgEngine();
         if (typeof window.JSZip !== 'function') throw new Error(t('jszipLibMissingErr'));
         const SQL = await getSqlJs();
@@ -1736,6 +1792,7 @@ img {
 
         try {
             const nowMs = Date.now();
+            const baseId = Number.isFinite(idSeed) ? idSeed : nowMs;
             const nowSec = Math.floor(nowMs / 1000);
             const fallbackModelName = dom.modelInput.value.trim() || 'Basique';
 
@@ -1892,7 +1949,8 @@ img {
                     const hashKey = rec.hash || ref.id;
                     let filename = mediaFilenameByHash.get(hashKey);
                     if (!filename) {
-                        const ext = rec.ext || ref.ext || 'webp';
+                        const rawExt = String(rec.ext || ref.ext || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const ext = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(rawExt) ? rawExt : 'webp';
                         filename = `cap_${sidePrefix}_${nowMs}_${cardIdx}_${imgIdx}.${ext}`;
                         const zipKey = String(mediaIndex++);
                         mediaMap[zipKey] = filename;
@@ -1909,7 +1967,7 @@ img {
             try {
                 for (let idx = 0; idx < cards.length; idx++) {
                     const item = cards[idx];
-                    const nid = nowMs + 1000 + idx * 2;
+                    const nid = baseId + 1000 + idx * 2;
                     const cid = nid + 1;
                     const did = resolvedDeckIds[idx];
                     const mid = resolvedModelIds[idx];
@@ -2008,8 +2066,10 @@ img {
             await ensureApkgEngine();
             const bundleZip = new window.JSZip();
             const usedNames = new Map();
+            let nextIdSeed = Date.now();
             for (const [deckPath, cards] of deckGroups.entries()) {
-                const blob = await buildApkgBlobForCards(cards, { forcedDeckPath: deckPath });
+                const blob = await buildApkgBlobForCards(cards, { forcedDeckPath: deckPath, idSeed: nextIdSeed });
+                nextIdSeed += Math.max(1000, cards.length * 2 + 10);
                 const leaf = sanitizeFilename(deckPath.split('::').pop() || 'Paquet');
                 const count = usedNames.get(leaf) || 0;
                 usedNames.set(leaf, count + 1);
@@ -2030,9 +2090,13 @@ img {
         }
     };
 
-    const init = async () => {
+        const init = async () => {
         state.exportQueue = await loadQueueFromDB();
         state.exportQueue.forEach((c) => registerDeckPathInMemory(c.deckPath));
+
+        window.addEventListener('anki-saved-decks-changed', () => {
+            updateQueueUI();
+        });
 
         queueChannel?.addEventListener('message', async (ev) => {
             if (!ev?.data || ev.data.type !== 'queue-updated' || ev.data.tabId === TAB_ID) return;

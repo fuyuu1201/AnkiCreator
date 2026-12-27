@@ -115,6 +115,8 @@ Prefer running from a local folder instead of the hosted browser app?
 ### Optional: Connect Anki Desktop (AnkiConnect)
 1. Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) (`2055492159`) in Anki Desktop.
 2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` and/or `"http://localhost:8000"` (when serving locally with `python3 -m http.server 8000`) to `webCorsOriginList`, and restart Anki.
+   > [!TIP]
+   > For extra protection, you can set an optional `"apiKey"` in AnkiConnect's config and enter the same key in **Settings → AnkiConnect API key**. Because `webCorsOriginList` applies to the entire origin (every site hosted under `https://fuyuu1201.github.io`), using an `apiKey` prevents other pages on the same origin from calling AnkiConnect without it. The key is kept in local browser storage only and is never included in `.json` config exports.
    > [!WARNING]
    > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** or run `python3 -m http.server 8000` for AnkiConnect.
 3. Switch AnkiCreator's top toggle to **Anki** mode.

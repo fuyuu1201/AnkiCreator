@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v77-offline-1';
+const CACHE_NAME = 'ankicreator-v78-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -11,6 +11,16 @@ const CORE_ASSETS = [
     './css/tailwind-offline.css',
     './css/base.css',
     './css/themes.css',
+    './fonts/silkscreen-latin-400.woff2',
+    './fonts/silkscreen-latin-700.woff2',
+    './fonts/silkscreen-latin-ext-400.woff2',
+    './fonts/silkscreen-latin-ext-700.woff2',
+    './fonts/inter-latin-wght.woff2',
+    './fonts/inter-latin-ext-wght.woff2',
+    './fonts/jetbrains-mono-latin-wght.woff2',
+    './fonts/jetbrains-mono-latin-ext-wght.woff2',
+    './js/boot-theme.js',
+    './js/mathjax-config.js',
     './js/offline-loader.js',
     './js/i18n.js',
     './js/state.js',
@@ -76,7 +86,6 @@ self.addEventListener('activate', (event) => {
 });
 
 const isIndexRequest = (req, url) => {
-    if (req.mode === 'navigate') return true;
     try {
         const scopePath = new URL(self.registration.scope).pathname;
         return url.pathname === scopePath || url.pathname === `${scopePath}index.html`;
@@ -114,10 +123,20 @@ self.addEventListener('fetch', (event) => {
 
     // Réseau prioritaire pour HTML/JS/CSS (mise à jour immédiate sur iPad, repli cache hors-ligne)
     if (isAppCodeRequest(req)) {
-        const cacheKey = isIndexRequest(req, url) ? './index.html' : req;
+        const isIdx = isIndexRequest(req, url);
+        const cacheKey = isIdx ? './index.html' : req;
+        const shouldCacheResponse = (res) => {
+            if (!res || res.status !== 200) return false;
+            if (isIdx) {
+                const ct = (res.headers.get('content-type') || '').toLowerCase();
+                return ct.includes('text/html');
+            }
+            if (req.mode === 'navigate') return false;
+            return true;
+        };
         event.respondWith(
             fetch(req).then((res) => {
-                if (res && res.status === 200) {
+                if (shouldCacheResponse(res)) {
                     const copy = res.clone();
                     event.waitUntil(
                         caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {})

@@ -14,10 +14,14 @@
     };
     window.__ANKI_OFFLINE_STATUS__ = status;
 
-    const loadScript = (src) => new Promise((resolve, reject) => {
+    const loadScript = (src, integrity = null) => new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = src;
         s.async = false;
+        if (integrity) {
+            s.integrity = integrity;
+            s.crossOrigin = 'anonymous';
+        }
         s.onload = () => resolve(src);
         s.onerror = () => {
             s.remove();
@@ -26,7 +30,7 @@
         document.head.appendChild(s);
     });
 
-    const loadLocalThenCdn = async (localSrc, cdnSrc, statusKey) => {
+    const loadLocalThenCdn = async (localSrc, cdnSrc, statusKey, cdnIntegrity = null) => {
         try {
             await loadScript(localSrc);
             status[statusKey] = 'local';
@@ -37,7 +41,7 @@
                 return 'missing';
             }
             try {
-                await loadScript(cdnSrc);
+                await loadScript(cdnSrc, cdnIntegrity);
                 status[statusKey] = 'cdn';
                 return 'cdn';
             } catch {
@@ -59,7 +63,8 @@
         const source = await loadLocalThenCdn(
             'lib/pdf.min.js',
             'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
-            'pdf'
+            'pdf',
+            'sha384-uLiAv4VcjM5H2Jsqzl8EajEaxPugj1CIzQaCjQ8c5//vC+elhxO5pZfXGxoLQi1W'
         );
 
         if (source === 'local') {
@@ -84,7 +89,8 @@
             const source = await loadLocalThenCdn(
                 'lib/fzstd.min.js',
                 'https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js',
-                'fzstd'
+                'fzstd',
+                'sha384-j11FJIL1HatEZOwEloCeZcNzDESMGs1ncTc2Kt0LgG0QpBU7lZHgyGU0Mif1OHeH'
             );
             if (source === 'missing') {
                 fzstdPromise = null;
@@ -112,7 +118,8 @@
                 const source = await loadLocalThenCdn(
                     'lib/sql-wasm.js',
                     'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js',
-                    'sql'
+                    'sql',
+                    'sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu'
                 );
                 if (source === 'local') {
                     try {
@@ -130,7 +137,8 @@
                 loadLocalThenCdn(
                     'lib/jszip.min.js',
                     'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-                    'jszip'
+                    'jszip',
+                    'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'
                 ),
                 loadSql(),
                 ensureFzstd()
@@ -163,19 +171,12 @@
         loadLocalThenCdn(
             'lib/tex-mml-svg.js',
             'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-svg.js',
-            'mathjax'
+            'mathjax',
+            'sha384-msWocAZtTDh+149KSxjbRTGVfGbDjiff/j0JX1iu/A/GxxTWSu6ozNemlfkag/8d'
         ).then(() => {
             status.isFullyOffline = status.pdf === 'local' && (status.jszip === 'local' || status.jszip === 'lazy');
             window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
         });
-    };
-
-    const loadOptionalFontsIfOnline = () => {
-        if (!isOnline()) return;
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&display=swap';
-        document.head.appendChild(link);
     };
 
     const registerServiceWorker = () => {
@@ -201,7 +202,6 @@
     ];
 
     const boot = async () => {
-        loadOptionalFontsIfOnline();
         registerServiceWorker();
 
         // Ne charge que PDF.js au démarrage (JSZip, sql.js & fzstd sont chargés à la demande)

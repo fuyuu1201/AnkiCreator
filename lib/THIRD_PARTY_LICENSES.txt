@@ -41,3 +41,22 @@ respective authors and is distributed under its own license:
    License: Apache License 2.0 (@jsquash/webp) / BSD-3-Clause (libwebp)
    URL:     https://github.com/jamsinclair/jSquash/blob/main/LICENSE
             https://chromium.googlesource.com/webm/libwebp/+/refs/heads/main/COPYING
+
+7. Silkscreen Font (@fontsource/silkscreen v6.0.0)
+   Files:   fonts/silkscreen-latin-400.woff2, fonts/silkscreen-latin-700.woff2,
+            fonts/silkscreen-latin-ext-400.woff2, fonts/silkscreen-latin-ext-700.woff2
+   Source:  https://github.com/fontsource/font-files / https://fonts.google.com/specimen/Silkscreen
+   License: SIL Open Font License 1.1
+   URL:     https://openfontlicense.org/open-font-license-official-text/
+
+8. Inter Variable Font (@fontsource-variable/inter v6.0.0)
+   Files:   fonts/inter-latin-wght.woff2, fonts/inter-latin-ext-wght.woff2
+   Source:  https://github.com/rsms/inter / https://github.com/fontsource/font-files
+   License: SIL Open Font License 1.1
+   URL:     https://openfontlicense.org/open-font-license-official-text/
+
+9. JetBrains Mono Variable Font (@fontsource-variable/jetbrains-mono v6.0.0)
+   Files:   fonts/jetbrains-mono-latin-wght.woff2, fonts/jetbrains-mono-latin-ext-wght.woff2
+   Source:  https://github.com/JetBrains/JetBrainsMono / https://github.com/fontsource/font-files
+   License: SIL Open Font License 1.1
+   URL:     https://openfontlicense.org/open-font-license-official-text/

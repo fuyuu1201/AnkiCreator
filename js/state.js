@@ -324,8 +324,8 @@ AnkiApp.state.activeMathTarget = AnkiApp.dom.frontInput;
 
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif']);
 
-const TEX_COMMENT_GAP = '(?:%[^\\n]*\\r?\\n[ \\t]*)*';
-const DANGEROUS_MATHJAX_CMDS = ['href', 'style', 'class', 'cssId', 'data', 'require', 'csname'];
+const TEX_COMMENT_GAP = '(?:%[^\\r\\n]*(?:\\r\\n|\\r|\\n)[ \\t]*)*';
+const DANGEROUS_MATHJAX_CMDS = ['href', 'style', 'class', 'cssId', 'data', 'require', 'csname', 'mmlToken'];
 const DANGEROUS_MATHJAX_MACRO_RE = new RegExp(
     `(\\\\+)(${DANGEROUS_MATHJAX_CMDS.map((cmd) => cmd.split('').join(TEX_COMMENT_GAP)).join('|')})(?!${TEX_COMMENT_GAP}[a-zA-Z])`,
     'g'
@@ -336,11 +336,36 @@ const neutralizeDangerousLatexMacros = (str = '') =>
         (slashes.length % 2 === 1 ? slashes.slice(0, -1) + cmd : full)
     );
 
+const ALLOWED_MJX_SVG_STYLE_PROPS = new Set(['vertical-align', 'width', 'height', 'min-width']);
+
+const isSafeMjxSvgStyle = (styleText = '') => {
+    const decls = String(styleText).split(';').map((d) => d.trim()).filter(Boolean);
+    if (decls.length === 0) return false;
+    return decls.every((decl) => {
+        const colonIdx = decl.indexOf(':');
+        if (colonIdx === -1) return false;
+        const prop = decl.slice(0, colonIdx).trim().toLowerCase();
+        return ALLOWED_MJX_SVG_STYLE_PROPS.has(prop);
+    });
+};
+
 const stripUnsafePreviewLinks = (root) => {
     if (!root) return;
     root.querySelectorAll('[href], [xlink\\:href]').forEach((el) => {
-        el.removeAttribute('href');
-        el.removeAttribute('xlink:href');
+        const href = el.getAttribute('href');
+        const xlinkHref = el.getAttribute('xlink:href');
+        if (href !== null && !/^#MJX-/i.test(href.trim())) el.removeAttribute('href');
+        if (xlinkHref !== null && !/^#MJX-/i.test(xlinkHref.trim())) el.removeAttribute('xlink:href');
+    });
+    root.querySelectorAll('image, img').forEach((el) => el.remove());
+    root.querySelectorAll('mjx-container [id]').forEach((el) => {
+        if (!/^MJX-/i.test(el.getAttribute('id') || '')) el.removeAttribute('id');
+    });
+    root.querySelectorAll('mjx-container [style]').forEach((el) => {
+        const isSvg = el.tagName.toLowerCase() === 'svg';
+        if (!isSvg || !isSafeMjxSvgStyle(el.getAttribute('style'))) {
+            el.removeAttribute('style');
+        }
     });
     root.querySelectorAll('a').forEach((a) => {
         const parent = a.parentNode;
@@ -907,6 +932,17 @@ window.addEventListener('anki-lang-changed', () => {
 const normalizePathStr = (raw) =>
     String(raw || '').split('::').map(s => s.trim()).filter(Boolean).join('::');
 
+const syncFavoritesFromStorage = () => {
+    try {
+        const raw = localStorage.getItem('anki_path_favorites_v1');
+        if (raw === null) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            AnkiApp.state.pathFavorites = parsed.map(String).filter(Boolean);
+        }
+    } catch {}
+};
+
 const saveFavorites = () => {
     safeSetItem('anki_path_favorites_v1', JSON.stringify(AnkiApp.state.pathFavorites));
     window.dispatchEvent(new CustomEvent('anki-favorites-changed'));
@@ -920,6 +956,7 @@ AnkiApp.favorites = {
         return !!clean && AnkiApp.state.pathFavorites.includes(clean);
     },
     add(rawPath) {
+        syncFavoritesFromStorage();
         const clean = normalizePathStr(rawPath);
         if (!clean || AnkiApp.state.pathFavorites.includes(clean)) return false;
         AnkiApp.state.pathFavorites.push(clean);
@@ -927,6 +964,7 @@ AnkiApp.favorites = {
         return true;
     },
     remove(rawPath) {
+        syncFavoritesFromStorage();
         const clean = normalizePathStr(rawPath);
         const idx = AnkiApp.state.pathFavorites.indexOf(clean);
         if (idx === -1) return false;
@@ -959,6 +997,19 @@ AnkiApp.favorites = {
         saveFavorites();
     }
 };
+
+window.addEventListener('storage', (e) => {
+    if (e.key === 'anki_path_favorites_v1') {
+        AnkiApp.state.pathFavorites = safeReadFavorites();
+        window.dispatchEvent(new CustomEvent('anki-favorites-changed'));
+    } else if (e.key === SAVED_TAGS_STORAGE_KEY) {
+        AnkiApp.state.savedTags = safeReadSavedTags();
+        window.dispatchEvent(new CustomEvent('anki-saved-tags-changed'));
+    } else if (e.key === 'anki_saved_deck_paths_v1') {
+        AnkiApp.state.savedDeckPaths = safeReadSavedDecks();
+        window.dispatchEvent(new CustomEvent('anki-saved-decks-changed'));
+    }
+});
 
 // --- Compteur discret de cartes créées aujourd'hui ---
 const DAILY_STATS_KEY = 'anki_daily_stats_v1';

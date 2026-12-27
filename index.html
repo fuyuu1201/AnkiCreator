@@ -99,41 +99,10 @@
     <meta name="theme-color" content="#171d18">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:8765 blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
     <!-- Applique la couleur Safari du thème sauvegardé avant le premier affichage -->
-    <script>
-        (function () {
-            try {
-                var rawLang = localStorage.getItem('anki_creator_lang');
-                var savedLang;
-                if (rawLang === 'en' || rawLang === 'fr') {
-                    savedLang = rawLang;
-                } else {
-                    var navLangs = Array.isArray(navigator.languages) && navigator.languages.length
-                        ? navigator.languages
-                        : [navigator.language || 'en'];
-                    savedLang = navLangs.some(function (l) { return /^fr\b/i.test(String(l || '')); }) ? 'fr' : 'en';
-                }
-                document.documentElement.lang = savedLang;
-                var saved = localStorage.getItem('anki_creator_theme') || 'forest';
-                var minimalMode = localStorage.getItem('anki_creator_minimal_mode') === 'light' ? 'light' : 'dark';
-                var colors = {
-                    forest: ['#171d18', 'dark'],
-                    space: ['#171a20', 'dark'],
-                    minimal: minimalMode === 'light' ? ['#fbfbfc', 'light'] : ['#111216', 'dark'],
-                    scrapbook: ['#efe9dc', 'light'],
-                    pastel: ['#ffe8f1', 'light']
-                };
-                var active = colors[saved] ? saved : 'forest';
-                var entry = colors[active];
-                document.documentElement.setAttribute('data-theme', active);
-                document.documentElement.setAttribute('data-minimal-mode', minimalMode);
-                document.documentElement.style.backgroundColor = entry[0];
-                document.documentElement.style.colorScheme = entry[1];
-                var m = document.querySelector('meta[name="theme-color"]');
-                if (m) m.setAttribute('content', entry[0]);
-            } catch (e) {}
-        })();
-    </script>
+    <script src="js/boot-theme.js"></script>
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -144,21 +113,7 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Configuration MathJax (chargé localement si lib/ installé, sinon CDN) -->
-    <script>
-        window.MathJax = {
-            tex: {
-                inlineMath: [['\\(', '\\)']],
-                displayMath: [['\\[', '\\]']],
-                processEnvironments: false,
-                packages: { '[-]': ['html', 'require'] },
-                autoload: { html: [], require: [] }
-            },
-            options: {
-                ignoreHtmlClass: 'tex2jax_ignore',
-                processHtmlClass: 'tex2jax_process'
-            }
-        };
-    </script>
+    <script src="js/mathjax-config.js"></script>
 
     <!-- Styles 100 % locaux (aucun CDN requis) -->
     <link rel="stylesheet" href="css/tailwind-offline.css">
@@ -444,8 +399,8 @@
                 <!-- Étape 1 : Ouvrir un environnement LaTeX -->
                 <div id="math-env-bar">
                     <div class="flex items-center gap-1">
-                        <button type="button" class="math-btn math-delim-btn font-mono font-semibold" data-math-delim="true" onmousedown="event.preventDefault()" onclick="insertMath('\\( ', ' \\)')" title="1. Ouvrir des maths en ligne" data-i18n-title="mathInlineTitle">\( … \)</button>
-                        <button type="button" class="math-btn math-delim-btn font-mono font-semibold" data-math-delim="true" onmousedown="event.preventDefault()" onclick="insertMath('\\[ ', ' \\]')" title="1. Ouvrir des maths en bloc" data-i18n-title="mathBlockTitle">\[ … \]</button>
+                        <button type="button" class="math-btn math-delim-btn font-mono font-semibold" data-math-delim="true" data-math-open="\( " data-math-close=" \)" title="1. Ouvrir des maths en ligne" data-i18n-title="mathInlineTitle">\( … \)</button>
+                        <button type="button" class="math-btn math-delim-btn font-mono font-semibold" data-math-delim="true" data-math-open="\[ " data-math-close=" \]" title="1. Ouvrir des maths en bloc" data-i18n-title="mathBlockTitle">\[ … \]</button>
                     </div>
                     <button type="button" id="math-env-status" class="is-outside" aria-expanded="false" aria-controls="math-env-tip" title="Cliquer pour comprendre pourquoi" data-i18n-title="mathEnvStepHintTitle">
                         <span id="math-env-status-label" data-i18n="mathEnvStepHint">1. Ouvre \( … \) d'abord</span>
@@ -1015,6 +970,15 @@
                         <button type="button" id="btn-mode-apkg" class="px-2.5 py-0.5 rounded-full font-bold transition-colors bg-theme-accent text-black" aria-pressed="true" data-i18n="modeApkgOption">.apkg (Hors-ligne)</button>
                         <button type="button" id="btn-mode-direct" class="px-2.5 py-0.5 rounded-full font-bold transition-colors text-gray-400 hover:text-white" aria-pressed="false" data-i18n="modeDirectOption">Anki (AnkiConnect)</button>
                     </div>
+                </div>
+
+                <!-- Clé API AnkiConnect (optionnelle, locale uniquement) -->
+                <div id="settings-ankiconnect-key-row" class="bg-theme-dark border border-theme-border rounded-lg px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
+                    <div class="min-w-0">
+                        <label for="anki-api-key-input" class="text-xs font-bold text-theme-accent" data-i18n="ankiApiKeyLabel">Clé API AnkiConnect (optionnelle)</label>
+                        <p class="text-[11px] text-gray-400 leading-snug" data-i18n="ankiApiKeyDesc">Conservée uniquement localement (jamais incluse dans l'export .json).</p>
+                    </div>
+                    <input type="password" id="anki-api-key-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Laisser vide si non configurée" data-i18n-placeholder="ankiApiKeyPlaceholder" class="w-full rounded px-2 py-1 text-xs min-w-0">
                 </div>
 
                 <!-- Préférences -->

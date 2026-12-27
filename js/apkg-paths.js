@@ -224,7 +224,8 @@
                     throw new Error(t('apkgTooLargeErr'));
                 }
                 if (blockType === 1) {
-                    if (blockSize > maxBytes) {
+                    cumulativeDeclared += BigInt(blockSize);
+                    if (blockSize > maxBytes || cumulativeDeclared > limit) {
                         throw new Error(t('apkgTooLargeErr'));
                     }
                     if (offset + 1 > bytes.length) break;
@@ -623,12 +624,25 @@
         return null;
     };
 
+    const assertSafeApkgSchema = (db) => {
+        if (!hasTable(db, 'col') || !hasTable(db, 'notes') || !hasTable(db, 'cards')) {
+            throw new Error(t('apkgInvalidErr'));
+        }
+    };
+
     const openApkgDatabase = async (zip, dbEntryName, SQL, maxBytes = MAX_SINGLE_ENTRY_BYTES) => {
         const entry = zip.file(dbEntryName);
         if (!entry) throw new Error(t('apkgDbNotFoundErr', { name: dbEntryName }));
         const rawBytes = await readZipEntryBounded(entry, maxBytes);
         const dbBytes = await maybeDecompressZstd(rawBytes, maxBytes);
-        return { db: new SQL.Database(dbBytes), bytesUsed: dbBytes.byteLength };
+        const db = new SQL.Database(dbBytes);
+        try {
+            assertSafeApkgSchema(db);
+        } catch (err) {
+            db.close();
+            throw err;
+        }
+        return { db, bytesUsed: dbBytes.byteLength };
     };
 
     const extractModelsAsV11 = (db, nowSec) => {
@@ -681,11 +695,12 @@
                 }
             }
 
-            const models = {};
+            const models = Object.create(null);
             const ntRes = db.exec('SELECT id, name, mtime_secs, usn, config FROM notetypes');
             if (ntRes.length > 0) {
                 for (const [id, name, mtimeSecs, , cfgBytes] of ntRes[0].values) {
                     const key = String(id);
+                    if (DANGEROUS_KEYS.has(key)) continue;
                     const nc = decodeNotetypeConfig(cfgBytes instanceof Uint8Array ? cfgBytes : null);
                     const flds = fieldsByNt.get(key) || [];
                     const tmpls = tmplsByNt.get(key) || [];
@@ -926,6 +941,7 @@
             const parts = cleaned.split(/[\\/]+/).filter((p) => p && p !== '.' && p !== '..');
             cleaned = parts.length > 0 ? parts[parts.length - 1] : '';
         }
+        cleaned = cleaned.replace(/^[a-zA-Z]:/, '').replace(/["'<>:|?*]/g, '_').trim();
         if (!cleaned || cleaned === '.' || cleaned === '..') return '';
         return cleaned;
     };
@@ -1297,19 +1313,21 @@
                         }
 
                         // 7. Préserver l'historique de révision (revlog) s'il est présent
-                        try {
-                            const revRes = srcDb.exec('SELECT id, cid, usn, ease, ivl, lastIvl, factor, time, type FROM revlog');
-                            if (revRes.length > 0) {
-                                for (const row of revRes[0].values) {
-                                    const newCid = cidMap.get(String(row[1]));
-                                    if (!newCid) continue;
-                                    const newRevId = allocUniqueId(row[0], usedRevlogIds);
-                                    insertRevlog.run([
-                                        newRevId, newCid, -1, row[3], row[4], row[5], row[6], row[7], row[8]
-                                    ]);
+                        if (hasTable(srcDb, 'revlog')) {
+                            try {
+                                const revRes = srcDb.exec('SELECT id, cid, usn, ease, ivl, lastIvl, factor, time, type FROM revlog');
+                                if (revRes.length > 0) {
+                                    for (const row of revRes[0].values) {
+                                        const newCid = cidMap.get(String(row[1]));
+                                        if (!newCid) continue;
+                                        const newRevId = allocUniqueId(row[0], usedRevlogIds);
+                                        insertRevlog.run([
+                                            newRevId, newCid, -1, row[3], row[4], row[5], row[6], row[7], row[8]
+                                        ]);
+                                    }
                                 }
-                            }
-                        } catch {}
+                            } catch {}
+                        }
                     } finally {
                         srcDb.close();
                     }
