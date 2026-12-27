@@ -544,6 +544,7 @@
         mathChevron?.classList.toggle('rotate-180', isOpen);
         mathToggleBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         try { localStorage.setItem('anki_math_kb_open', isOpen ? '1' : '0'); } catch {}
+        AnkiApp.cloudSync?.markPrefsDirty?.();
     };
     let savedMathOpen = false;
     try { savedMathOpen = localStorage.getItem('anki_math_kb_open') === '1'; } catch {}
@@ -564,6 +565,7 @@
         tagsToggleBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         try { localStorage.setItem('anki_tags_open', isOpen ? '1' : '0'); } catch {}
         AnkiApp.editor?.syncTagsHeaderSummary?.();
+        AnkiApp.cloudSync?.markPrefsDirty?.();
     };
     let savedTagsOpen = false;
     try { savedTagsOpen = localStorage.getItem('anki_tags_open') === '1'; } catch {}
@@ -615,6 +617,7 @@
         if (!settingsModal) return;
         settingsModal.classList.remove('hidden');
         AnkiApp.modalFocus?.activate(settingsModal);
+        AnkiApp.cloudSync?.prewarm?.();
     };
     const closeSettingsModal = (options = {}) => {
         if (!settingsModal || settingsModal.classList.contains('hidden')) return;

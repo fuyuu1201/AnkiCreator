@@ -2864,3 +2864,46 @@ html[data-theme="pastel"] {
     background-color: var(--c-well);
     border: 1px solid var(--c-border);
 }
+
+/* Synchronisation Cloud optionnelle */
+#cloud-sync-bar .cloud-sync-provider-btn {
+    border-color: var(--c-border);
+    color: var(--c-text);
+}
+
+#cloud-sync-bar .cloud-sync-provider-btn:hover:not(:disabled) {
+    border-color: var(--c-secondary);
+}
+
+#cloud-sync-bar .cloud-sync-provider-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.cloud-sync-provider-badge {
+    background-color: var(--c-well);
+    border-color: var(--c-border);
+    color: var(--c-muted);
+    letter-spacing: 0.01em;
+}
+
+.cloud-sync-status-dot.is-synced {
+    background-color: #22c55e;
+}
+
+.cloud-sync-status-dot.is-syncing {
+    background-color: var(--c-secondary);
+}
+
+.cloud-sync-status-dot.is-error {
+    background-color: #ef4444;
+}
+
+.cloud-sync-status-dot.is-offline {
+    background-color: #f59e0b;
+}
+
+.tour-cloud-sync-tip {
+    border-color: var(--c-border);
+    color: var(--c-muted);
+}

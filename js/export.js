@@ -373,10 +373,12 @@ img {
 
     const savePathSegments = () => {
         try { localStorage.setItem('anki_export_path_segments', JSON.stringify(state.exportPathSegments)); } catch {}
+        AnkiApp.cloudSync?.markPrefsDirty?.();
     };
 
     const saveDeckPathsMemory = () => {
         try { localStorage.setItem('anki_saved_deck_paths_v1', JSON.stringify(state.savedDeckPaths)); } catch {}
+        AnkiApp.cloudSync?.schedulePush?.();
     };
 
     const registerDeckPathInMemory = (pathStr) => {
@@ -904,6 +906,7 @@ img {
         if (targetMode !== 'apkg' && state.editingCardId) cancelEditingCard(true);
         state.appMode = targetMode;
         try { localStorage.setItem('anki_creator_mode', state.appMode); } catch {}
+        AnkiApp.cloudSync?.markPrefsDirty?.();
 
         const isApkg = state.appMode === 'apkg';
         const btnDirect = document.getElementById('btn-mode-direct');

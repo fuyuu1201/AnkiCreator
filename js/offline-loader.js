@@ -198,7 +198,8 @@
         'js/apkg-paths.js',
         'js/tour.js',
         'js/main.js',
-        'js/config.js'
+        'js/config.js',
+        'js/cloud-sync.js'
     ];
 
     const boot = async () => {

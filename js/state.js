@@ -491,6 +491,7 @@ AnkiApp.utils = {
         AnkiApp.state.captureQuality = valid;
         safeSetItem(CAPTURE_QUALITY_STORAGE_KEY, valid);
         window.dispatchEvent(new CustomEvent('anki-capture-quality-changed', { detail: valid }));
+        AnkiApp.cloudSync?.markPrefsDirty?.();
         return valid;
     },
 
@@ -961,6 +962,8 @@ AnkiApp.favorites = {
         if (!clean || AnkiApp.state.pathFavorites.includes(clean)) return false;
         AnkiApp.state.pathFavorites.push(clean);
         saveFavorites();
+        AnkiApp.cloudSync?.clearTombstone?.('favorites', clean);
+        AnkiApp.cloudSync?.schedulePush?.();
         return true;
     },
     remove(rawPath) {
@@ -970,6 +973,8 @@ AnkiApp.favorites = {
         if (idx === -1) return false;
         AnkiApp.state.pathFavorites.splice(idx, 1);
         saveFavorites();
+        AnkiApp.cloudSync?.recordTombstone?.('favorites', clean);
+        AnkiApp.cloudSync?.schedulePush?.();
         return true;
     },
     toggle(rawPath) {
@@ -995,6 +1000,7 @@ AnkiApp.favorites = {
         if (rawList.length > 0 && cleanList.length === 0) return;
         AnkiApp.state.pathFavorites = cleanList;
         saveFavorites();
+        AnkiApp.cloudSync?.schedulePush?.();
     }
 };
 
@@ -1050,11 +1056,13 @@ AnkiApp.stats = {
         stats.count = Math.max(0, stats.count + delta);
         writeDailyStats(stats);
         this.render();
+        AnkiApp.cloudSync?.schedulePush?.();
     },
     decrement(delta = 1) { this.increment(-delta); },
     reset() {
         writeDailyStats({ date: getTodayKey(), count: 0 });
         this.render();
+        AnkiApp.cloudSync?.schedulePush?.();
     }
 };
 

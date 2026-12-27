@@ -427,6 +427,7 @@
         const next = !state.pdfTextAutoExit;
         state.pdfTextAutoExit = next;
         try { localStorage.setItem('anki_creator_text_auto_exit', next ? '1' : '0'); } catch {}
+        AnkiApp.cloudSync?.markPrefsDirty?.();
         syncTextAutoExitUi();
         utils.showMessage(t(next ? 'textAutoExitOnMsg' : 'textAutoExitOffMsg'));
     });
@@ -2278,5 +2279,5 @@
         renderPdfTabs();
     });
 
-    AnkiApp.pdf = { applyZoom, setTouchCaptureMode, setPdfTextMode, openPdfFiles, switchToTab, closeTab, goToPage, goToRelativePage, onPaneShown };
+    AnkiApp.pdf = { applyZoom, setTouchCaptureMode, setPdfTextMode, syncTextAutoExitUi, openPdfFiles, switchToTab, closeTab, goToPage, goToRelativePage, onPaneShown };
 })();

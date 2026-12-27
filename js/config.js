@@ -311,6 +311,7 @@
             AnkiApp.stats?.render?.();
         }
 
+        AnkiApp.cloudSync?.markPrefsDirty?.();
         return cfg;
     };
 

@@ -403,6 +403,28 @@
 
             configSyncTitle: "Configuration multi-appareils (.json)",
             configSyncDesc: "Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto & Math).",
+            cloudSyncTitle: "Synchronisation Cloud (optionnelle)",
+            cloudSyncDesc: "Synchronise tes préférences, paquets favoris, tags, raccourcis et brouillons texte entre tes appareils (compte Fuyuu Apps).",
+            cloudSyncLocalNote: "Les PDF, images et fichiers .apkg restent toujours 100 % locaux sur cet appareil.",
+            cloudSyncFileNotice: "Version web uniquement — la synchronisation Cloud est désactivée en fichier local.",
+            cloudSignInGoogle: "Continuer avec Google",
+            cloudSignInGithub: "Continuer avec GitHub",
+            cloudSyncNowBtn: "Synchroniser",
+            cloudSignOutBtn: "Déconnexion",
+            cloudStatusIdle: "Prêt",
+            cloudStatusSyncing: "Synchronisation…",
+            cloudStatusSynced: "Synchronisé à {time}",
+            cloudStatusOffline: "Hors-ligne — en local",
+            cloudStatusError: "Erreur de synchro",
+            cloudErrAccountExists: "Un compte existe déjà avec cette adresse via {provider}. Connecte-toi avec {provider}.",
+            cloudErrPopupClosed: "Connexion annulée.",
+            cloudErrPopupBlocked: "Fenêtre de connexion bloquée par le navigateur. Autorise les pop-ups pour ce site et réessaie.",
+            cloudErrNetwork: "Réseau indisponible. Tes données restent enregistrées en local.",
+            cloudErrGeneric: "Impossible de finaliser la synchronisation Cloud. Tes données locales sont intactes.",
+            cloudErrPayloadTooLarge: "Synchronisation Cloud ignorée : données supérieures à 800 Ko. Tout reste enregistré en local.",
+            cloudSignOutSuccess: "Déconnecté. Tes données locales sont intactes.",
+            cloudSyncSuccess: "Synchronisation Cloud terminée.",
+            tourCloudSyncTip: "Tu utilises AnkiCreator sur plusieurs appareils ? Tu peux activer la synchronisation Cloud (optionnelle) dans Paramètres pour retrouver tes paquets, tags et raccourcis partout.",
             helpMathHintLabel: "Indicateur LaTeX",
             helpMathHintDesc: "Affiche le rappel « Ouvre \\( … \\) d'abord » dans le clavier Math",
             toggleShown: "Affiché",
@@ -537,6 +559,11 @@
                 {
                     title: "Config multi-appareils (.json)",
                     desc: "Exporte ou importe thème, langue, favoris et raccourcis depuis Paramètres."
+                },
+                {
+                    title: "Synchronisation Cloud",
+                    badge: "Optionnel",
+                    desc: "Connecte Google ou GitHub dans Paramètres (version web) pour synchroniser préférences, favoris, tags, raccourcis et brouillons texte. PDF, images et .apkg restent locaux."
                 }
             ],
             offlineFullMath: "Mode 100 % hors-ligne actif (PDF, moteur .apkg et MathJax chargés en local).",
@@ -1173,6 +1200,28 @@
 
             configSyncTitle: "Cross-device configuration (.json)",
             configSyncDesc: "Export or import your settings (theme, language, favorites, Front & Math shortcuts).",
+            cloudSyncTitle: "Cloud Sync (optional)",
+            cloudSyncDesc: "Sync your settings, favorite decks, tags, shortcuts, and text drafts across devices (Fuyuu Apps account).",
+            cloudSyncLocalNote: "PDFs, images, and .apkg files always stay 100% local on this device.",
+            cloudSyncFileNotice: "Web version only — Cloud Sync is unavailable when opened from a local file.",
+            cloudSignInGoogle: "Continue with Google",
+            cloudSignInGithub: "Continue with GitHub",
+            cloudSyncNowBtn: "Sync now",
+            cloudSignOutBtn: "Sign out",
+            cloudStatusIdle: "Ready",
+            cloudStatusSyncing: "Syncing…",
+            cloudStatusSynced: "Synced at {time}",
+            cloudStatusOffline: "Offline — local only",
+            cloudStatusError: "Sync error",
+            cloudErrAccountExists: "An account already exists with this email using {provider}. Please sign in with {provider}.",
+            cloudErrPopupClosed: "Sign-in canceled.",
+            cloudErrPopupBlocked: "Sign-in popup was blocked by your browser. Allow popups for this site and try again.",
+            cloudErrNetwork: "Network unavailable. Your changes are kept safely on this device.",
+            cloudErrGeneric: "Could not complete Cloud Sync. Your local data is intact.",
+            cloudErrPayloadTooLarge: "Cloud Sync skipped: synced data exceeds the 800 KB limit. Everything remains saved locally.",
+            cloudSignOutSuccess: "Signed out. Your local data was kept intact.",
+            cloudSyncSuccess: "Cloud Sync complete.",
+            tourCloudSyncTip: "Using AnkiCreator on multiple devices? You can enable optional Cloud Sync in Settings to keep your decks, tags, and shortcuts in sync.",
             helpMathHintLabel: "LaTeX indicator",
             helpMathHintDesc: "Show the “Open \\( … \\) first” reminder in the Math keyboard",
             toggleShown: "Shown",
@@ -1307,6 +1356,11 @@
                 {
                     title: "Cross-device config (.json)",
                     desc: "Export or import theme, language, favorites, and shortcuts from Settings."
+                },
+                {
+                    title: "Cloud Sync",
+                    badge: "Optional",
+                    desc: "Sign in with Google or GitHub in Settings (web version) to sync preferences, favorites, tags, shortcuts, and text drafts. PDFs, images, and .apkg files stay local."
                 }
             ],
             offlineFullMath: "100% offline mode active (PDF, .apkg engine, and MathJax loaded locally).",
@@ -1693,6 +1747,7 @@
         }
 
         applyDomTranslations();
+        AnkiApp.cloudSync?.markPrefsDirty?.();
         if (prevLang !== normalized || true) {
             window.dispatchEvent(new CustomEvent('anki-lang-changed', { detail: { lang: normalized } }));
         }

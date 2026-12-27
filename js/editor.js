@@ -63,7 +63,22 @@
 
     const saveRectoShortcuts = (list) => {
         try {
+            let prev = [];
+            const rawPrev = localStorage.getItem(RECTO_SHORTCUTS_STORAGE_KEY);
+            if (rawPrev) {
+                const parsed = JSON.parse(rawPrev);
+                if (Array.isArray(parsed)) prev = parsed;
+            }
+            const prevKeys = new Set(prev.filter((i) => i && typeof i.label === 'string' && typeof i.text === 'string').map((i) => `${i.label.trim()}\u0000${i.text}`));
+            const nextKeys = new Set(list.filter((i) => i && typeof i.label === 'string' && typeof i.text === 'string').map((i) => `${i.label.trim()}\u0000${i.text}`));
+            for (const k of prevKeys) {
+                if (!nextKeys.has(k)) AnkiApp.cloudSync?.recordTombstone?.('rectoShortcuts', k);
+            }
+            for (const k of nextKeys) {
+                if (!prevKeys.has(k)) AnkiApp.cloudSync?.clearTombstone?.('rectoShortcuts', k);
+            }
             localStorage.setItem(RECTO_SHORTCUTS_STORAGE_KEY, JSON.stringify(list));
+            AnkiApp.cloudSync?.schedulePush?.();
         } catch {}
     };
 
@@ -105,6 +120,7 @@
         state.quickEditMode = Boolean(on);
         try { localStorage.setItem(QUICK_EDIT_STORAGE_KEY, state.quickEditMode ? '1' : '0'); } catch {}
         syncQuickEditBtn();
+        AnkiApp.cloudSync?.markPrefsDirty?.();
     };
     dom.btnQuickEdit?.addEventListener('click', () => {
         setQuickEditMode(!state.quickEditMode);
@@ -146,6 +162,7 @@
         state.hideMathEnvHint = Boolean(hidden);
         try { localStorage.setItem(HIDE_MATH_ENV_HINT_KEY, state.hideMathEnvHint ? '1' : '0'); } catch {}
         syncMathEnvHintUI();
+        AnkiApp.cloudSync?.markPrefsDirty?.();
     };
 
     btnHideMathEnvHint?.addEventListener('click', (e) => {
@@ -897,7 +914,24 @@
     };
 
     const saveMathShortcuts = (list) => {
-        try { localStorage.setItem(MATH_SHORTCUTS_KEY, JSON.stringify(list)); } catch {}
+        try {
+            let prev = [];
+            const rawPrev = localStorage.getItem(MATH_SHORTCUTS_KEY);
+            if (rawPrev) {
+                const parsed = JSON.parse(rawPrev);
+                if (Array.isArray(parsed)) prev = parsed;
+            }
+            const prevKeys = new Set(prev.filter((s) => s && typeof s.label === 'string' && typeof s.snippet === 'string').map((s) => `${s.label.trim()}\u0000${s.snippet}`));
+            const nextKeys = new Set(list.filter((s) => s && typeof s.label === 'string' && typeof s.snippet === 'string').map((s) => `${s.label.trim()}\u0000${s.snippet}`));
+            for (const k of prevKeys) {
+                if (!nextKeys.has(k)) AnkiApp.cloudSync?.recordTombstone?.('mathShortcuts', k);
+            }
+            for (const k of nextKeys) {
+                if (!prevKeys.has(k)) AnkiApp.cloudSync?.clearTombstone?.('mathShortcuts', k);
+            }
+            localStorage.setItem(MATH_SHORTCUTS_KEY, JSON.stringify(list));
+            AnkiApp.cloudSync?.schedulePush?.();
+        } catch {}
     };
 
     const splitMathSnippet = (snippet) => {
@@ -1561,6 +1595,7 @@
         state.keepTags = Boolean(on);
         try { localStorage.setItem(KEEP_TAGS_KEY, state.keepTags ? '1' : '0'); } catch {}
         syncKeepTagsBtn();
+        AnkiApp.cloudSync?.markPrefsDirty?.();
     };
 
     const renderTagsUI = () => {
@@ -1632,6 +1667,8 @@
                     syncSavedTagsFromStorage();
                     state.savedTags = state.savedTags.filter((x) => x.toLowerCase() !== tag.toLowerCase());
                     saveSavedTagsToStorage();
+                    AnkiApp.cloudSync?.recordTombstone?.('savedTags', tag.toLowerCase());
+                    AnkiApp.cloudSync?.schedulePush?.();
                     renderTagsUI();
                 });
 
@@ -1668,13 +1705,13 @@
         return addActiveTagsFromRaw(raw, { pushUndo });
     };
 
-    const setActiveTags = (list, { pushUndo = false } = {}) => {
+    const setActiveTags = (list, { pushUndo = false, save = true } = {}) => {
         const clean = utils.parseTags(list || []);
         if (pushUndo) AnkiApp.undo?.push?.(t('undoTagsChange'));
         state.activeTags = clean;
         if (tagsInputEl) tagsInputEl.value = '';
         renderTagsUI();
-        saveDraft();
+        if (save) saveDraft();
     };
 
     const getActiveTags = () => {
@@ -1750,6 +1787,8 @@
         const prevLen = state.savedTags.length;
         state.savedTags = utils.parseTags([...state.savedTags, ...toSave]);
         saveSavedTagsToStorage();
+        toSave.forEach((tag) => AnkiApp.cloudSync?.clearTombstone?.('savedTags', tag.toLowerCase()));
+        AnkiApp.cloudSync?.schedulePush?.();
         renderTagsUI();
         utils.showMessage(state.savedTags.length > prevLen ? t('tagSavedMsg') : t('tagAlreadySavedMsg'));
     });
@@ -1807,7 +1846,8 @@
                     front: dom.frontInput.value,
                     back: dom.backInput.value,
                     targetCapture: state.targetCapture,
-                    tags: [...(state.activeTags || [])]
+                    tags: [...(state.activeTags || [])],
+                    updatedAt: Date.now()
                 };
                 if (!payload.front && !payload.back && payload.tags.length === 0) {
                     const existingRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
@@ -1816,8 +1856,12 @@
                         if (existing?.ownerTabId && existing.ownerTabId !== DRAFT_TAB_ID) return;
                     }
                     localStorage.removeItem(DRAFT_STORAGE_KEY);
+                    AnkiApp.cloudSync?.recordTombstone?.('drafts', 'active');
+                    AnkiApp.cloudSync?.schedulePush?.();
                 } else {
                     localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
+                    AnkiApp.cloudSync?.clearTombstone?.('drafts', 'active');
+                    AnkiApp.cloudSync?.schedulePush?.();
                 }
             } catch {}
         }, 250);
@@ -1839,10 +1883,15 @@
                     front: '',
                     back: '',
                     targetCapture: state.targetCapture,
-                    tags: [...state.activeTags]
+                    tags: [...state.activeTags],
+                    updatedAt: Date.now()
                 }));
+                AnkiApp.cloudSync?.clearTombstone?.('drafts', 'active');
+                AnkiApp.cloudSync?.schedulePush?.();
             } else {
                 localStorage.removeItem(DRAFT_STORAGE_KEY);
+                AnkiApp.cloudSync?.recordTombstone?.('drafts', 'active');
+                AnkiApp.cloudSync?.schedulePush?.();
             }
         } catch {}
     };

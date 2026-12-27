@@ -346,6 +346,7 @@
         document.documentElement.setAttribute('data-minimal-mode', nextMode);
         try { localStorage.setItem(MINIMAL_MODE_STORAGE_KEY, nextMode); } catch {}
         syncMinimalModeToggleUi();
+        AnkiApp.cloudSync?.markPrefsDirty?.();
 
         if (state.currentTheme === 'minimal') {
             updateBrowserThemeColor(nextMode === 'light' ? '#f6f5f1' : '#141517', nextMode);
@@ -519,6 +520,7 @@
         state.currentTheme = validTheme;
         document.documentElement.setAttribute('data-theme', validTheme);
         try { localStorage.setItem('anki_creator_theme', validTheme); } catch {}
+        AnkiApp.cloudSync?.markPrefsDirty?.();
 
         if (validTheme === 'space') buildSpaceStarfield();
         else if (validTheme === 'forest') buildForestParticles();

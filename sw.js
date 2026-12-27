@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v79-offline-1';
+const CACHE_NAME = 'ankicreator-v80-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -46,7 +46,8 @@ const CORE_ASSETS = [
     './js/apkg-paths.js',
     './js/tour.js',
     './js/main.js',
-    './js/config.js'
+    './js/config.js',
+    './js/cloud-sync.js'
 ];
 
 // Mis en cache s'ils existent sur le serveur, sans bloquer l'installation s'ils sont absents
@@ -118,6 +119,19 @@ const isAppCodeRequest = (req) => {
     ) && !url.pathname.includes('/lib/');
 };
 
+const BYPASS_HOSTS = [
+    'gstatic.com',
+    'apis.google.com',
+    'firebaseapp.com',
+    'googleapis.com',
+    'firebaseio.com'
+];
+
+const isFirebaseOrGoogleHost = (hostname) => {
+    const h = String(hostname || '').toLowerCase();
+    return BYPASS_HOSTS.some((domain) => h === domain || h.endsWith(`.${domain}`));
+};
+
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
@@ -127,6 +141,9 @@ self.addEventListener('fetch', (event) => {
     try {
         url = new URL(req.url);
     } catch {
+        return;
+    }
+    if (isFirebaseOrGoogleHost(url.hostname)) {
         return;
     }
     if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin !== self.location.origin) {

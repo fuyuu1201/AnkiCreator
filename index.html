@@ -100,7 +100,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:8765 blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:8765 https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com blob: data:; frame-src https://fuyuu-study-sync.firebaseapp.com https://apis.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
     <!-- Applique la couleur Safari du thème sauvegardé avant le premier affichage -->
     <script src="js/boot-theme.js"></script>
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1041,6 +1041,48 @@
                         </button>
                     </div>
 
+                    <!-- Synchronisation Cloud optionnelle (Firebase Auth + Firestore) -->
+                    <div id="cloud-sync-bar" class="anki-modal-row py-2.5 flex flex-col gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-theme-text" data-i18n="cloudSyncTitle">Synchronisation Cloud (optionnelle)</div>
+                            <p class="text-[11px] text-gray-400 leading-snug" data-i18n="cloudSyncDesc">Synchronise tes préférences, paquets favoris, tags, raccourcis et brouillons texte entre tes appareils (compte Fuyuu Apps).</p>
+                            <p class="text-[10px] text-gray-500 leading-snug mt-0.5" data-i18n="cloudSyncLocalNote">Les PDF, images et fichiers .apkg restent toujours 100 % locaux sur cet appareil.</p>
+                        </div>
+                        <div id="cloud-sync-file-notice" class="hidden text-[11px] text-gray-400 rounded-md border border-theme-border/70 bg-theme-bg/60 px-2.5 py-1.5" role="note" data-i18n="cloudSyncFileNotice">Version web uniquement — la synchronisation Cloud est désactivée en fichier local.</div>
+                        <div id="cloud-sync-signed-out" class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="btn-cloud-signin-google" class="prefix-btn cloud-sync-provider-btn text-[11px] font-semibold px-2.5 py-1.5 inline-flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="currentColor" d="M21.8 12.23c0-.72-.06-1.41-.18-2.08H12v3.94h5.5a4.7 4.7 0 01-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.5z"/>
+                                    <path fill="currentColor" d="M12 22c2.76 0 5.07-.91 6.76-2.47l-3.3-2.56c-.91.61-2.08.98-3.46.98-2.66 0-4.91-1.8-5.72-4.21H2.87v2.64A10.02 10.02 0 0012 22z"/>
+                                    <path fill="currentColor" d="M6.28 13.74A6.01 6.01 0 015.96 12c0-.61.11-1.2.32-1.74V7.62H2.87A10.02 10.02 0 002 12c0 1.62.39 3.15 1.08 4.5l3.2-2.76z"/>
+                                    <path fill="currentColor" d="M12 6.05c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.07 2.99 14.76 2 12 2a10.02 10.02 0 00-9.13 5.62l3.41 2.64C7.09 7.85 9.34 6.05 12 6.05z"/>
+                                </svg>
+                                <span data-i18n="cloudSignInGoogle">Continuer avec Google</span>
+                            </button>
+                            <button type="button" id="btn-cloud-signin-github" class="prefix-btn cloud-sync-provider-btn text-[11px] font-semibold px-2.5 py-1.5 inline-flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+                                <span data-i18n="cloudSignInGithub">Continuer avec GitHub</span>
+                            </button>
+                        </div>
+                        <div id="cloud-sync-signed-in" class="hidden flex-col gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span id="cloud-sync-user-email" class="text-[11px] font-semibold text-theme-text truncate"></span>
+                                    <span id="cloud-sync-provider-badge" class="cloud-sync-provider-badge text-[10px] font-mono px-1.5 py-0.5 rounded border border-theme-border text-gray-300 shrink-0"></span>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-[11px] text-gray-400 shrink-0">
+                                    <span id="cloud-sync-status-dot" class="cloud-sync-status-dot w-2 h-2 rounded-full bg-gray-400 shrink-0" aria-hidden="true"></span>
+                                    <span id="cloud-sync-status-text"></span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" id="btn-cloud-sync-now" class="prefix-btn text-[11px] font-semibold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="cloudSyncNowBtn">Synchroniser</button>
+                                <button type="button" id="btn-cloud-signout" class="prefix-btn text-[11px] font-semibold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="cloudSignOutBtn">Déconnexion</button>
+                            </div>
+                        </div>
+                        <div id="cloud-sync-feedback" class="hidden text-[11px] font-semibold" role="status" aria-live="polite"></div>
+                    </div>
+
                     <!-- Configuration multi-appareils -->
                     <div id="config-sync-bar" class="anki-modal-row py-2.5 flex flex-col gap-1.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1603,6 +1645,8 @@
             </div>
 
             <div id="tour-hub-list" class="modal-scroll-body overflow-y-auto flex-1 min-h-0 flex flex-col pr-0.5"></div>
+
+            <p id="tour-cloud-sync-tip" class="tour-cloud-sync-tip shrink-0 text-[11px] text-gray-400 leading-snug rounded-md border border-theme-border/60 bg-theme-bg/50 px-2.5 py-1.5" data-i18n="tourCloudSyncTip">Tu utilises AnkiCreator sur plusieurs appareils ? Tu peux activer la synchronisation Cloud (optionnelle) dans Paramètres pour retrouver tes paquets, tags et raccourcis partout.</p>
 
             <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-theme-border/50 shrink-0">
                 <button type="button" id="btn-tour-hub-back" class="prefix-btn px-3 py-1.5 rounded-lg text-xs font-bold" data-i18n="tourHubBackBtn">← Revoir Partie 1</button>

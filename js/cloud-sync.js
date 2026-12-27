@@ -1,0 +1,1361 @@
+(() => {
+    window.AnkiApp = window.AnkiApp || {};
+    const { state, dom, utils, i18n } = AnkiApp;
+    const t = (k, v) => (i18n ? i18n.t(k, v) : k);
+
+    const FIREBASE_SDK_VERSION = '11.10.0';
+    const FIREBASE_SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
+    const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyBWXsMl_A99uZbOgqNH-H-Erl_bKVu-IP8',
+        authDomain: 'fuyuu-study-sync.firebaseapp.com',
+        projectId: 'fuyuu-study-sync',
+        storageBucket: 'fuyuu-study-sync.firebasestorage.app',
+        messagingSenderId: '1021188001499',
+        appId: '1:1021188001499:web:4195224c6845b4ba1486fe'
+    };
+
+    const CLOUD_SCHEMA_VERSION = 1;
+    const SYNC_ENABLED_KEY = 'anki_cloud_sync_enabled_v1';
+    const TOMBSTONES_KEY = 'anki_cloud_tombstones_v1';
+    const ITEM_ADDED_AT_KEY = 'anki_cloud_item_added_at_v1';
+    const PREFS_UPDATED_AT_KEY = 'anki_cloud_prefs_updated_at_v1';
+    const DRAFT_STORAGE_KEY = 'anki_creator_draft_v1';
+    const DAILY_STATS_KEY = 'anki_daily_stats_v1';
+
+    const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
+    const MAX_CLOUD_PAYLOAD_BYTES = 800 * 1024;
+    const PUSH_DEBOUNCE_MS = 2500;
+    const FOCUS_PULL_THROTTLE_MS = 60 * 1000;
+
+    const MAX_DECK_PATHS = 500;
+    const MAX_DECK_PATH_LEN = 300;
+    const MAX_PATH_SEGMENTS = 20;
+    const MAX_SEGMENT_LEN = 100;
+    const MAX_MODEL_LEN = 120;
+    const MAX_TAGS = 1000;
+    const MAX_TAG_LEN = 100;
+    const MAX_SHORTCUTS = 200;
+    const MAX_SHORTCUT_LABEL_LEN = 64;
+    const MAX_SHORTCUT_TEXT_LEN = 1000;
+    const MAX_DAILY_STATS_DAYS = 30;
+    const MAX_DRAFTS = 20;
+    const MAX_DRAFT_TEXT_LEN = 20000;
+    const MAX_DRAFT_TAGS = 200;
+    const MAX_TOMBSTONES_PER_BUCKET = 1000;
+
+    const VALID_THEMES = new Set(['forest', 'space', 'minimal', 'scrapbook', 'pastel']);
+    const VALID_QUALITY = new Set(['compact', 'standard', 'high']);
+    const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+    const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const TOMBSTONE_BUCKETS = [
+        'favorites',
+        'savedDeckPaths',
+        'savedTags',
+        'rectoShortcuts',
+        'mathShortcuts',
+        'drafts'
+    ];
+    const ADDED_AT_BUCKETS = [
+        'favorites',
+        'savedDeckPaths',
+        'savedTags',
+        'rectoShortcuts',
+        'mathShortcuts'
+    ];
+    const DATA_IMAGE_URI_RE = /data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+/gi;
+    const BLOB_URI_RE = /blob:[^\s"'<>)]+/gi;
+
+    const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+
+    const isPlainObject = (val) => {
+        if (!val || typeof val !== 'object' || Array.isArray(val)) return false;
+        const proto = Object.getPrototypeOf(val);
+        return proto === Object.prototype || proto === null;
+    };
+
+    const isSafeKey = (key) => typeof key === 'string' && key.length > 0 && key.length <= 1200 && !DANGEROUS_KEYS.has(key);
+
+    const safeGetStorage = (key, fallback = null) => {
+        try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    };
+
+    const safeSetStorage = (key, value) => {
+        try { localStorage.setItem(key, value); } catch {}
+    };
+
+    const safeRemoveStorage = (key) => {
+        try { localStorage.removeItem(key); } catch {}
+    };
+
+    const isFileProtocol = () => {
+        try { return window.location.protocol === 'file:'; } catch { return false; }
+    };
+
+    const isSyncEnabledFlag = () => safeGetStorage(SYNC_ENABLED_KEY, '0') === '1';
+
+    const clampStr = (val, maxLen) => (typeof val === 'string' ? val.slice(0, maxLen) : '');
+
+    const stripMediaUris = (val) => {
+        if (typeof val !== 'string') return '';
+        return val
+            .replace(DATA_IMAGE_URI_RE, '')
+            .replace(BLOB_URI_RE, '');
+    };
+
+    const clampTimestamp = (ts, nowMs = Date.now()) => {
+        const maxTs = Math.floor(nowMs + MAX_FUTURE_SKEW_MS);
+        return Math.min(Math.floor(ts), maxTs);
+    };
+
+    const normalizeDeckPath = (raw) =>
+        String(raw ?? '').split('::').map((s) => s.trim()).filter(Boolean).join('::').slice(0, MAX_DECK_PATH_LEN);
+
+    const normalizeTag = (raw) =>
+        String(raw ?? '').replace(/[\s\u0000-\u001f\u007f]+/g, '').trim().slice(0, MAX_TAG_LEN);
+
+    const rectoShortcutKey = (item) => `${item.label}\u0000${item.text}`;
+    const mathShortcutKey = (item) => `${item.label}\u0000${item.snippet}`;
+
+    const createEmptyTimestampMap = (buckets) => {
+        const out = {};
+        for (const bucket of buckets) out[bucket] = {};
+        return out;
+    };
+
+    const sanitizeTimestampBuckets = (raw, buckets, nowMs = Date.now()) => {
+        const out = {};
+        for (const bucket of buckets) {
+            const cleanBucket = {};
+            const src = isPlainObject(raw) && hasOwn(raw, bucket) ? raw[bucket] : null;
+            if (isPlainObject(src)) {
+                const entries = [];
+                for (const key of Object.keys(src)) {
+                    if (!isSafeKey(key)) continue;
+                    const ts = src[key];
+                    if (typeof ts !== 'number' || !Number.isFinite(ts) || ts <= 0) continue;
+                    const clamped = clampTimestamp(ts, nowMs);
+                    if (nowMs - clamped > TOMBSTONE_TTL_MS) continue;
+                    entries.push([key, clamped]);
+                }
+                entries.sort((a, b) => b[1] - a[1]);
+                for (let i = 0; i < Math.min(entries.length, MAX_TOMBSTONES_PER_BUCKET); i++) {
+                    cleanBucket[entries[i][0]] = entries[i][1];
+                }
+            }
+            out[bucket] = cleanBucket;
+        }
+        return out;
+    };
+
+    const sanitizeTombstones = (raw, nowMs = Date.now()) =>
+        sanitizeTimestampBuckets(raw, TOMBSTONE_BUCKETS, nowMs);
+
+    const sanitizeItemAddedAt = (raw, nowMs = Date.now()) =>
+        sanitizeTimestampBuckets(raw, ADDED_AT_BUCKETS, nowMs);
+
+    const sanitizePreferences = (raw) => {
+        const p = isPlainObject(raw) ? raw : {};
+        const out = {};
+        const updatedAt = hasOwn(p, 'updatedAt') && typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) && p.updatedAt >= 0
+            ? Math.floor(p.updatedAt)
+            : 0;
+        out.updatedAt = updatedAt;
+
+        if (hasOwn(p, 'language') && (p.language === 'fr' || p.language === 'en')) out.language = p.language;
+        if (hasOwn(p, 'theme') && typeof p.theme === 'string' && VALID_THEMES.has(p.theme)) out.theme = p.theme;
+        if (hasOwn(p, 'minimalMode') && (p.minimalMode === 'dark' || p.minimalMode === 'light')) out.minimalMode = p.minimalMode;
+        if (hasOwn(p, 'appMode') && (p.appMode === 'apkg' || p.appMode === 'direct')) out.appMode = p.appMode;
+
+        const boolKeys = [
+            'quickEditMode',
+            'mathKeyboardOpen',
+            'tagsOpen',
+            'tourSeen',
+            'keepTags',
+            'hideMathEnvHint',
+            'pdfTextAutoExit'
+        ];
+        for (const k of boolKeys) {
+            if (hasOwn(p, k) && typeof p[k] === 'boolean') out[k] = p[k];
+        }
+
+        if (hasOwn(p, 'captureQuality') && typeof p.captureQuality === 'string' && VALID_QUALITY.has(p.captureQuality)) {
+            out.captureQuality = p.captureQuality;
+        }
+
+        if (hasOwn(p, 'exportPathSegments') && Array.isArray(p.exportPathSegments)) {
+            const segs = p.exportPathSegments
+                .slice(0, MAX_PATH_SEGMENTS)
+                .filter((s) => typeof s === 'string')
+                .map((s) => s.trim().slice(0, MAX_SEGMENT_LEN))
+                .filter(Boolean);
+            if (segs.length > 0) out.exportPathSegments = segs;
+        }
+
+        if (hasOwn(p, 'lastDeck')) {
+            out.lastDeck = typeof p.lastDeck === 'string' && p.lastDeck.trim()
+                ? p.lastDeck.trim().slice(0, MAX_DECK_PATH_LEN)
+                : null;
+        }
+
+        if (hasOwn(p, 'lastModel')) {
+            out.lastModel = typeof p.lastModel === 'string' && p.lastModel.trim()
+                ? p.lastModel.trim().slice(0, MAX_MODEL_LEN)
+                : null;
+        }
+
+        return out;
+    };
+
+    const sanitizePathArray = (raw) => {
+        if (!Array.isArray(raw)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const item of raw) {
+            if (out.length >= MAX_DECK_PATHS) break;
+            if (typeof item !== 'string') continue;
+            const norm = normalizeDeckPath(item);
+            if (!norm || seen.has(norm)) continue;
+            seen.add(norm);
+            out.push(norm);
+        }
+        return out;
+    };
+
+    const sanitizeTagArray = (raw) => {
+        if (!Array.isArray(raw)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const item of raw) {
+            if (out.length >= MAX_TAGS) break;
+            if (typeof item !== 'string') continue;
+            const clean = normalizeTag(item);
+            if (!clean) continue;
+            const lower = clean.toLowerCase();
+            if (seen.has(lower)) continue;
+            seen.add(lower);
+            out.push(clean);
+        }
+        return out;
+    };
+
+    const sanitizeRectoShortcuts = (raw) => {
+        if (!Array.isArray(raw)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const item of raw) {
+            if (out.length >= MAX_SHORTCUTS) break;
+            if (!isPlainObject(item)) continue;
+            const label = hasOwn(item, 'label') && typeof item.label === 'string' ? item.label.trim().slice(0, MAX_SHORTCUT_LABEL_LEN) : '';
+            const text = hasOwn(item, 'text') && typeof item.text === 'string' ? item.text.slice(0, MAX_SHORTCUT_TEXT_LEN) : '';
+            if (!label || !text.trim()) continue;
+            const key = rectoShortcutKey({ label, text });
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ label, text });
+        }
+        return out;
+    };
+
+    const sanitizeMathShortcuts = (raw) => {
+        if (!Array.isArray(raw)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const item of raw) {
+            if (out.length >= MAX_SHORTCUTS) break;
+            if (!isPlainObject(item)) continue;
+            const label = hasOwn(item, 'label') && typeof item.label === 'string' ? item.label.trim().slice(0, MAX_SHORTCUT_LABEL_LEN) : '';
+            const snippet = hasOwn(item, 'snippet') && typeof item.snippet === 'string' ? item.snippet.slice(0, MAX_SHORTCUT_TEXT_LEN) : '';
+            if (!label || !snippet.trim()) continue;
+            const key = mathShortcutKey({ label, snippet });
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const clean = {
+                label,
+                snippet,
+                group: hasOwn(item, 'group') && item.group === 'extra' ? 'extra' : 'main',
+                style: hasOwn(item, 'style') && item.style === 'greek' ? 'greek' : 'op',
+                font: hasOwn(item, 'font') && typeof item.font === 'string' ? item.font.slice(0, 64) : '',
+                glyph: hasOwn(item, 'glyph') && typeof item.glyph === 'string' ? item.glyph.slice(0, 64) : '',
+                titleKey: hasOwn(item, 'titleKey') && typeof item.titleKey === 'string' ? item.titleKey.slice(0, 64) : ''
+            };
+            out.push(clean);
+        }
+        return out;
+    };
+
+    const sanitizeDailyStats = (raw) => {
+        const out = {};
+        if (!isPlainObject(raw)) return out;
+        const entries = [];
+        for (const key of Object.keys(raw)) {
+            if (!isSafeKey(key) || !DATE_KEY_RE.test(key)) continue;
+            const count = raw[key];
+            if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > 100000) continue;
+            entries.push([key, count]);
+        }
+        entries.sort((a, b) => b[0].localeCompare(a[0]));
+        for (let i = 0; i < Math.min(entries.length, MAX_DAILY_STATS_DAYS); i++) {
+            out[entries[i][0]] = entries[i][1];
+        }
+        return out;
+    };
+
+    const sanitizeDrafts = (raw, nowMs = Date.now()) => {
+        const out = {};
+        if (!isPlainObject(raw)) return out;
+        const entries = [];
+        for (const key of Object.keys(raw)) {
+            if (!isSafeKey(key) || key.length > 100) continue;
+            const item = raw[key];
+            if (!isPlainObject(item)) continue;
+            const id = key;
+            const front = hasOwn(item, 'front') ? clampStr(stripMediaUris(item.front), MAX_DRAFT_TEXT_LEN) : '';
+            const back = hasOwn(item, 'back') ? clampStr(stripMediaUris(item.back), MAX_DRAFT_TEXT_LEN) : '';
+            const tags = hasOwn(item, 'tags') ? sanitizeTagArray(item.tags).slice(0, MAX_DRAFT_TAGS) : [];
+            const targetCapture = hasOwn(item, 'targetCapture') && item.targetCapture === 'recto' ? 'recto' : 'verso';
+            const updatedAt = hasOwn(item, 'updatedAt') && typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt) && item.updatedAt >= 0
+                ? (item.updatedAt > 0 ? clampTimestamp(item.updatedAt, nowMs) : 0)
+                : 0;
+            if (!front && !back && tags.length === 0 && updatedAt === 0) continue;
+            entries.push([id, { id, front, back, tags, targetCapture, updatedAt }]);
+        }
+        entries.sort((a, b) => b[1].updatedAt - a[1].updatedAt);
+        for (let i = 0; i < Math.min(entries.length, MAX_DRAFTS); i++) {
+            out[entries[i][0]] = entries[i][1];
+        }
+        return out;
+    };
+
+    const stripDangerousKeys = (val, depth = 0) => {
+        if (depth > 8) return undefined;
+        if (val === null || val === undefined) return val;
+        if (typeof val !== 'object') return val;
+        if (Array.isArray(val)) return val.map((item) => stripDangerousKeys(item, depth + 1));
+        if (!isPlainObject(val)) return undefined;
+        const clean = {};
+        for (const key of Object.keys(val)) {
+            if (!isSafeKey(key)) continue;
+            clean[key] = stripDangerousKeys(val[key], depth + 1);
+        }
+        return clean;
+    };
+
+    const sanitizeCloudPayload = (raw, nowMs = Date.now()) => {
+        const src = isPlainObject(raw) ? raw : {};
+        const schemaVersion = hasOwn(src, 'schemaVersion') && typeof src.schemaVersion === 'number' && Number.isInteger(src.schemaVersion) && src.schemaVersion >= 1
+            ? src.schemaVersion
+            : CLOUD_SCHEMA_VERSION;
+        const updatedAt = hasOwn(src, 'updatedAt') && typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) && src.updatedAt >= 0
+            ? Math.floor(src.updatedAt)
+            : 0;
+
+        const shortcutsSrc = hasOwn(src, 'shortcuts') && isPlainObject(src.shortcuts) ? src.shortcuts : {};
+
+        return {
+            schemaVersion,
+            updatedAt,
+            preferences: sanitizePreferences(hasOwn(src, 'preferences') ? src.preferences : null),
+            favorites: sanitizePathArray(hasOwn(src, 'favorites') ? src.favorites : null),
+            savedDeckPaths: sanitizePathArray(hasOwn(src, 'savedDeckPaths') ? src.savedDeckPaths : null),
+            savedTags: sanitizeTagArray(hasOwn(src, 'savedTags') ? src.savedTags : null),
+            shortcuts: {
+                recto: sanitizeRectoShortcuts(hasOwn(shortcutsSrc, 'recto') ? shortcutsSrc.recto : null),
+                math: sanitizeMathShortcuts(hasOwn(shortcutsSrc, 'math') ? shortcutsSrc.math : null)
+            },
+            dailyStats: sanitizeDailyStats(hasOwn(src, 'dailyStats') ? src.dailyStats : null),
+            drafts: sanitizeDrafts(hasOwn(src, 'drafts') ? src.drafts : null, nowMs),
+            tombstones: sanitizeTombstones(hasOwn(src, 'tombstones') ? src.tombstones : null, nowMs),
+            itemAddedAt: sanitizeItemAddedAt(hasOwn(src, 'itemAddedAt') ? src.itemAddedAt : null, nowMs)
+        };
+    };
+
+    const checkPayloadSize = (payload) => {
+        const json = JSON.stringify(payload);
+        const bytes = typeof TextEncoder !== 'undefined'
+            ? new TextEncoder().encode(json).byteLength
+            : json.length;
+        return {
+            bytes,
+            maxBytes: MAX_CLOUD_PAYLOAD_BYTES,
+            ok: bytes <= MAX_CLOUD_PAYLOAD_BYTES
+        };
+    };
+
+    const mergeTimestampBuckets = (localT, remoteT, buckets, nowMs = Date.now()) => {
+        const out = createEmptyTimestampMap(buckets);
+        for (const bucket of buckets) {
+            const lb = isPlainObject(localT) && isPlainObject(localT[bucket]) ? localT[bucket] : {};
+            const rb = isPlainObject(remoteT) && isPlainObject(remoteT[bucket]) ? remoteT[bucket] : {};
+            const combined = {};
+            for (const key of Object.keys(lb)) {
+                if (!isSafeKey(key)) continue;
+                const ts = lb[key];
+                if (typeof ts !== 'number' || !Number.isFinite(ts) || ts <= 0) continue;
+                const clamped = clampTimestamp(ts, nowMs);
+                if (nowMs - clamped <= TOMBSTONE_TTL_MS) combined[key] = clamped;
+            }
+            for (const key of Object.keys(rb)) {
+                if (!isSafeKey(key)) continue;
+                const ts = rb[key];
+                if (typeof ts !== 'number' || !Number.isFinite(ts) || ts <= 0) continue;
+                const clamped = clampTimestamp(ts, nowMs);
+                if (nowMs - clamped <= TOMBSTONE_TTL_MS) {
+                    combined[key] = Math.max(combined[key] || 0, clamped);
+                }
+            }
+            out[bucket] = combined;
+        }
+        return sanitizeTimestampBuckets(out, buckets, nowMs);
+    };
+
+    const mergeCloudState = (localRaw, remoteRaw, nowMs = Date.now()) => {
+        const local = sanitizeCloudPayload(localRaw, nowMs);
+        const remote = sanitizeCloudPayload(remoteRaw, nowMs);
+        const tombstones = mergeTimestampBuckets(local.tombstones, remote.tombstones, TOMBSTONE_BUCKETS, nowMs);
+        const itemAddedAt = mergeTimestampBuckets(local.itemAddedAt, remote.itemAddedAt, ADDED_AT_BUCKETS, nowMs);
+
+        // If an item was re-added AFTER it was tombstoned, the newer add wins and drops the stale tombstone
+        for (const bucket of ADDED_AT_BUCKETS) {
+            const tb = tombstones[bucket];
+            const ab = itemAddedAt[bucket];
+            for (const key of Object.keys(tb)) {
+                if (hasOwn(ab, key) && ab[key] > tb[key]) {
+                    delete tb[key];
+                }
+            }
+            for (const key of Object.keys(ab)) {
+                if (hasOwn(tb, key) && tb[key] >= ab[key]) {
+                    delete ab[key];
+                }
+            }
+        }
+
+        // Union favorites & savedDeckPaths, honoring tombstones
+        const mergePaths = (a, b, tombstoneBucket) => {
+            const seen = new Set();
+            const out = [];
+            for (const p of [...a, ...b]) {
+                if (out.length >= MAX_DECK_PATHS) break;
+                if (hasOwn(tombstoneBucket, p)) continue;
+                if (seen.has(p)) continue;
+                seen.add(p);
+                out.push(p);
+            }
+            return out;
+        };
+
+        const favorites = mergePaths(local.favorites, remote.favorites, tombstones.favorites);
+        const savedDeckPaths = mergePaths(local.savedDeckPaths, remote.savedDeckPaths, tombstones.savedDeckPaths);
+
+        // Union savedTags (case-insensitive dedup), honoring tombstones
+        const seenTags = new Set();
+        const savedTags = [];
+        for (const tag of [...local.savedTags, ...remote.savedTags]) {
+            if (savedTags.length >= MAX_TAGS) break;
+            const lower = tag.toLowerCase();
+            if (hasOwn(tombstones.savedTags, lower)) continue;
+            if (seenTags.has(lower)) continue;
+            seenTags.add(lower);
+            savedTags.push(tag);
+        }
+
+        // Union shortcuts, honoring tombstones
+        const seenRecto = new Set();
+        const recto = [];
+        for (const item of [...local.shortcuts.recto, ...remote.shortcuts.recto]) {
+            if (recto.length >= MAX_SHORTCUTS) break;
+            const key = rectoShortcutKey(item);
+            if (hasOwn(tombstones.rectoShortcuts, key)) continue;
+            if (seenRecto.has(key)) continue;
+            seenRecto.add(key);
+            recto.push(item);
+        }
+
+        const seenMath = new Set();
+        const math = [];
+        for (const item of [...local.shortcuts.math, ...remote.shortcuts.math]) {
+            if (math.length >= MAX_SHORTCUTS) break;
+            const key = mathShortcutKey(item);
+            if (hasOwn(tombstones.mathShortcuts, key)) continue;
+            if (seenMath.has(key)) continue;
+            seenMath.add(key);
+            math.push(item);
+        }
+
+        // Daily stats: take max per date, retain up to 30 most recent dates
+        const statsMap = {};
+        for (const key of Object.keys(local.dailyStats)) {
+            statsMap[key] = local.dailyStats[key];
+        }
+        for (const key of Object.keys(remote.dailyStats)) {
+            const existing = hasOwn(statsMap, key) ? statsMap[key] : 0;
+            statsMap[key] = Math.max(existing, remote.dailyStats[key]);
+        }
+        const dailyStats = sanitizeDailyStats(statsMap);
+
+        // Drafts: merge by id + updatedAt, honoring tombstones
+        const mergedDraftsRaw = {};
+        const allDraftIds = new Set([...Object.keys(local.drafts), ...Object.keys(remote.drafts)]);
+        for (const id of allDraftIds) {
+            const ld = hasOwn(local.drafts, id) ? local.drafts[id] : null;
+            const rd = hasOwn(remote.drafts, id) ? remote.drafts[id] : null;
+            let winner = null;
+            if (ld && rd) winner = rd.updatedAt > ld.updatedAt ? rd : ld;
+            else winner = ld || rd;
+            if (!winner) continue;
+            const delAt = hasOwn(tombstones.drafts, id) ? tombstones.drafts[id] : 0;
+            if (delAt >= (winner.updatedAt || 0) && delAt > 0) continue;
+            mergedDraftsRaw[id] = winner;
+        }
+        const drafts = sanitizeDrafts(mergedDraftsRaw, nowMs);
+
+        // Preferences: higher updatedAt wins (tie or missing remote prefers local)
+        const remoteWinsPrefs = remote.preferences.updatedAt > local.preferences.updatedAt;
+        const preferences = remoteWinsPrefs
+            ? { ...local.preferences, ...remote.preferences }
+            : { ...remote.preferences, ...local.preferences };
+
+        return {
+            schemaVersion: CLOUD_SCHEMA_VERSION,
+            updatedAt: Math.max(local.updatedAt, remote.updatedAt, Math.floor(nowMs)),
+            preferences,
+            favorites,
+            savedDeckPaths,
+            savedTags,
+            shortcuts: { recto, math },
+            dailyStats,
+            drafts,
+            tombstones,
+            itemAddedAt
+        };
+    };
+
+    const hasMeaningfulDiff = (a, b) => {
+        if (!a || !b) return true;
+        const norm = (x) => JSON.stringify({ ...x, updatedAt: 0 });
+        return norm(a) !== norm(b);
+    };
+
+    const inferAlternateProvider = (attemptedProvider) => (
+        attemptedProvider === 'github' ? 'google' : 'github'
+    );
+
+    const providerDisplayName = (providerId) => (providerId === 'github' ? 'GitHub' : 'Google');
+
+    const formatAuthError = (err, attemptedProvider) => {
+        const code = err?.code || '';
+        if (code === 'auth/account-exists-with-different-credential') {
+            const alt = inferAlternateProvider(attemptedProvider);
+            return t('cloudErrAccountExists', { provider: providerDisplayName(alt) });
+        }
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            return t('cloudErrPopupClosed');
+        }
+        if (code === 'auth/popup-blocked') {
+            return t('cloudErrPopupBlocked');
+        }
+        if (code === 'auth/network-request-failed') {
+            return t('cloudErrNetwork');
+        }
+        return t('cloudErrGeneric');
+    };
+
+    // --- Tombstone persistence helpers ---
+    const readLocalTombstones = (nowMs = Date.now()) => {
+        try {
+            const raw = safeGetStorage(TOMBSTONES_KEY, null);
+            if (!raw) return sanitizeTombstones({}, nowMs);
+            return sanitizeTombstones(JSON.parse(raw), nowMs);
+        } catch {
+            return sanitizeTombstones({}, nowMs);
+        }
+    };
+
+    const writeLocalTombstones = (tombstones, nowMs = Date.now()) => {
+        const clean = sanitizeTombstones(tombstones, nowMs);
+        safeSetStorage(TOMBSTONES_KEY, JSON.stringify(clean));
+        return clean;
+    };
+
+    const readLocalItemAddedAt = (nowMs = Date.now()) => {
+        try {
+            const raw = safeGetStorage(ITEM_ADDED_AT_KEY, null);
+            if (!raw) return sanitizeItemAddedAt({}, nowMs);
+            return sanitizeItemAddedAt(JSON.parse(raw), nowMs);
+        } catch {
+            return sanitizeItemAddedAt({}, nowMs);
+        }
+    };
+
+    const writeLocalItemAddedAt = (map, nowMs = Date.now()) => {
+        const clean = sanitizeItemAddedAt(map, nowMs);
+        safeSetStorage(ITEM_ADDED_AT_KEY, JSON.stringify(clean));
+        return clean;
+    };
+
+    const readPrefsUpdatedAt = () => {
+        const raw = Number(safeGetStorage(PREFS_UPDATED_AT_KEY, '0'));
+        return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+    };
+
+    const writePrefsUpdatedAt = (ts) => {
+        const clean = Number.isFinite(ts) && ts > 0 ? Math.floor(ts) : Date.now();
+        safeSetStorage(PREFS_UPDATED_AT_KEY, String(clean));
+        return clean;
+    };
+
+    // --- Local state snapshot & apply ---
+    let isApplyingCloudState = false;
+
+    const getTodayKey = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    };
+
+    const readLocalDailyStatsMap = () => {
+        const map = {};
+        try {
+            const raw = safeGetStorage(DAILY_STATS_KEY, null);
+            if (!raw) return map;
+            const parsed = JSON.parse(raw);
+            if (isPlainObject(parsed) && typeof parsed.date === 'string' && DATE_KEY_RE.test(parsed.date) && Number.isInteger(parsed.count) && parsed.count >= 0) {
+                map[parsed.date] = parsed.count;
+            }
+        } catch {}
+        return map;
+    };
+
+    const readLocalDraftsMap = (nowMs = Date.now()) => {
+        const out = {};
+        let storedFront = '';
+        let storedBack = '';
+        let storedTags = [];
+        let storedTarget = 'verso';
+        let storedUpdatedAt = 0;
+        try {
+            const raw = safeGetStorage(DRAFT_STORAGE_KEY, null);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (isPlainObject(parsed)) {
+                    storedFront = typeof parsed.front === 'string' ? parsed.front : '';
+                    storedBack = typeof parsed.back === 'string' ? parsed.back : '';
+                    storedTags = Array.isArray(parsed.tags) ? parsed.tags : [];
+                    storedTarget = parsed.targetCapture === 'recto' ? 'recto' : 'verso';
+                    storedUpdatedAt = typeof parsed.updatedAt === 'number' && Number.isFinite(parsed.updatedAt) && parsed.updatedAt > 0
+                        ? clampTimestamp(parsed.updatedAt, nowMs)
+                        : 0;
+                }
+            }
+        } catch {}
+
+        // Prefer live textarea content if user typed inside the 250ms draftSaveTimer debounce window
+        const domFront = typeof dom.frontInput?.value === 'string' ? dom.frontInput.value : storedFront;
+        const domBack = typeof dom.backInput?.value === 'string' ? dom.backInput.value : storedBack;
+        const domDiffers = domFront !== storedFront || domBack !== storedBack;
+        const front = clampStr(stripMediaUris(domDiffers ? domFront : storedFront), MAX_DRAFT_TEXT_LEN);
+        const back = clampStr(stripMediaUris(domDiffers ? domBack : storedBack), MAX_DRAFT_TEXT_LEN);
+        const tags = sanitizeTagArray(Array.isArray(state.activeTags) && state.activeTags.length > 0 ? state.activeTags : storedTags).slice(0, MAX_DRAFT_TAGS);
+        const targetCapture = state.targetCapture === 'recto' ? 'recto' : storedTarget;
+        const updatedAt = domDiffers ? Math.floor(nowMs) : storedUpdatedAt;
+
+        if (front || back || tags.length > 0) {
+            out.active = {
+                id: 'active',
+                front,
+                back,
+                tags,
+                targetCapture,
+                updatedAt
+            };
+        }
+        return out;
+    };
+
+    const buildLocalCloudPayload = (nowMs = Date.now()) => {
+        const prefsUpdatedAt = readPrefsUpdatedAt();
+        const cfg = AnkiApp.config?.buildConfig?.() || {};
+        const s = isPlainObject(cfg.settings) ? cfg.settings : {};
+        const d = isPlainObject(cfg.decks) ? cfg.decks : {};
+        const sc = isPlainObject(cfg.shortcuts) ? cfg.shortcuts : {};
+        const tg = isPlainObject(cfg.tags) ? cfg.tags : {};
+
+        const rawPayload = {
+            schemaVersion: CLOUD_SCHEMA_VERSION,
+            updatedAt: Math.max(prefsUpdatedAt, Math.floor(nowMs)),
+            preferences: {
+                updatedAt: prefsUpdatedAt,
+                language: s.language || (i18n?.getLang?.() === 'en' ? 'en' : 'fr'),
+                theme: s.theme || state.currentTheme || 'forest',
+                minimalMode: s.minimalMode || (safeGetStorage('anki_creator_minimal_mode', 'dark') === 'light' ? 'light' : 'dark'),
+                appMode: s.appMode || (state.appMode === 'direct' ? 'direct' : 'apkg'),
+                quickEditMode: Boolean(s.quickEditMode ?? state.quickEditMode),
+                mathKeyboardOpen: Boolean(s.mathKeyboardOpen ?? (safeGetStorage('anki_math_kb_open', '0') === '1')),
+                tagsOpen: Boolean(s.tagsOpen ?? (safeGetStorage('anki_tags_open', '0') === '1')),
+                tourSeen: Boolean(s.tourSeen ?? (safeGetStorage('anki_creator_tour_seen_v1', '0') === '1')),
+                captureQuality: s.captureQuality || state.captureQuality || 'standard',
+                keepTags: Boolean(s.keepTags ?? state.keepTags),
+                hideMathEnvHint: Boolean(s.hideMathEnvHint ?? state.hideMathEnvHint),
+                pdfTextAutoExit: Boolean(state.pdfTextAutoExit),
+                exportPathSegments: Array.isArray(d.exportPathSegments) ? d.exportPathSegments : state.exportPathSegments,
+                lastDeck: d.lastDeck ?? null,
+                lastModel: d.lastModel ?? null
+            },
+            favorites: Array.isArray(d.favorites) ? d.favorites : (state.pathFavorites || []),
+            savedDeckPaths: Array.isArray(d.savedDeckPaths) ? d.savedDeckPaths : (state.savedDeckPaths || []),
+            savedTags: Array.isArray(tg.saved) ? tg.saved : (state.savedTags || []),
+            shortcuts: {
+                recto: Array.isArray(sc.recto) ? sc.recto : [],
+                math: Array.isArray(sc.math) ? sc.math : []
+            },
+            dailyStats: readLocalDailyStatsMap(),
+            drafts: readLocalDraftsMap(nowMs),
+            tombstones: readLocalTombstones(nowMs),
+            itemAddedAt: readLocalItemAddedAt(nowMs)
+        };
+        return sanitizeCloudPayload(rawPayload, nowMs);
+    };
+
+    const applyCloudStateToLocal = (mergedRaw) => {
+        const merged = sanitizeCloudPayload(mergedRaw, Date.now());
+        isApplyingCloudState = true;
+        try {
+            const p = merged.preferences || {};
+            if (p.language === 'fr' || p.language === 'en') AnkiApp.i18n?.setLang?.(p.language);
+            if (p.minimalMode === 'dark' || p.minimalMode === 'light') AnkiApp.themes?.setMinimalMode?.(p.minimalMode, { animate: false });
+            if (typeof p.theme === 'string' && VALID_THEMES.has(p.theme)) AnkiApp.themes?.applyTheme?.(p.theme);
+            if (p.appMode === 'apkg' || p.appMode === 'direct') AnkiApp.exporter?.setMode?.(p.appMode);
+            if (typeof p.quickEditMode === 'boolean') AnkiApp.editor?.setQuickEditMode?.(p.quickEditMode);
+            if (typeof p.mathKeyboardOpen === 'boolean') AnkiApp.ui?.setMathKeyboardOpen?.(p.mathKeyboardOpen);
+            if (typeof p.tagsOpen === 'boolean') AnkiApp.ui?.setTagsOpen?.(p.tagsOpen);
+            if (typeof p.tourSeen === 'boolean') {
+                if (p.tourSeen) safeSetStorage('anki_creator_tour_seen_v1', '1');
+                else safeRemoveStorage('anki_creator_tour_seen_v1');
+            }
+            if (typeof p.captureQuality === 'string' && VALID_QUALITY.has(p.captureQuality)) {
+                utils?.setCaptureQuality?.(p.captureQuality);
+            }
+            if (typeof p.keepTags === 'boolean') AnkiApp.editor?.setKeepTags?.(p.keepTags);
+            if (typeof p.hideMathEnvHint === 'boolean') AnkiApp.editor?.setHideMathEnvHint?.(p.hideMathEnvHint);
+            if (typeof p.pdfTextAutoExit === 'boolean') {
+                state.pdfTextAutoExit = p.pdfTextAutoExit;
+                safeSetStorage('anki_creator_text_auto_exit', p.pdfTextAutoExit ? '1' : '0');
+                AnkiApp.pdf?.syncTextAutoExitUi?.();
+            }
+            if (Array.isArray(p.exportPathSegments) && p.exportPathSegments.length > 0) {
+                AnkiApp.exporter?.setPathSegments?.(p.exportPathSegments);
+            }
+            if (typeof p.lastDeck === 'string' && p.lastDeck.trim()) {
+                const cleanDeck = p.lastDeck.trim().slice(0, MAX_DECK_PATH_LEN);
+                safeSetStorage('anki_last_deck', cleanDeck);
+                if (dom.deckHiddenInput) dom.deckHiddenInput.value = cleanDeck;
+                if (dom.deckSearchInput) {
+                    dom.deckSearchInput.value = cleanDeck.split('::').pop() || cleanDeck;
+                    dom.deckSearchInput.title = cleanDeck;
+                }
+                if (state.appMode !== 'apkg') utils?.updateActiveDeckBadge?.(cleanDeck);
+            }
+            if (typeof p.lastModel === 'string' && p.lastModel.trim()) {
+                const cleanModel = p.lastModel.trim().slice(0, MAX_MODEL_LEN);
+                safeSetStorage('anki_last_model', cleanModel);
+                if (dom.modelInput) dom.modelInput.value = cleanModel;
+                AnkiApp.ui?.syncModelSummaryLabel?.();
+            }
+            if (typeof p.updatedAt === 'number' && p.updatedAt > 0) {
+                writePrefsUpdatedAt(p.updatedAt);
+            }
+
+            // Favorites, saved decks, saved tags (explicitly allow clearing to empty array when tombstoned)
+            state.pathFavorites = [...merged.favorites];
+            safeSetStorage('anki_path_favorites_v1', JSON.stringify(state.pathFavorites));
+            window.dispatchEvent(new CustomEvent('anki-favorites-changed'));
+
+            state.savedDeckPaths = [...merged.savedDeckPaths];
+            safeSetStorage('anki_saved_deck_paths_v1', JSON.stringify(state.savedDeckPaths));
+            window.dispatchEvent(new CustomEvent('anki-saved-decks-changed'));
+
+            if (AnkiApp.editor?.setSavedTags) {
+                AnkiApp.editor.setSavedTags(merged.savedTags);
+            } else {
+                state.savedTags = [...merged.savedTags];
+                safeSetStorage('anki_saved_tags_v1', JSON.stringify(state.savedTags));
+                window.dispatchEvent(new CustomEvent('anki-saved-tags-changed'));
+            }
+
+            if (Array.isArray(merged.shortcuts?.recto)) {
+                AnkiApp.editor?.setRectoShortcuts?.(merged.shortcuts.recto);
+            }
+            if (Array.isArray(merged.shortcuts?.math)) {
+                AnkiApp.editor?.setMathShortcuts?.(merged.shortcuts.math);
+            }
+
+            // Daily stats for today
+            const today = getTodayKey();
+            if (hasOwn(merged.dailyStats, today)) {
+                safeSetStorage(DAILY_STATS_KEY, JSON.stringify({
+                    date: today,
+                    count: merged.dailyStats[today]
+                }));
+                AnkiApp.stats?.render?.();
+            }
+
+            // Active text-only draft
+            if (hasOwn(merged.drafts, 'active')) {
+                const draft = merged.drafts.active;
+                safeSetStorage(DRAFT_STORAGE_KEY, JSON.stringify({
+                    front: draft.front,
+                    back: draft.back,
+                    tags: draft.tags,
+                    targetCapture: draft.targetCapture,
+                    updatedAt: draft.updatedAt
+                }));
+                if (dom.frontInput) dom.frontInput.value = draft.front;
+                if (dom.backInput) dom.backInput.value = draft.back;
+                utils?.updateMathPreview?.('recto');
+                utils?.updateMathPreview?.('verso');
+                if (AnkiApp.editor?.setActiveTags) {
+                    AnkiApp.editor.setActiveTags(draft.tags, { pushUndo: false, save: false });
+                }
+            } else if (hasOwn(merged.tombstones.drafts, 'active')) {
+                const isTypingDraft = document.activeElement === dom.frontInput || document.activeElement === dom.backInput;
+                if (!isTypingDraft) {
+                    safeRemoveStorage(DRAFT_STORAGE_KEY);
+                    if (dom.frontInput) dom.frontInput.value = '';
+                    if (dom.backInput) dom.backInput.value = '';
+                    utils?.updateMathPreview?.('recto');
+                    utils?.updateMathPreview?.('verso');
+                    if (AnkiApp.editor?.setActiveTags) {
+                        AnkiApp.editor.setActiveTags([], { pushUndo: false, save: false });
+                    }
+                }
+            }
+
+            writeLocalTombstones(merged.tombstones);
+            writeLocalItemAddedAt(merged.itemAddedAt);
+        } finally {
+            isApplyingCloudState = false;
+        }
+        return merged;
+    };
+
+    // --- Runtime SDK & UI state ---
+    let sdkLoaderOverride = null;
+    let loaderEpoch = 0;
+    let loadedSdk = null;
+    let prewarmPromise = null;
+    let isPrewarming = false;
+    let pullInFlightPromise = null;
+    let authUnsub = null;
+    let currentUser = null;
+    let pushTimer = null;
+    let hasPendingPush = false;
+    let localMutationSeq = 0;
+    let lastFocusPullAt = 0;
+    let lastSyncStatus = { state: 'idle', timeStr: '', isError: false };
+    let isSigningOut = false;
+
+    const getElements = () => ({
+        fileNotice: document.getElementById('cloud-sync-file-notice'),
+        signedOutBox: document.getElementById('cloud-sync-signed-out'),
+        signedInBox: document.getElementById('cloud-sync-signed-in'),
+        btnGoogle: document.getElementById('btn-cloud-signin-google'),
+        btnGithub: document.getElementById('btn-cloud-signin-github'),
+        btnSyncNow: document.getElementById('btn-cloud-sync-now'),
+        btnSignOut: document.getElementById('btn-cloud-signout'),
+        userEmail: document.getElementById('cloud-sync-user-email'),
+        providerBadge: document.getElementById('cloud-sync-provider-badge'),
+        statusDot: document.getElementById('cloud-sync-status-dot'),
+        statusText: document.getElementById('cloud-sync-status-text'),
+        feedback: document.getElementById('cloud-sync-feedback')
+    });
+
+    const showFeedback = (message, isError = false) => {
+        const { feedback } = getElements();
+        if (!feedback) return;
+        if (!message) {
+            feedback.textContent = '';
+            feedback.classList.add('hidden');
+            return;
+        }
+        feedback.textContent = message;
+        feedback.classList.remove('hidden', 'text-red-400', 'text-theme-accent');
+        feedback.classList.add(isError ? 'text-red-400' : 'text-theme-accent');
+    };
+
+    const setStatus = (stateName, timeStr = '') => {
+        lastSyncStatus = { state: stateName, timeStr, isError: stateName === 'error' };
+        const { statusDot, statusText } = getElements();
+        if (statusDot) {
+            statusDot.classList.remove('is-synced', 'is-syncing', 'is-error', 'is-offline');
+            if (stateName === 'synced') statusDot.classList.add('is-synced');
+            else if (stateName === 'syncing') statusDot.classList.add('is-syncing');
+            else if (stateName === 'error') statusDot.classList.add('is-error');
+            else if (stateName === 'offline') statusDot.classList.add('is-offline');
+        }
+        if (statusText) {
+            if (stateName === 'syncing') statusText.textContent = t('cloudStatusSyncing');
+            else if (stateName === 'synced') statusText.textContent = t('cloudStatusSynced', { time: timeStr || formatShortTime(Date.now()) });
+            else if (stateName === 'offline') statusText.textContent = t('cloudStatusOffline');
+            else if (stateName === 'error') statusText.textContent = t('cloudStatusError');
+            else statusText.textContent = t('cloudStatusIdle');
+        }
+    };
+
+    const formatShortTime = (ts) => {
+        try {
+            return new Date(ts).toLocaleTimeString(i18n?.getLang?.() === 'en' ? 'en-US' : 'fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch {
+            return new Date(ts).toISOString().slice(11, 16);
+        }
+    };
+
+    const detectUserProviderLabel = (user) => {
+        const pid = user?.providerData?.[0]?.providerId || '';
+        if (pid.includes('github')) return 'GitHub';
+        if (pid.includes('google')) return 'Google';
+        return 'Fuyuu Apps';
+    };
+
+    const syncUi = () => {
+        const els = getElements();
+        const fileMode = isFileProtocol();
+
+        if (fileMode) {
+            els.fileNotice?.classList.remove('hidden');
+            els.signedOutBox?.classList.add('hidden');
+            els.signedInBox?.classList.add('hidden');
+            if (els.btnGoogle) els.btnGoogle.disabled = true;
+            if (els.btnGithub) els.btnGithub.disabled = true;
+            return;
+        }
+
+        els.fileNotice?.classList.add('hidden');
+        const disableSignIn = isPrewarming;
+        if (els.btnGoogle) {
+            els.btnGoogle.disabled = disableSignIn;
+            els.btnGoogle.setAttribute('aria-busy', disableSignIn ? 'true' : 'false');
+        }
+        if (els.btnGithub) {
+            els.btnGithub.disabled = disableSignIn;
+            els.btnGithub.setAttribute('aria-busy', disableSignIn ? 'true' : 'false');
+        }
+
+        if (currentUser) {
+            els.signedOutBox?.classList.add('hidden');
+            els.signedInBox?.classList.remove('hidden');
+            els.signedInBox?.classList.add('flex');
+            if (els.userEmail) els.userEmail.textContent = currentUser.email || currentUser.displayName || 'Account';
+            if (els.providerBadge) els.providerBadge.textContent = detectUserProviderLabel(currentUser);
+            setStatus(lastSyncStatus.state, lastSyncStatus.timeStr);
+        } else {
+            els.signedInBox?.classList.add('hidden');
+            els.signedInBox?.classList.remove('flex');
+            els.signedOutBox?.classList.remove('hidden');
+        }
+    };
+
+    const defaultSdkLoader = async () => {
+        const [appMod, authMod, fsMod] = await Promise.all([
+            import(`${FIREBASE_SDK_BASE}/firebase-app.js`),
+            import(`${FIREBASE_SDK_BASE}/firebase-auth.js`),
+            import(`${FIREBASE_SDK_BASE}/firebase-firestore.js`)
+        ]);
+        const app = appMod.getApps?.().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+        const auth = authMod.getAuth(app);
+        const db = fsMod.getFirestore(app);
+        const googleProvider = new authMod.GoogleAuthProvider();
+        const githubProvider = new authMod.GithubAuthProvider();
+        return {
+            app,
+            auth,
+            db,
+            googleProvider,
+            githubProvider,
+            signInWithPopup: authMod.signInWithPopup,
+            signOut: authMod.signOut,
+            onAuthStateChanged: authMod.onAuthStateChanged,
+            doc: fsMod.doc,
+            getDoc: fsMod.getDoc,
+            setDoc: fsMod.setDoc
+        };
+    };
+
+    const getDocRef = (sdk, uid) => sdk.doc(sdk.db, 'users', uid, 'apps', 'ankicreator');
+
+    const attachAuthListener = (sdk) => {
+        if (authUnsub || typeof sdk.onAuthStateChanged !== 'function') return;
+        authUnsub = sdk.onAuthStateChanged(sdk.auth, (user) => {
+            currentUser = user || null;
+            if (currentUser && !isSigningOut) {
+                safeSetStorage(SYNC_ENABLED_KEY, '1');
+                syncUi();
+                lastFocusPullAt = Date.now();
+                pullAndMerge({ pushIfChanged: true }).catch(() => {});
+            } else {
+                syncUi();
+            }
+        });
+    };
+
+    const prewarm = () => {
+        if (isFileProtocol()) return Promise.resolve(null);
+        if (loadedSdk) return Promise.resolve(loadedSdk);
+        if (prewarmPromise) return prewarmPromise;
+
+        const loader = sdkLoaderOverride || defaultSdkLoader;
+        const myEpoch = loaderEpoch;
+        isPrewarming = true;
+        syncUi();
+        prewarmPromise = Promise.resolve()
+            .then(() => loader())
+            .then((sdk) => {
+                if (myEpoch !== loaderEpoch) return null;
+                loadedSdk = sdk;
+                attachAuthListener(sdk);
+                return sdk;
+            })
+            .catch(() => {
+                if (myEpoch === loaderEpoch) prewarmPromise = null;
+                return null;
+            })
+            .finally(() => {
+                if (myEpoch === loaderEpoch) {
+                    isPrewarming = false;
+                    syncUi();
+                }
+            });
+        return prewarmPromise;
+    };
+
+    const pushToCloud = async (payloadOverride = null) => {
+        if (isFileProtocol() || !loadedSdk || !currentUser || !isSyncEnabledFlag()) return false;
+        if (navigator.onLine === false) {
+            setStatus('offline');
+            return false;
+        }
+        const seqAtStart = localMutationSeq;
+        const payload = payloadOverride ? sanitizeCloudPayload(payloadOverride, Date.now()) : buildLocalCloudPayload(Date.now());
+        const sizeInfo = checkPayloadSize(payload);
+        if (!sizeInfo.ok) {
+            setStatus('error');
+            showFeedback(t('cloudErrPayloadTooLarge'), true);
+            return false;
+        }
+        try {
+            setStatus('syncing');
+            await loadedSdk.setDoc(getDocRef(loadedSdk, currentUser.uid), payload);
+            if (localMutationSeq === seqAtStart) {
+                hasPendingPush = false;
+            } else {
+                schedulePush();
+            }
+            setStatus('synced', formatShortTime(Date.now()));
+            return true;
+        } catch {
+            setStatus(navigator.onLine === false ? 'offline' : 'error');
+            return false;
+        }
+    };
+
+    const pullAndMerge = ({ pushIfChanged = false, showSuccessToast = false } = {}) => {
+        if (isFileProtocol() || !loadedSdk || !currentUser || !isSyncEnabledFlag()) return Promise.resolve(null);
+        if (pullInFlightPromise) return pullInFlightPromise;
+        if (navigator.onLine === false) {
+            setStatus('offline');
+            return Promise.resolve(null);
+        }
+
+        const seqAtStart = localMutationSeq;
+        pullInFlightPromise = (async () => {
+            try {
+                setStatus('syncing');
+                const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, currentUser.uid));
+                const nowMs = Date.now();
+                const remoteRaw = snap && snap.exists() ? stripDangerousKeys(snap.data()) : null;
+                const remoteSanitized = remoteRaw ? sanitizeCloudPayload(remoteRaw, nowMs) : null;
+                const localPayload = buildLocalCloudPayload(nowMs);
+                const merged = remoteSanitized
+                    ? mergeCloudState(localPayload, remoteSanitized, nowMs)
+                    : localPayload;
+
+                applyCloudStateToLocal(merged);
+
+                const sizeInfo = checkPayloadSize(merged);
+                if (!sizeInfo.ok) {
+                    setStatus('error');
+                    showFeedback(t('cloudErrPayloadTooLarge'), true);
+                    return merged;
+                }
+
+                const shouldWrite = !remoteSanitized || (pushIfChanged && hasMeaningfulDiff(remoteSanitized, merged));
+                if (shouldWrite) {
+                    await loadedSdk.setDoc(getDocRef(loadedSdk, currentUser.uid), merged);
+                }
+
+                if (localMutationSeq === seqAtStart) {
+                    hasPendingPush = false;
+                } else {
+                    schedulePush();
+                }
+                setStatus('synced', formatShortTime(Date.now()));
+                if (showSuccessToast) {
+                    const msg = t('cloudSyncSuccess');
+                    showFeedback(msg, false);
+                    utils?.showMessage?.(msg);
+                }
+                return merged;
+            } catch {
+                const offline = navigator.onLine === false;
+                setStatus(offline ? 'offline' : 'error');
+                if (!offline) showFeedback(t('cloudErrNetwork'), true);
+                return null;
+            } finally {
+                pullInFlightPromise = null;
+            }
+        })();
+        return pullInFlightPromise;
+    };
+
+    const cancelPendingPush = () => {
+        if (pushTimer) {
+            clearTimeout(pushTimer);
+            pushTimer = null;
+        }
+        hasPendingPush = false;
+    };
+
+    const schedulePush = () => {
+        if (isApplyingCloudState || isFileProtocol() || !currentUser || !isSyncEnabledFlag()) return;
+        localMutationSeq += 1;
+        hasPendingPush = true;
+        if (pushTimer) clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => {
+            pushTimer = null;
+            pushToCloud().catch(() => {});
+        }, PUSH_DEBOUNCE_MS);
+    };
+
+    const markPrefsDirty = () => {
+        if (isApplyingCloudState) return;
+        localMutationSeq += 1;
+        writePrefsUpdatedAt(Date.now());
+        schedulePush();
+    };
+
+    const recordTombstone = (bucket, key) => {
+        if (isApplyingCloudState || !TOMBSTONE_BUCKETS.includes(bucket) || !isSafeKey(key)) return;
+        const now = Date.now();
+        const ts = readLocalTombstones(now);
+        ts[bucket][key] = now;
+        writeLocalTombstones(ts, now);
+        if (ADDED_AT_BUCKETS.includes(bucket)) {
+            const added = readLocalItemAddedAt(now);
+            if (hasOwn(added[bucket], key)) {
+                delete added[bucket][key];
+                writeLocalItemAddedAt(added, now);
+            }
+        }
+    };
+
+    const clearTombstone = (bucket, key) => {
+        if (isApplyingCloudState || !TOMBSTONE_BUCKETS.includes(bucket) || !isSafeKey(key)) return;
+        const now = Date.now();
+        const ts = readLocalTombstones(now);
+        if (hasOwn(ts[bucket], key)) {
+            delete ts[bucket][key];
+            writeLocalTombstones(ts, now);
+        }
+        if (ADDED_AT_BUCKETS.includes(bucket)) {
+            const added = readLocalItemAddedAt(now);
+            added[bucket][key] = now;
+            writeLocalItemAddedAt(added, now);
+        }
+    };
+
+    const handlePopupSignInResult = async (popupPromise, providerName) => {
+        try {
+            showFeedback('');
+            const cred = await popupPromise;
+            currentUser = cred?.user || loadedSdk?.auth?.currentUser || null;
+            if (currentUser) {
+                safeSetStorage(SYNC_ENABLED_KEY, '1');
+                syncUi();
+                lastFocusPullAt = Date.now();
+                await pullAndMerge({ pushIfChanged: true, showSuccessToast: true });
+            }
+            return currentUser;
+        } catch (err) {
+            const msg = formatAuthError(err, providerName);
+            showFeedback(msg, true);
+            setStatus('error');
+            return null;
+        }
+    };
+
+    const signIn = (providerName) => {
+        if (isFileProtocol()) {
+            syncUi();
+            return Promise.resolve(null);
+        }
+        const normalized = providerName === 'github' ? 'github' : 'google';
+
+        // Safari gesture safety: when pre-warmed on Settings open, call signInWithPopup synchronously
+        if (loadedSdk) {
+            const provider = normalized === 'github' ? loadedSdk.githubProvider : loadedSdk.googleProvider;
+            const popupPromise = loadedSdk.signInWithPopup(loadedSdk.auth, provider);
+            return handlePopupSignInResult(popupPromise, normalized);
+        }
+
+        // Fallback if user clicked before pre-warm finished
+        return prewarm().then((sdk) => {
+            if (!sdk) {
+                showFeedback(t('cloudErrNetwork'), true);
+                return null;
+            }
+            const provider = normalized === 'github' ? sdk.githubProvider : sdk.googleProvider;
+            const popupPromise = sdk.signInWithPopup(sdk.auth, provider);
+            return handlePopupSignInResult(popupPromise, normalized);
+        });
+    };
+
+    const signOut = async () => {
+        isSigningOut = true;
+        try {
+            if (hasPendingPush && loadedSdk && currentUser && navigator.onLine !== false) {
+                if (pushTimer) {
+                    clearTimeout(pushTimer);
+                    pushTimer = null;
+                }
+                await pushToCloud().catch(() => {});
+            } else {
+                cancelPendingPush();
+            }
+            safeRemoveStorage(SYNC_ENABLED_KEY);
+            if (loadedSdk?.signOut && loadedSdk?.auth) {
+                await loadedSdk.signOut(loadedSdk.auth).catch(() => {});
+            }
+            currentUser = null;
+            setStatus('idle');
+            syncUi();
+            const msg = t('cloudSignOutSuccess');
+            showFeedback(msg, false);
+            utils?.showMessage?.(msg);
+        } finally {
+            isSigningOut = false;
+        }
+    };
+
+    const syncNow = () => {
+        if (isFileProtocol() || !loadedSdk || !currentUser) return Promise.resolve(null);
+        lastFocusPullAt = Date.now();
+        return pullAndMerge({ pushIfChanged: true, showSuccessToast: true });
+    };
+
+    const _setSdkLoaderForTest = (fn) => {
+        loaderEpoch += 1;
+        if (authUnsub) {
+            try { authUnsub(); } catch {}
+            authUnsub = null;
+        }
+        cancelPendingPush();
+        sdkLoaderOverride = typeof fn === 'function' ? fn : null;
+        loadedSdk = null;
+        prewarmPromise = null;
+        isPrewarming = false;
+        pullInFlightPromise = null;
+        currentUser = null;
+        syncUi();
+    };
+
+    const _getInternalStateForTest = () => ({
+        hasPendingPush: Boolean(hasPendingPush || pushTimer),
+        isSignedIn: Boolean(currentUser),
+        syncEnabled: isSyncEnabledFlag(),
+        sdkVersion: FIREBASE_SDK_VERSION,
+        maxPayloadBytes: MAX_CLOUD_PAYLOAD_BYTES,
+        tombstoneTtlMs: TOMBSTONE_TTL_MS
+    });
+
+    const init = () => {
+        const els = getElements();
+        els.btnGoogle?.addEventListener('click', () => signIn('google'));
+        els.btnGithub?.addEventListener('click', () => signIn('github'));
+        els.btnSyncNow?.addEventListener('click', () => syncNow());
+        els.btnSignOut?.addEventListener('click', () => signOut());
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                if (hasPendingPush && pushTimer) {
+                    clearTimeout(pushTimer);
+                    pushTimer = null;
+                    pushToCloud().catch(() => {});
+                }
+            } else if (document.visibilityState === 'visible') {
+                if (!isFileProtocol() && currentUser && isSyncEnabledFlag()) {
+                    const now = Date.now();
+                    if (now - lastFocusPullAt >= FOCUS_PULL_THROTTLE_MS) {
+                        lastFocusPullAt = now;
+                        pullAndMerge({ pushIfChanged: false }).catch(() => {});
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('anki-lang-changed', () => {
+            syncUi();
+        });
+
+        // Multi-tab sign-out sync: if another tab removes SYNC_ENABLED_KEY, reflect signed-out state here
+        window.addEventListener('storage', (e) => {
+            if (e.key !== SYNC_ENABLED_KEY) return;
+            if (e.newValue !== '1') {
+                cancelPendingPush();
+                currentUser = null;
+                setStatus('idle');
+                syncUi();
+            }
+        });
+
+        syncUi();
+
+        // Zero network requests on anonymous / offline / file:// boot
+        if (!isFileProtocol() && isSyncEnabledFlag()) {
+            prewarm();
+        }
+    };
+
+    init();
+
+    AnkiApp.cloudSync = {
+        FIREBASE_SDK_VERSION,
+        MAX_CLOUD_PAYLOAD_BYTES,
+        TOMBSTONE_TTL_MS,
+        SYNC_ENABLED_KEY,
+        isFileProtocol,
+        prewarm,
+        signIn,
+        signOut,
+        syncNow,
+        schedulePush,
+        pushToCloud,
+        pullAndMerge,
+        markPrefsDirty,
+        recordTombstone,
+        clearTombstone,
+        sanitizeCloudPayload,
+        mergeCloudState,
+        hasMeaningfulDiff,
+        stripMediaUris,
+        checkPayloadSize,
+        inferAlternateProvider,
+        formatAuthError,
+        buildLocalCloudPayload,
+        applyCloudStateToLocal,
+        _setSdkLoaderForTest,
+        _getInternalStateForTest
+    };
+})();
