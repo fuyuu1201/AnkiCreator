@@ -26,18 +26,18 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: clicking the Thm chip, selecting the Cauchy–Schwarz Inequality title from a PDF with Text mode, enabling Quick edit and cropping Theorem 2.3, drawing a red question-mark occlusion mask, splitting Masked Front + Revealed Back, switching PDF tabs to crop the full handwritten proof into Back, scrolling smoothly from the masked front to the end of the proof, adding the card to the batch, and opening Manage / Export" width="100%" />
+  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: clicking the Pharm chip, selecting ACE Inhibitors from a lecture handout PDF with Text mode, enabling Quick edit and cropping the RAAS cascade diagram, drawing red question-mark image occlusion masks, splitting Masked Front + Revealed Back, switching PDF tabs to crop handwritten ACE Inhibitors notes into Back, scrolling smoothly from the masked front to the handwritten notes, adding the card to MedSchool::Cardio::Pharm, and opening Manage / Export for Super .apkg" width="100%" />
 </p>
 
 ---
 
 ## Use in the browser
 
-Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator/)** — nothing to install and no account needed. First-time visitors get a quick **interactive guided tour** with a built-in sample PDF (re-playable anytime from `?`). Language switches automatically to **English** or **French** based on your browser (and you can flip it anytime with the `EN`/`FR` pill in the top bar). Add it to your Home Screen to use it completely offline on the train, in class, or in airplane mode.
+Open **[fuyuu1201.github.io/AnkiCreator](https://fuyuu1201.github.io/AnkiCreator/)** — nothing to install and no account needed. First-time visitors get a quick **interactive guided tour** with a built-in sample PDF (re-playable anytime from `?`). Language switches automatically to **English** or **French** based on your browser (and you can flip it anytime in **Settings**). Add it to your Home Screen to use it completely offline on the train, in class, or in airplane mode.
 
 1. **Open your PDFs** — Drop one or several PDFs (textbooks, slides, scanned handwritten notebooks, or password-protected PDFs) into tabs.
 2. **Drag to crop** — Draw a box over any theorem, formula, or diagram (or paste with `⌘/Ctrl + V`). Add red `?` occlusion masks or a LaTeX prompt if you want.
-3. **Send to Anki** — Export a **Super `.apkg`** right away with zero setup (a single `.apkg` file holding multiple nested decks, so one import files every card into the right sub-deck automatically), or optionally switch to **Anki** mode to push straight into **Anki Desktop** via AnkiConnect.
+3. **Send to Anki** — Export a **Super `.apkg`** right away with zero setup (a single `.apkg` file holding multiple nested decks, so one import files every card into the right sub-deck automatically), or optionally switch to **Anki** mode in **Settings** to push straight into **Anki Desktop** via AnkiConnect.
 
 ---
 
@@ -65,7 +65,7 @@ Write formulas with live offline MathJax previews on both Front and Back (auto-h
 * **`.apkg` mode (iPad, phone & offline):** Queue cards across nested decks (`Course::Maths::Linear Algebra`), save favorites, edit queued cards anytime, and export **1 Super `.apkg`** or separate files in a **`.zip`** (with native iOS Share Sheet support and dark-mode-friendly cards).
 * **Tags, presets & universal WebP:** Tag cards with real **Anki tags** (plus starred quick-access chips, a sticky **Keep** toggle, and AnkiConnect `getTags` autocomplete). Choose **Image quality** (`Compact / Standard ★ / High`) inside the collapsed `Note type · Quality` drawer — and enjoy **WebP compression everywhere**, including Safari/iOS and offline `file://` via a bundled `libwebp` WASM encoder.
 * **`Paths` editor & phone layout:** Reorganize or merge existing `.apkg` files (including modern Zstd `.anki21b` exports) into 1 Super `.apkg` with batch prefixes and find/replace, plus a dedicated **Card / PDF** mobile tab bar on phones.
-* **Config backup:** Export your settings, favorites, saved tags, quality preset, and custom shortcuts as a `.json` file from the `?` menu, and import it on another device.
+* **Config backup:** Export your settings, favorites, saved tags, quality preset, and custom shortcuts as a `.json` file from **Settings**, and import it on another device.
 
 | Direct Anki Desktop sync (AnkiConnect) | `.apkg` Path Editor & Super `.apkg` merger |
 | :---: | :---: |
@@ -93,11 +93,11 @@ Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop a
 
 | Forest | Minimal (Dark) | Minimal (Light) |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/theme-forest.png" alt="Forest theme showing Minkowski inequality and queued cards" width="100%" /> | <img src="docs/screenshots/theme-minimal-dark.png" alt="Minimal dark theme with handwritten curve comparison diagrams" width="100%" /> | <img src="docs/screenshots/theme-minimal-light.png" alt="Minimal light theme showing the polarization identity" width="100%" /> |
+| <img src="docs/screenshots/theme-forest.png" alt="Forest theme showing Minkowski inequality and queued cards" width="100%" /> | <img src="docs/screenshots/theme-minimal-dark.png" alt="Minimal dark theme showing the Nephron blood flow anatomy diagram cropped into Back" width="100%" /> | <img src="docs/screenshots/theme-minimal-light.png" alt="Minimal light theme showing the polarization identity" width="100%" /> |
 
 | Space | Pastel | Scrapbook |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/theme-space.png" alt="Space theme with handwritten adjacent sequences notes and number line diagram" width="100%" /> | <img src="docs/screenshots/theme-pastel.png" alt="Pastel theme showing discrete and integral Cauchy–Schwarz examples" width="100%" /> | <img src="docs/screenshots/theme-scrapbook.png" alt="Scrapbook theme with handwritten Cauchy–Schwarz proof" width="100%" /> |
+| <img src="docs/screenshots/theme-space.png" alt="Space theme with handwritten Cauchy–Schwarz proof" width="100%" /> | <img src="docs/screenshots/theme-pastel.png" alt="Pastel theme showing antihypertensive drug classes comparison table" width="100%" /> | <img src="docs/screenshots/theme-scrapbook.png" alt="Scrapbook theme with handwritten ACE Inhibitors pharmacology notes" width="100%" /> |
 
 ---
 
@@ -119,7 +119,7 @@ Prefer running from a local folder instead of the hosted browser app?
    > For extra protection, you can set an optional `"apiKey"` in AnkiConnect's config and enter the same key in **Settings → AnkiConnect API key**. Because `webCorsOriginList` applies to the entire origin (every site hosted under `https://fuyuu1201.github.io`), using an `apiKey` prevents other pages on the same origin from calling AnkiConnect without it. The key is kept in local browser storage only and is never included in `.json` config exports.
    > [!WARNING]
    > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** or run `python3 -m http.server 8000` for AnkiConnect.
-3. Switch AnkiCreator's top toggle to **Anki** mode.
+3. Open **Settings** (gear icon) and switch the export mode to **Anki (AnkiConnect)**.
 
 ---
 
