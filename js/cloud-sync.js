@@ -926,6 +926,37 @@
     let lastSyncStatus = { state: 'idle', timeStr: '', isError: false };
     let lastFeedback = null; // { key, vars, isError }
     let isSigningOut = false;
+    let vaultState = 'none'; // 'none' | 'needs-setup' | 'needs-unlock' | 'unlocked'
+    let activeVault = null;
+    let pendingRemoteEnvelope = null;
+    let pendingLegacyPayload = null;
+    let lastRecoveryKey = null;
+    let showRecoveryForm = false;
+    let showResetForm = false;
+    let pendingDeleteReauth = false;
+    let isVaultBusy = false;
+
+    const getCrypto = () => AnkiApp.cloudCrypto;
+
+    const getVaultUsername = () => {
+        const identity = currentUser?.email || currentUser?.displayName || currentUser?.uid || 'account';
+        return getCrypto()?.formatVaultUsername?.(identity) || `AnkiCreator — ${identity}`;
+    };
+
+    const clearVaultMemory = () => {
+        vaultState = 'none';
+        activeVault = null;
+        pendingRemoteEnvelope = null;
+        pendingLegacyPayload = null;
+        lastRecoveryKey = null;
+        showRecoveryForm = false;
+        showResetForm = false;
+        pendingDeleteReauth = false;
+        const danger = document.getElementById('cloud-danger-zone');
+        if (danger) danger.open = false;
+        document.getElementById('cloud-delete-data-confirm')?.classList.add('hidden');
+        document.getElementById('cloud-delete-account-confirm')?.classList.add('hidden');
+    };
 
     const getElements = () => ({
         fileNotice: document.getElementById('cloud-sync-file-notice'),
@@ -939,7 +970,43 @@
         providerBadge: document.getElementById('cloud-sync-provider-badge'),
         statusDot: document.getElementById('cloud-sync-status-dot'),
         statusText: document.getElementById('cloud-sync-status-text'),
-        feedback: document.getElementById('cloud-sync-feedback')
+        feedback: document.getElementById('cloud-sync-feedback'),
+        setupForm: document.getElementById('cloud-e2ee-setup-form'),
+        setupDesc: document.getElementById('cloud-e2ee-setup-desc'),
+        setupUsername: document.getElementById('cloud-e2ee-setup-username'),
+        setupPass: document.getElementById('cloud-e2ee-setup-pass'),
+        setupSubmit: document.getElementById('btn-cloud-e2ee-setup-submit'),
+        unlockForm: document.getElementById('cloud-e2ee-unlock-form'),
+        unlockUsername: document.getElementById('cloud-e2ee-unlock-username'),
+        unlockPass: document.getElementById('cloud-e2ee-unlock-pass'),
+        unlockSubmit: document.getElementById('btn-cloud-e2ee-unlock-submit'),
+        btnUseRecovery: document.getElementById('btn-cloud-e2ee-use-recovery'),
+        btnResetTrigger: document.getElementById('btn-cloud-e2ee-reset-trigger'),
+        recoveryForm: document.getElementById('cloud-e2ee-recovery-form'),
+        recoveryUsername: document.getElementById('cloud-e2ee-recovery-username'),
+        recoveryKeyInput: document.getElementById('cloud-e2ee-recovery-key-input'),
+        recoveryNewPass: document.getElementById('cloud-e2ee-recovery-new-pass'),
+        recoverySubmit: document.getElementById('btn-cloud-e2ee-recovery-submit'),
+        recoveryCancel: document.getElementById('btn-cloud-e2ee-recovery-cancel'),
+        resetForm: document.getElementById('cloud-e2ee-reset-form'),
+        resetUsername: document.getElementById('cloud-e2ee-reset-username'),
+        resetNewPass: document.getElementById('cloud-e2ee-reset-new-pass'),
+        resetSubmit: document.getElementById('btn-cloud-e2ee-reset-submit'),
+        resetCancel: document.getElementById('btn-cloud-e2ee-reset-cancel'),
+        recoveryCard: document.getElementById('cloud-e2ee-recovery-card'),
+        recoveryCode: document.getElementById('cloud-e2ee-rk-value'),
+        btnRkCopy: document.getElementById('btn-cloud-e2ee-rk-copy'),
+        btnRkDownload: document.getElementById('btn-cloud-e2ee-rk-download'),
+        btnRkDone: document.getElementById('btn-cloud-e2ee-rk-done'),
+        btnDeleteData: document.getElementById('btn-cloud-delete-data'),
+        deleteDataConfirm: document.getElementById('cloud-delete-data-confirm'),
+        btnDeleteDataYes: document.getElementById('btn-cloud-delete-data-yes'),
+        btnDeleteDataNo: document.getElementById('btn-cloud-delete-data-no'),
+        btnDeleteAccount: document.getElementById('btn-cloud-delete-account'),
+        deleteAccountConfirm: document.getElementById('cloud-delete-account-confirm'),
+        btnDeleteAccountYes: document.getElementById('btn-cloud-delete-account-yes'),
+        btnDeleteAccountNo: document.getElementById('btn-cloud-delete-account-no'),
+        btnDeleteReauth: document.getElementById('btn-cloud-delete-reauth')
     });
 
     const renderFeedbackText = (message, isError = false) => {
@@ -990,16 +1057,18 @@
         lastSyncStatus = { state: stateName, timeStr, isError: stateName === 'error' };
         const { statusDot, statusText } = getElements();
         if (statusDot) {
-            statusDot.classList.remove('is-synced', 'is-syncing', 'is-error', 'is-offline');
+            statusDot.classList.remove('is-synced', 'is-syncing', 'is-error', 'is-offline', 'is-locked');
             if (stateName === 'synced') statusDot.classList.add('is-synced');
             else if (stateName === 'syncing') statusDot.classList.add('is-syncing');
             else if (stateName === 'error') statusDot.classList.add('is-error');
             else if (stateName === 'offline') statusDot.classList.add('is-offline');
+            else if (stateName === 'locked') statusDot.classList.add('is-locked');
         }
         if (statusText) {
             if (stateName === 'syncing') statusText.textContent = t('cloudStatusSyncing');
             else if (stateName === 'synced') statusText.textContent = t('cloudStatusSynced', { time: timeStr || formatShortTime(Date.now()) });
             else if (stateName === 'offline') statusText.textContent = t('cloudStatusOffline');
+            else if (stateName === 'locked') statusText.textContent = t('cloudStatusLocked');
             else if (stateName === 'error') statusText.textContent = t('cloudStatusError');
             else statusText.textContent = t('cloudStatusIdle');
         }
@@ -1053,8 +1122,31 @@
             els.signedInBox?.classList.add('flex');
             if (els.userEmail) els.userEmail.textContent = currentUser.email || currentUser.displayName || 'Account';
             if (els.providerBadge) els.providerBadge.textContent = detectUserProviderLabel(currentUser);
-            if (els.btnSyncNow) els.btnSyncNow.disabled = Boolean(pullInFlightPromise);
+            if (els.btnSyncNow) els.btnSyncNow.disabled = Boolean(pullInFlightPromise) || isVaultBusy;
             setStatus(lastSyncStatus.state, lastSyncStatus.timeStr);
+
+            const vUser = getVaultUsername();
+            for (const input of [els.setupUsername, els.unlockUsername, els.recoveryUsername, els.resetUsername]) {
+                if (input) input.value = vUser;
+            }
+            const needSetup = vaultState === 'needs-setup';
+            const needUnlock = vaultState === 'needs-unlock';
+            els.setupForm?.classList.toggle('hidden', !needSetup);
+            if (els.setupDesc && needSetup) {
+                els.setupDesc.textContent = t(pendingLegacyPayload ? 'cloudE2eeSetupLegacyDesc' : 'cloudE2eeSetupDesc');
+            }
+            els.unlockForm?.classList.toggle('hidden', !needUnlock || showRecoveryForm || showResetForm);
+            els.recoveryForm?.classList.toggle('hidden', !needUnlock || !showRecoveryForm);
+            els.resetForm?.classList.toggle('hidden', !needUnlock || !showResetForm);
+
+            const showRk = Boolean(lastRecoveryKey);
+            els.recoveryCard?.classList.toggle('hidden', !showRk);
+            if (els.recoveryCode) els.recoveryCode.textContent = lastRecoveryKey || '';
+
+            for (const btn of [els.setupSubmit, els.unlockSubmit, els.recoverySubmit, els.resetSubmit]) {
+                if (btn) btn.disabled = isVaultBusy;
+            }
+            els.btnDeleteReauth?.classList.toggle('hidden', !pendingDeleteReauth);
         } else {
             els.signedInBox?.classList.add('hidden');
             els.signedInBox?.classList.remove('flex');
@@ -1083,16 +1175,22 @@
             db,
             googleProvider,
             githubProvider,
+            GoogleAuthProvider: authMod.GoogleAuthProvider,
+            GithubAuthProvider: authMod.GithubAuthProvider,
             signInWithPopup: authMod.signInWithPopup,
+            reauthenticateWithPopup: authMod.reauthenticateWithPopup,
+            deleteUser: authMod.deleteUser,
             signOut: authMod.signOut,
             onAuthStateChanged: authMod.onAuthStateChanged,
             doc: fsMod.doc,
             getDoc: fsMod.getDoc,
-            setDoc: fsMod.setDoc
+            setDoc: fsMod.setDoc,
+            deleteDoc: fsMod.deleteDoc
         };
     };
 
     const getDocRef = (sdk, uid) => sdk.doc(sdk.db, 'users', uid, 'apps', 'ankicreator');
+    const getSiblingDocRef = (sdk, uid) => sdk.doc(sdk.db, 'users', uid, 'apps', 'focusboard');
 
     const attachAuthListener = (sdk) => {
         if (authUnsub || typeof sdk.onAuthStateChanged !== 'function') return;
@@ -1117,6 +1215,7 @@
                 }
             } else {
                 cancelPendingPush();
+                clearVaultMemory();
                 currentUser = null;
                 if (!isSigningIn) {
                     syncEnabledSession = false;
@@ -1159,7 +1258,12 @@
     };
 
     const pushToCloud = async (payloadOverride = null) => {
+        const cryptoMod = getCrypto();
         if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        if (!cryptoMod || vaultState !== 'unlocked' || !activeVault) {
+            if (vaultState === 'needs-setup' || vaultState === 'needs-unlock') setStatus('locked');
+            return false;
+        }
         if (navigator.onLine === false) {
             setStatus('offline');
             return false;
@@ -1167,7 +1271,16 @@
         const pushUid = currentUser.uid;
         const seqAtStart = localMutationSeq;
         const payload = payloadOverride ? sanitizeCloudPayload(payloadOverride, Date.now()) : buildLocalCloudPayload(Date.now());
-        const sizeInfo = checkPayloadSize(payload);
+        let envelope;
+        try {
+            envelope = await cryptoMod.encryptPayload(pushUid, activeVault, payload);
+        } catch {
+            setStatus('error');
+            showFeedbackKey('cloudErrGeneric', true);
+            return false;
+        }
+        if (!currentUser || currentUser.uid !== pushUid || !syncEnabledSession || vaultState !== 'unlocked') return false;
+        const sizeInfo = checkPayloadSize(envelope);
         if (!sizeInfo.ok) {
             setStatus('error');
             showFeedbackKey('cloudErrPayloadTooLarge', true);
@@ -1176,7 +1289,7 @@
         }
         try {
             setStatus('syncing');
-            await loadedSdk.setDoc(getDocRef(loadedSdk, pushUid), payload);
+            await loadedSdk.setDoc(getDocRef(loadedSdk, pushUid), envelope);
             if (!currentUser || currentUser.uid !== pushUid || !syncEnabledSession) return false;
             if (localMutationSeq === seqAtStart) {
                 cancelPendingPush();
@@ -1193,7 +1306,8 @@
     };
 
     const pullAndMerge = ({ pushIfChanged = false, showSuccessToast = false } = {}) => {
-        if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession) return Promise.resolve(null);
+        const cryptoMod = getCrypto();
+        if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession || !cryptoMod) return Promise.resolve(null);
         if (pullInFlightPromise) return pullInFlightPromise;
         if (navigator.onLine === false) {
             setStatus('offline');
@@ -1202,51 +1316,153 @@
         }
 
         const syncUid = currentUser.uid;
-        const seqAtStart = localMutationSeq;
         pullInFlightPromise = (async () => {
             try {
                 setStatus('syncing');
                 syncUi();
                 const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, syncUid));
                 if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+
+                if (!activeVault) {
+                    activeVault = await cryptoMod.loadLocalVault(syncUid);
+                    if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                }
+
                 const nowMs = Date.now();
                 const seqAtSnapshot = localMutationSeq;
-                const remoteRaw = snap && snap.exists() ? stripDangerousKeys(snap.data()) : null;
-                const remoteSanitized = remoteRaw ? sanitizeCloudPayload(remoteRaw, nowMs) : null;
                 const localPayload = buildLocalCloudPayload(nowMs);
-                const merged = remoteSanitized
-                    ? mergeCloudState(localPayload, remoteSanitized, nowMs)
-                    : localPayload;
 
-                applyCloudStateToLocal(merged);
+                // Case A: Fresh account (no remote doc yet)
+                if (!snap || !snap.exists()) {
+                    if (activeVault) {
+                        vaultState = 'unlocked';
+                        pendingRemoteEnvelope = null;
+                        pendingLegacyPayload = null;
+                        const env = await cryptoMod.encryptPayload(syncUid, activeVault, localPayload);
+                        const sz = checkPayloadSize(env);
+                        if (!sz.ok) {
+                            setStatus('error');
+                            showFeedbackKey('cloudErrPayloadTooLarge', true);
+                            utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
+                            return localPayload;
+                        }
+                        if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                        await loadedSdk.setDoc(getDocRef(loadedSdk, syncUid), env);
+                        if (localMutationSeq === seqAtSnapshot) cancelPendingPush();
+                        else schedulePush();
+                        setStatus('synced', formatShortTime(Date.now()));
+                        return localPayload;
+                    }
+                    vaultState = 'needs-setup';
+                    pendingRemoteEnvelope = null;
+                    pendingLegacyPayload = null;
+                    cancelPendingPush();
+                    setStatus('locked');
+                    return null;
+                }
 
-                const sizeInfo = checkPayloadSize(merged);
-                if (!sizeInfo.ok) {
-                    setStatus('error');
-                    showFeedbackKey('cloudErrPayloadTooLarge', true);
-                    utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
+                const remoteRawDoc = snap.data();
+
+                // Case B: Encrypted v2 envelope
+                if (cryptoMod.isEncryptedEnvelope(remoteRawDoc)) {
+                    if (activeVault && activeVault.keyId === remoteRawDoc.keyId) {
+                        let decrypted;
+                        try {
+                            decrypted = await cryptoMod.decryptEnvelope(syncUid, activeVault, remoteRawDoc);
+                        } catch {
+                            await cryptoMod.deleteLocalVault(syncUid);
+                            activeVault = null;
+                            pendingRemoteEnvelope = remoteRawDoc;
+                            vaultState = 'needs-unlock';
+                            cancelPendingPush();
+                            setStatus('locked');
+                            showFeedbackKey('cloudE2eeDecryptErr', true);
+                            return null;
+                        }
+                        if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                        if (remoteRawDoc.wrappedDekPass && remoteRawDoc.kdf) {
+                            activeVault.meta = {
+                                kdf: remoteRawDoc.kdf,
+                                recoveryKdf: remoteRawDoc.recoveryKdf,
+                                wrappedDekPass: remoteRawDoc.wrappedDekPass,
+                                wrappedDekRecovery: remoteRawDoc.wrappedDekRecovery
+                            };
+                            cryptoMod.saveLocalVault(activeVault).catch(() => {});
+                        }
+                        vaultState = 'unlocked';
+                        pendingRemoteEnvelope = null;
+                        pendingLegacyPayload = null;
+                        const remoteSanitized = sanitizeCloudPayload(stripDangerousKeys(decrypted), nowMs);
+                        const merged = mergeCloudState(localPayload, remoteSanitized, nowMs);
+                        applyCloudStateToLocal(merged);
+
+                        if (pushIfChanged && hasMeaningfulDiff(remoteSanitized, merged)) {
+                            const env = await cryptoMod.encryptPayload(syncUid, activeVault, merged);
+                            const sizeInfo = checkPayloadSize(env);
+                            if (!sizeInfo.ok) {
+                                setStatus('error');
+                                showFeedbackKey('cloudErrPayloadTooLarge', true);
+                                utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
+                                return merged;
+                            }
+                            if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                            await loadedSdk.setDoc(getDocRef(loadedSdk, syncUid), env);
+                            if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
+                        }
+
+                        if (localMutationSeq === seqAtSnapshot) cancelPendingPush();
+                        else schedulePush();
+                        setStatus('synced', formatShortTime(Date.now()));
+                        if (showSuccessToast) {
+                            const msg = t('cloudSyncSuccess');
+                            showFeedbackKey('cloudSyncSuccess', false);
+                            utils?.showMessage?.(msg);
+                        }
+                        return merged;
+                    }
+
+                    if (activeVault && activeVault.keyId !== remoteRawDoc.keyId) {
+                        await cryptoMod.deleteLocalVault(syncUid);
+                        activeVault = null;
+                        showFeedbackKey('cloudE2eeKeyRotated', false);
+                    }
+                    pendingRemoteEnvelope = remoteRawDoc;
+                    pendingLegacyPayload = null;
+                    vaultState = 'needs-unlock';
+                    cancelPendingPush();
+                    setStatus('locked');
+                    return null;
+                }
+
+                // Case C: Legacy plaintext v1 doc
+                const legacySanitized = sanitizeCloudPayload(stripDangerousKeys(remoteRawDoc), nowMs);
+                if (activeVault) {
+                    vaultState = 'unlocked';
+                    pendingRemoteEnvelope = null;
+                    pendingLegacyPayload = null;
+                    const merged = mergeCloudState(localPayload, legacySanitized, nowMs);
+                    applyCloudStateToLocal(merged);
+                    const env = await cryptoMod.encryptPayload(syncUid, activeVault, merged);
+                    const sizeInfo = checkPayloadSize(env);
+                    if (!sizeInfo.ok) {
+                        setStatus('error');
+                        showFeedbackKey('cloudErrPayloadTooLarge', true);
+                        utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
+                        return merged;
+                    }
+                    await loadedSdk.setDoc(getDocRef(loadedSdk, syncUid), env);
+                    if (localMutationSeq === seqAtSnapshot) cancelPendingPush();
+                    else schedulePush();
+                    setStatus('synced', formatShortTime(Date.now()));
                     return merged;
                 }
 
-                const shouldWrite = !remoteSanitized || (pushIfChanged && hasMeaningfulDiff(remoteSanitized, merged));
-                if (shouldWrite) {
-                    if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
-                    await loadedSdk.setDoc(getDocRef(loadedSdk, syncUid), merged);
-                    if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
-                }
-
-                if (localMutationSeq === seqAtSnapshot) {
-                    cancelPendingPush();
-                } else {
-                    schedulePush();
-                }
-                setStatus('synced', formatShortTime(Date.now()));
-                if (showSuccessToast) {
-                    const msg = t('cloudSyncSuccess');
-                    showFeedbackKey('cloudSyncSuccess', false);
-                    utils?.showMessage?.(msg);
-                }
-                return merged;
+                pendingLegacyPayload = legacySanitized;
+                pendingRemoteEnvelope = null;
+                vaultState = 'needs-setup';
+                cancelPendingPush();
+                setStatus('locked');
+                return null;
             } catch (err) {
                 if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
                 handleFirestoreError(err, true);
@@ -1257,6 +1473,292 @@
             }
         })();
         return pullInFlightPromise;
+    };
+
+    const setupVault = async (passphrase) => {
+        const cryptoMod = getCrypto();
+        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        const setupInput = getElements().setupPass;
+        try {
+            cryptoMod.validatePassphrase(passphrase);
+        } catch {
+            setupInput?.setAttribute('aria-invalid', 'true');
+            setupInput?.focus();
+            showFeedbackKey('cloudE2eeInvalidPass', true);
+            return false;
+        }
+        setupInput?.removeAttribute('aria-invalid');
+        isVaultBusy = true;
+        showFeedback('');
+        syncUi();
+        try {
+            const uid = currentUser.uid;
+            const { vault, recoveryKey } = await cryptoMod.createVault(uid, passphrase);
+            if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            activeVault = vault;
+            vaultState = 'unlocked';
+            lastRecoveryKey = recoveryKey;
+            showRecoveryForm = false;
+            showResetForm = false;
+            const nowMs = Date.now();
+            const localPayload = buildLocalCloudPayload(nowMs);
+            const merged = pendingLegacyPayload ? mergeCloudState(localPayload, pendingLegacyPayload, nowMs) : localPayload;
+            applyCloudStateToLocal(merged);
+            pendingLegacyPayload = null;
+            pendingRemoteEnvelope = null;
+            if (setupInput) setupInput.value = '';
+            const ok = await pushToCloud(merged);
+            if (ok) showFeedbackKey('cloudE2eeSetupSuccess', false);
+            cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), passphrase).catch(() => {});
+            return ok;
+        } catch {
+            showFeedbackKey('cloudErrGeneric', true);
+            return false;
+        } finally {
+            isVaultBusy = false;
+            syncUi();
+        }
+    };
+
+    const unlockVault = async (passphrase) => {
+        const cryptoMod = getCrypto();
+        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        const unlockInput = getElements().unlockPass;
+        isVaultBusy = true;
+        showFeedback('');
+        syncUi();
+        try {
+            const uid = currentUser.uid;
+            let envelope = pendingRemoteEnvelope;
+            if (!envelope) {
+                const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, uid));
+                if (snap && snap.exists() && cryptoMod.isEncryptedEnvelope(snap.data())) {
+                    envelope = snap.data();
+                } else {
+                    await pullAndMerge({ pushIfChanged: true });
+                    return vaultState === 'unlocked';
+                }
+            }
+            const vault = await cryptoMod.unlockVaultWithPassphrase(uid, envelope, passphrase);
+            if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            activeVault = vault;
+            vaultState = 'unlocked';
+            pendingRemoteEnvelope = null;
+            unlockInput?.removeAttribute('aria-invalid');
+            if (unlockInput) unlockInput.value = '';
+            cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), passphrase).catch(() => {});
+            const merged = await pullAndMerge({ pushIfChanged: true, showSuccessToast: false });
+            if (merged) showFeedbackKey('cloudE2eeUnlockSuccess', false);
+            return Boolean(merged);
+        } catch (err) {
+            if (err?.code === 'e2ee/wrong-passphrase') {
+                unlockInput?.setAttribute('aria-invalid', 'true');
+                unlockInput?.focus();
+                showFeedbackKey('cloudE2eeWrongPass', true);
+            } else {
+                showFeedbackKey('cloudE2eeDecryptErr', true);
+            }
+            setStatus('locked');
+            return false;
+        } finally {
+            isVaultBusy = false;
+            syncUi();
+        }
+    };
+
+    const recoverVault = async (recoveryKey, newPassphrase) => {
+        const cryptoMod = getCrypto();
+        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        const newPassInput = getElements().recoveryNewPass;
+        const rkInput = getElements().recoveryKeyInput;
+        try {
+            cryptoMod.validatePassphrase(newPassphrase);
+        } catch {
+            newPassInput?.setAttribute('aria-invalid', 'true');
+            newPassInput?.focus();
+            showFeedbackKey('cloudE2eeInvalidPass', true);
+            return false;
+        }
+        newPassInput?.removeAttribute('aria-invalid');
+        isVaultBusy = true;
+        showFeedback('');
+        syncUi();
+        try {
+            const uid = currentUser.uid;
+            let envelope = pendingRemoteEnvelope;
+            if (!envelope) {
+                const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, uid));
+                if (snap && snap.exists() && cryptoMod.isEncryptedEnvelope(snap.data())) {
+                    envelope = snap.data();
+                } else {
+                    await pullAndMerge({ pushIfChanged: true });
+                    return vaultState === 'unlocked';
+                }
+            }
+            const vault = await cryptoMod.recoverVaultWithKey(uid, envelope, recoveryKey, newPassphrase);
+            if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            const decrypted = await cryptoMod.decryptEnvelope(uid, vault, envelope);
+            activeVault = vault;
+            vaultState = 'unlocked';
+            pendingRemoteEnvelope = null;
+            showRecoveryForm = false;
+            rkInput?.removeAttribute('aria-invalid');
+            if (rkInput) rkInput.value = '';
+            if (newPassInput) newPassInput.value = '';
+            const nowMs = Date.now();
+            const remoteSanitized = sanitizeCloudPayload(stripDangerousKeys(decrypted), nowMs);
+            const merged = mergeCloudState(buildLocalCloudPayload(nowMs), remoteSanitized, nowMs);
+            applyCloudStateToLocal(merged);
+            const ok = await pushToCloud(merged);
+            if (ok) showFeedbackKey('cloudE2eeRecoverSuccess', false);
+            cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), newPassphrase).catch(() => {});
+            return ok;
+        } catch (err) {
+            if (err?.code === 'e2ee/wrong-recovery-key') {
+                rkInput?.setAttribute('aria-invalid', 'true');
+                rkInput?.focus();
+                showFeedbackKey('cloudE2eeWrongRecovery', true);
+            } else {
+                showFeedbackKey('cloudE2eeDecryptErr', true);
+            }
+            setStatus('locked');
+            return false;
+        } finally {
+            isVaultBusy = false;
+            syncUi();
+        }
+    };
+
+    const resetEncryptedCloud = async (newPassphrase) => {
+        const cryptoMod = getCrypto();
+        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        const passInput = getElements().resetNewPass;
+        try {
+            cryptoMod.validatePassphrase(newPassphrase);
+        } catch {
+            passInput?.setAttribute('aria-invalid', 'true');
+            passInput?.focus();
+            showFeedbackKey('cloudE2eeInvalidPass', true);
+            return false;
+        }
+        passInput?.removeAttribute('aria-invalid');
+        isVaultBusy = true;
+        showFeedback('');
+        syncUi();
+        try {
+            const uid = currentUser.uid;
+            await cryptoMod.deleteLocalVault(uid);
+            const { vault, recoveryKey } = await cryptoMod.createVault(uid, newPassphrase);
+            if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            activeVault = vault;
+            vaultState = 'unlocked';
+            pendingRemoteEnvelope = null;
+            pendingLegacyPayload = null;
+            lastRecoveryKey = recoveryKey;
+            showResetForm = false;
+            if (passInput) passInput.value = '';
+            const ok = await pushToCloud(buildLocalCloudPayload(Date.now()));
+            if (ok) showFeedbackKey('cloudE2eeResetSuccess', false);
+            cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), newPassphrase).catch(() => {});
+            return ok;
+        } catch {
+            showFeedbackKey('cloudErrGeneric', true);
+            return false;
+        } finally {
+            isVaultBusy = false;
+            syncUi();
+        }
+    };
+
+    const deleteAppCloudData = async () => {
+        const cryptoMod = getCrypto();
+        if (isFileProtocol() || !loadedSdk || !currentUser) return false;
+        cancelPendingPush();
+        const uid = currentUser.uid;
+        try {
+            await loadedSdk.deleteDoc(getDocRef(loadedSdk, uid));
+            if (cryptoMod) await cryptoMod.deleteLocalVault(uid);
+            syncEnabledSession = false;
+            safeRemoveStorage(SYNC_ENABLED_KEY);
+            clearVaultMemory();
+            currentUser = null;
+            setStatus('idle');
+            syncUi();
+            showFeedbackKey('cloudDeleteDataSuccess', false);
+            utils?.showMessage?.(t('cloudDeleteDataSuccess'));
+            return true;
+        } catch (err) {
+            handleFirestoreError(err, true);
+            showFeedbackKey('cloudDeleteFailed', true);
+            return false;
+        }
+    };
+
+    const deleteDocsAndAuthUser = async (sdk, uid) => {
+        const deleteSafe = async (ref) => {
+            try {
+                await sdk.deleteDoc(ref);
+            } catch (err) {
+                if (err?.code === 'not-found') return;
+                throw err;
+            }
+        };
+        await deleteSafe(getDocRef(sdk, uid));
+        await deleteSafe(getSiblingDocRef(sdk, uid));
+        await sdk.deleteUser(sdk.auth.currentUser);
+    };
+
+    const finishAccountDeletion = () => {
+        const cryptoMod = getCrypto();
+        const uid = currentUser?.uid;
+        if (uid && cryptoMod) cryptoMod.deleteLocalVault(uid).catch(() => {});
+        syncEnabledSession = false;
+        safeRemoveStorage(SYNC_ENABLED_KEY);
+        clearVaultMemory();
+        currentUser = null;
+        setStatus('idle');
+        syncUi();
+        showFeedbackKey('cloudDeleteAccountSuccess', false);
+        utils?.showMessage?.(t('cloudDeleteAccountSuccess'));
+    };
+
+    const deleteCloudAccount = async () => {
+        if (isFileProtocol() || !loadedSdk || !currentUser || !loadedSdk.auth?.currentUser) return false;
+        cancelPendingPush();
+        try {
+            await deleteDocsAndAuthUser(loadedSdk, currentUser.uid);
+            finishAccountDeletion();
+            return true;
+        } catch (err) {
+            if (err?.code === 'auth/requires-recent-login') {
+                pendingDeleteReauth = true;
+                showFeedbackKey('cloudDeleteReauthNeeded', false);
+                syncUi();
+                return false;
+            }
+            handleFirestoreError(err, true);
+            showFeedbackKey('cloudDeleteFailed', true);
+            return false;
+        }
+    };
+
+    const reauthAndDeleteAccount = () => {
+        if (isFileProtocol() || !loadedSdk || !loadedSdk.auth?.currentUser) return Promise.resolve(false);
+        const providerName = detectUserProviderLabel(currentUser).toLowerCase() === 'github' ? 'github' : 'google';
+        const provider = providerName === 'github'
+            ? (loadedSdk.GithubAuthProvider ? new loadedSdk.GithubAuthProvider() : loadedSdk.githubProvider)
+            : (loadedSdk.GoogleAuthProvider ? new loadedSdk.GoogleAuthProvider() : loadedSdk.googleProvider);
+        return loadedSdk.reauthenticateWithPopup(loadedSdk.auth.currentUser, provider)
+            .then(() => deleteDocsAndAuthUser(loadedSdk, loadedSdk.auth.currentUser.uid))
+            .then(() => {
+                finishAccountDeletion();
+                return true;
+            })
+            .catch((err) => {
+                const info = formatAuthErrorKey(err, providerName);
+                showFeedbackKey(info.key, true, info.vars);
+                return false;
+            });
     };
 
     const cancelPendingPush = () => {
@@ -1271,6 +1773,7 @@
         if (isApplyingCloudState || isFileProtocol() || !currentUser || !syncEnabledSession) return;
         localMutationSeq += 1;
         hasPendingPush = true;
+        if (vaultState !== 'unlocked' || !activeVault) return;
         if (pushTimer) clearTimeout(pushTimer);
         pushTimer = setTimeout(() => {
             pushTimer = null;
@@ -1376,7 +1879,7 @@
     const signOut = async () => {
         isSigningOut = true;
         try {
-            if (hasPendingPush && loadedSdk && currentUser && syncEnabledSession && navigator.onLine !== false) {
+            if (hasPendingPush && loadedSdk && currentUser && syncEnabledSession && vaultState === 'unlocked' && activeVault && navigator.onLine !== false) {
                 if (pushTimer) {
                     clearTimeout(pushTimer);
                     pushTimer = null;
@@ -1385,8 +1888,13 @@
             } else {
                 cancelPendingPush();
             }
+            const prevUid = currentUser?.uid;
             syncEnabledSession = false;
+            clearVaultMemory();
             safeRemoveStorage(SYNC_ENABLED_KEY);
+            if (prevUid && getCrypto()) {
+                await getCrypto().deleteLocalVault(prevUid);
+            }
             if (loadedSdk?.signOut && loadedSdk?.auth) {
                 await loadedSdk.signOut(loadedSdk.auth).catch(() => {});
             }
@@ -1414,6 +1922,7 @@
             authUnsub = null;
         }
         cancelPendingPush();
+        clearVaultMemory();
         sdkLoaderOverride = typeof fn === 'function' ? fn : null;
         loadedSdk = null;
         prewarmPromise = null;
@@ -1431,13 +1940,14 @@
         isSignedIn: Boolean(currentUser),
         syncEnabled: isSyncEnabledFlag(),
         syncEnabledSession,
+        vaultState,
         sdkVersion: FIREBASE_SDK_VERSION,
         maxPayloadBytes: MAX_CLOUD_PAYLOAD_BYTES,
         tombstoneTtlMs: TOMBSTONE_TTL_MS
     });
 
     const flushOnHide = () => {
-        if (isFileProtocol() || !currentUser || !syncEnabledSession) return;
+        if (isFileProtocol() || !currentUser || !syncEnabledSession || vaultState !== 'unlocked' || !activeVault) return;
         AnkiApp.editor?.flushDraftSave?.();
         if (hasPendingPush || pushTimer) {
             if (pushTimer) {
@@ -1448,12 +1958,123 @@
         }
     };
 
+    const togglePasswordVisibility = (btn) => {
+        const targetId = btn?.getAttribute('data-target');
+        const input = targetId ? document.getElementById(targetId) : null;
+        if (!input) return;
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+        btn.textContent = t(showing ? 'cloudE2eeShow' : 'cloudE2eeHide');
+    };
+
     const init = () => {
         const els = getElements();
         els.btnGoogle?.addEventListener('click', () => signIn('google'));
         els.btnGithub?.addEventListener('click', () => signIn('github'));
         els.btnSyncNow?.addEventListener('click', () => syncNow());
         els.btnSignOut?.addEventListener('click', () => signOut());
+
+        els.setupForm?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            setupVault(els.setupPass?.value || '');
+        });
+        els.unlockForm?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            unlockVault(els.unlockPass?.value || '');
+        });
+        els.recoveryForm?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            recoverVault(els.recoveryKeyInput?.value || '', els.recoveryNewPass?.value || '');
+        });
+        els.resetForm?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            resetEncryptedCloud(els.resetNewPass?.value || '');
+        });
+
+        for (const input of [els.setupPass, els.unlockPass, els.recoveryKeyInput, els.recoveryNewPass, els.resetNewPass]) {
+            input?.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+        }
+
+        els.btnUseRecovery?.addEventListener('click', () => {
+            showRecoveryForm = true;
+            showResetForm = false;
+            showFeedback('');
+            syncUi();
+            els.recoveryKeyInput?.focus();
+        });
+        els.recoveryCancel?.addEventListener('click', () => {
+            showRecoveryForm = false;
+            showFeedback('');
+            syncUi();
+        });
+        els.btnResetTrigger?.addEventListener('click', () => {
+            showResetForm = true;
+            showRecoveryForm = false;
+            showFeedback('');
+            syncUi();
+            els.resetNewPass?.focus();
+        });
+        els.resetCancel?.addEventListener('click', () => {
+            showResetForm = false;
+            showFeedback('');
+            syncUi();
+        });
+
+        els.btnRkCopy?.addEventListener('click', async () => {
+            if (!lastRecoveryKey) return;
+            try {
+                await navigator.clipboard.writeText(lastRecoveryKey);
+                showFeedbackKey('cloudE2eeRkCopied', false);
+            } catch {}
+        });
+        els.btnRkDownload?.addEventListener('click', () => {
+            if (!lastRecoveryKey) return;
+            const text = `AnkiCreator Recovery Key\nAccount: ${getVaultUsername()}\nKey: ${lastRecoveryKey}\n\nKeep this file somewhere safe (Apple Passwords, Bitwarden, or offline backup).`;
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ankicreator-recovery-key.txt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+        els.btnRkDone?.addEventListener('click', () => {
+            lastRecoveryKey = null;
+            syncUi();
+        });
+
+        els.btnDeleteData?.addEventListener('click', () => {
+            els.deleteDataConfirm?.classList.remove('hidden');
+            els.deleteAccountConfirm?.classList.add('hidden');
+        });
+        els.btnDeleteDataNo?.addEventListener('click', () => {
+            els.deleteDataConfirm?.classList.add('hidden');
+        });
+        els.btnDeleteDataYes?.addEventListener('click', async () => {
+            els.deleteDataConfirm?.classList.add('hidden');
+            await deleteAppCloudData();
+        });
+        els.btnDeleteAccount?.addEventListener('click', () => {
+            els.deleteAccountConfirm?.classList.remove('hidden');
+            els.deleteDataConfirm?.classList.add('hidden');
+        });
+        els.btnDeleteAccountNo?.addEventListener('click', () => {
+            els.deleteAccountConfirm?.classList.add('hidden');
+        });
+        els.btnDeleteAccountYes?.addEventListener('click', async () => {
+            els.deleteAccountConfirm?.classList.add('hidden');
+            await deleteCloudAccount();
+        });
+        els.btnDeleteReauth?.addEventListener('click', () => {
+            reauthAndDeleteAccount();
+        });
+
+        document.querySelectorAll('#cloud-sync-bar .cloud-e2ee-toggle-pass').forEach((btn) => {
+            btn.addEventListener('click', () => togglePasswordVisibility(btn));
+        });
 
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {
@@ -1490,6 +2111,7 @@
             if (e.key !== SYNC_ENABLED_KEY) return;
             if (e.newValue !== '1') {
                 cancelPendingPush();
+                clearVaultMemory();
                 syncEnabledSession = false;
                 currentUser = null;
                 setStatus('idle');
@@ -1516,6 +2138,13 @@
         prewarm,
         signIn,
         signOut,
+        setupVault,
+        unlockVault,
+        recoverVault,
+        resetEncryptedCloud,
+        deleteAppCloudData,
+        deleteCloudAccount,
+        reauthAndDeleteAccount,
         syncNow,
         schedulePush,
         pushToCloud,

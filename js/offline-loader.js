@@ -199,6 +199,7 @@
         'js/tour.js',
         'js/main.js',
         'js/config.js',
+        'js/cloud-crypto.js',
         'js/cloud-sync.js'
     ];
 

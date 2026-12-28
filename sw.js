@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v82-offline-1';
+const CACHE_NAME = 'ankicreator-v83-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -47,6 +47,7 @@ const CORE_ASSETS = [
     './js/tour.js',
     './js/main.js',
     './js/config.js',
+    './js/cloud-crypto.js',
     './js/cloud-sync.js'
 ];
 

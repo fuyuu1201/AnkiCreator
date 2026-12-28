@@ -15,6 +15,13 @@ const isFirebaseOrGoogleUrl = (rawUrl) => {
     }
 };
 
+async function setupVaultIfNeeded(page, passphrase = 'AnkiCreator-Vault-2026!') {
+    await expect(page.locator('#cloud-e2ee-setup-form')).toBeVisible();
+    await page.locator('#cloud-e2ee-setup-pass').fill(passphrase);
+    await page.locator('#btn-cloud-e2ee-setup-submit').click();
+    await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
+}
+
 test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () => {
     test('Anonymous boot makes ZERO Firebase/Google requests and has strict CSP with zero violations', async ({ page }) => {
         const cloudHits = [];
@@ -397,12 +404,15 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
         await expect(page.locator('#cloud-sync-user-email')).toHaveText('student@example.com');
         await expect(page.locator('#cloud-sync-provider-badge')).toHaveText('Google');
+        await setupVaultIfNeeded(page);
 
         const afterSignIn = await page.evaluate(() => ({
             syncEnabled: localStorage.getItem('anki_cloud_sync_enabled_v1'),
             favorites: window.AnkiApp.favorites.getAll(),
             savedTags: window.AnkiApp.editor.getSavedTags(),
             lastWritePath: window.__MOCK_SYNC__.setDocCalls.at(-1)?.path,
+            lastWriteJson: JSON.stringify(window.__MOCK_SYNC__.setDocCalls.at(-1)?.data || {}),
+            lastWriteEncrypted: window.__MOCK_SYNC__.setDocCalls.at(-1)?.data?.encrypted,
             fetchSignInMethodsCalled: window.__MOCK_SYNC__.fetchSignInMethodsCalled
         }));
         expect(afterSignIn.syncEnabled).toBe('1');
@@ -411,36 +421,41 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(afterSignIn.savedTags).toContain('LocalTag');
         expect(afterSignIn.savedTags).toContain('CloudTag');
         expect(afterSignIn.lastWritePath).toBe('users/uid-test-123/apps/ankicreator');
+        expect(afterSignIn.lastWriteEncrypted).toBe(true);
+        expect(afterSignIn.lastWriteJson).not.toContain('Course::LocalFav');
+        expect(afterSignIn.lastWriteJson).not.toContain('CloudTag');
         expect(afterSignIn.fetchSignInMethodsCalled).toBe(false);
 
-        // 6. Oversized (> 800 KB) push warns without crashing or calling setDoc
+        // 6. Oversized (> 800 KB encrypted envelope) push warns without crashing or calling setDoc
         const writeCountBefore = await page.evaluate(() => window.__MOCK_SYNC__.setDocCalls.length);
-        const bigOk = await page.evaluate(() => window.AnkiApp.cloudSync.pushToCloud({
-            schemaVersion: 1,
-            updatedAt: Date.now(),
-            preferences: {},
-            favorites: Array.from({ length: 500 }, (_, i) => `Course::${'A'.repeat(280)}_${i}`),
-            savedDeckPaths: Array.from({ length: 500 }, (_, i) => `Deck::${'B'.repeat(280)}_${i}`),
-            savedTags: Array.from({ length: 1000 }, (_, i) => `${'T'.repeat(90)}_${i}`),
-            shortcuts: { recto: [], math: [] },
-            dailyStats: {},
-            drafts: {
-                active: { id: 'active', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d1: { id: 'd1', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d2: { id: 'd2', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d3: { id: 'd3', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d4: { id: 'd4', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d5: { id: 'd5', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d6: { id: 'd6', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d7: { id: 'd7', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d8: { id: 'd8', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d9: { id: 'd9', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d10: { id: 'd10', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d11: { id: 'd11', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() },
-                d12: { id: 'd12', front: 'x'.repeat(20000), back: 'y'.repeat(20000), tags: [], updatedAt: Date.now() }
-            },
-            tombstones: {}
-        }));
+        const bigOk = await page.evaluate(() => {
+            const makeNoise = (seed, len) => {
+                let s = seed >>> 0;
+                let out = '';
+                for (let i = 0; i < len; i++) {
+                    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+                    out += String.fromCharCode(33 + (s % 90));
+                }
+                return out;
+            };
+            return window.AnkiApp.cloudSync.pushToCloud({
+                schemaVersion: 1,
+                updatedAt: Date.now(),
+                preferences: {},
+                favorites: Array.from({ length: 500 }, (_, i) => `Course::${makeNoise(i + 1, 280)}_${i}`),
+                savedDeckPaths: Array.from({ length: 500 }, (_, i) => `Deck::${makeNoise(i + 501, 280)}_${i}`),
+                savedTags: Array.from({ length: 1000 }, (_, i) => `${makeNoise(i + 1001, 90)}_${i}`),
+                shortcuts: { recto: [], math: [] },
+                dailyStats: {},
+                drafts: Object.fromEntries(
+                    Array.from({ length: 20 }, (_, i) => [
+                        `d${i}`,
+                        { id: `d${i}`, front: makeNoise(i + 2001, 19500), back: makeNoise(i + 3001, 19500), tags: [], updatedAt: Date.now() }
+                    ])
+                ),
+                tombstones: {}
+            });
+        });
         const writeCountAfter = await page.evaluate(() => window.__MOCK_SYNC__.setDocCalls.length);
         expect(bigOk).toBe(false);
         expect(writeCountAfter).toBe(writeCountBefore);
@@ -591,7 +606,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-settings').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
-        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced/i);
+        await setupVaultIfNeeded(page);
 
         // Snapshot counts after initial sign-in push completes
         const countsAfterSignIn = await page.evaluate(() => ({
@@ -657,6 +672,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-settings').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await setupVaultIfNeeded(page);
 
         const before = await page.evaluate(() => window.__VIS_MOCK__.setDocCalls);
         await page.evaluate(() => {
@@ -720,6 +736,8 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                             window.__GSTATIC_MOCK__.listeners.forEach((cb) => cb(null));
                             return Promise.resolve();
                         }
+                        export function reauthenticateWithPopup(user) { return Promise.resolve({ user }); }
+                        export function deleteUser() { return Promise.resolve(); }
                     `;
                 } else if (url.endsWith('/firebase-firestore.js')) {
                     body = `
@@ -733,6 +751,10 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                         export function setDoc(_ref, data) {
                             window.__GSTATIC_MOCK__.writes += 1;
                             window.__GSTATIC_MOCK__.remoteDoc = JSON.parse(JSON.stringify(data));
+                            return Promise.resolve();
+                        }
+                        export function deleteDoc() {
+                            window.__GSTATIC_MOCK__.remoteDoc = null;
                             return Promise.resolve();
                         }
                     `;
@@ -753,6 +775,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
             await page.locator('#btn-cloud-signin-google').click();
             await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
             await expect(page.locator('#cloud-sync-user-email')).toHaveText('esm@example.com');
+            await setupVaultIfNeeded(page);
 
             const state = await page.evaluate(() => ({
                 reads: window.__GSTATIC_MOCK__.reads,
@@ -855,10 +878,11 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
         await expect.poll(() => page.evaluate(() => window.__RACE__.reads)).toBe(1);
+        await setupVaultIfNeeded(page);
 
         // H3: Focused #card-front protects DOM value, caret, AND localStorage draft from background pull overwrite
         await page.locator('#btn-close-settings-modal').click();
-        await page.evaluate(() => {
+        await page.evaluate(async () => {
             const front = document.getElementById('card-front');
             front.value = 'Local typing text';
             localStorage.setItem('anki_creator_draft_v1', JSON.stringify({
@@ -870,10 +894,12 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
             }));
             front.focus();
             front.setSelectionRange(6, 6);
-            window.__RACE__.remoteDoc = {
-                ...window.__RACE__.remoteDoc,
+            const vault = await window.AnkiApp.cloudCrypto.loadLocalVault('uid-shared');
+            const plain = {
+                ...window.AnkiApp.cloudSync.buildLocalCloudPayload(Date.now()),
                 drafts: { active: { id: 'active', front: 'REMOTE OVERWRITE', back: 'REMOTE BACK 2', tags: ['rt'], updatedAt: Date.now() + 5000 } }
             };
+            window.__RACE__.remoteDoc = await window.AnkiApp.cloudCrypto.encryptPayload('uid-shared', vault, plain);
         });
         await page.evaluate(() => window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: false }));
         const draftCheck = await page.evaluate(() => {
@@ -919,6 +945,10 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await expect(page.locator('#cloud-e2ee-unlock-form')).toBeVisible();
+        await page.locator('#cloud-e2ee-unlock-pass').fill('AnkiCreator-Vault-2026!');
+        await page.locator('#btn-cloud-e2ee-unlock-submit').click();
+        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
         const writesBefore = await page.evaluate(() => window.__RACE__.writes);
         await page.evaluate(() => {
             window.AnkiApp.cloudSync.schedulePush();
@@ -1042,6 +1072,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-settings').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await setupVaultIfNeeded(page);
 
         // M1: permission-denied
         await page.evaluate(() => { window.__ERR__.nextError = 'permission-denied'; });
@@ -1177,6 +1208,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-settings').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await setupVaultIfNeeded(page);
 
         const writesAfterSync = await page.evaluate(async () => {
             window.AnkiApp.cloudSync.markShortcutsDirty();
@@ -1188,14 +1220,16 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         const writesAfterWait = await page.evaluate(() => window.__S2__.writes);
         expect(writesAfterWait).toBe(writesAfterSync);
 
-        // Also test 0 ping-pong writes on alternating real pullAndMerge calls with opposite favorite order
-        await page.evaluate(() => {
-            window.__S2__.remote = {
-                ...window.__S2__.remote,
+        // Also test 0 ping-pong writes on alternating real pullAndMerge calls with opposite favorite order (encrypted v2)
+        await page.evaluate(async () => {
+            const vault = await window.AnkiApp.cloudCrypto.loadLocalVault('u-s2');
+            const plain = {
+                ...window.AnkiApp.cloudSync.buildLocalCloudPayload(Date.now()),
                 favorites: ['Fav::Z', 'Fav::A'],
                 savedDeckPaths: ['Deck::Z', 'Deck::A'],
                 savedTags: ['TagZ', 'TagA']
             };
+            window.__S2__.remote = await window.AnkiApp.cloudCrypto.encryptPayload('u-s2', vault, plain);
             window.AnkiApp.state.pathFavorites = ['Fav::A', 'Fav::Z'];
             window.AnkiApp.state.savedDeckPaths = ['Deck::A', 'Deck::Z'];
             window.AnkiApp.state.savedTags = ['TagA', 'TagZ'];
@@ -1208,6 +1242,140 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
         const afterPingPong = await page.evaluate(() => window.__S2__.writes);
         expect(afterPingPong).toBe(beforePingPong);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('E2EE full lifecycle: autofill semantics, recovery key, and GDPR delete (per-app + account with re-auth)', async ({ page }) => {
+        test.setTimeout(60000);
+        const errors = await openApp(page, { lang: 'en' });
+        await page.evaluate(() => {
+            window.AnkiApp.favorites.add('Course::SecretDeck');
+            window.__E2EE__ = { remote: null, writes: 0, deletedPaths: [], deletedUsers: 0, reauthCalls: 0, nextDeleteErr: null };
+            const authObj = { currentUser: null };
+            window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
+                auth: authObj,
+                db: {},
+                googleProvider: { id: 'google.com' },
+                githubProvider: { id: 'github.com' },
+                onAuthStateChanged: () => () => {},
+                signInWithPopup: async () => {
+                    const user = { uid: 'u-e2ee', email: 'e2ee@example.com', providerData: [{ providerId: 'google.com' }] };
+                    authObj.currentUser = user;
+                    return { user };
+                },
+                reauthenticateWithPopup: async (user) => {
+                    window.__E2EE__.reauthCalls += 1;
+                    return { user };
+                },
+                deleteUser: async () => {
+                    if (window.__E2EE__.nextDeleteErr) {
+                        const err = new Error('Recent login');
+                        err.code = window.__E2EE__.nextDeleteErr;
+                        window.__E2EE__.nextDeleteErr = null;
+                        throw err;
+                    }
+                    window.__E2EE__.deletedUsers += 1;
+                    authObj.currentUser = null;
+                },
+                signOut: async () => { authObj.currentUser = null; },
+                doc: (_db, ...p) => ({ path: p.join('/') }),
+                getDoc: async () => ({
+                    exists: () => Boolean(window.__E2EE__.remote),
+                    data: () => window.__E2EE__.remote
+                }),
+                setDoc: async (_ref, data) => {
+                    window.__E2EE__.remote = JSON.parse(JSON.stringify(data));
+                    window.__E2EE__.writes += 1;
+                },
+                deleteDoc: async (ref) => {
+                    window.__E2EE__.deletedPaths.push(ref.path);
+                    if (ref.path.endsWith('/ankicreator')) window.__E2EE__.remote = null;
+                }
+            }));
+        });
+
+        await page.locator('#btn-settings').click();
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-e2ee-setup-form')).toBeVisible();
+
+        // Autofill attributes + Show/Hide toggle
+        const meta = await page.evaluate(() => ({
+            method: document.getElementById('cloud-e2ee-setup-form')?.getAttribute('method'),
+            userAuto: document.getElementById('cloud-e2ee-setup-username')?.getAttribute('autocomplete'),
+            userVal: document.getElementById('cloud-e2ee-setup-username')?.value,
+            passAuto: document.getElementById('cloud-e2ee-setup-pass')?.getAttribute('autocomplete'),
+            unlockPassAuto: document.getElementById('cloud-e2ee-unlock-pass')?.getAttribute('autocomplete')
+        }));
+        expect(meta.method).toBe('post');
+        expect(meta.userAuto).toBe('username');
+        expect(meta.userVal).toBe('AnkiCreator — e2ee@example.com');
+        expect(meta.passAuto).toBe('new-password');
+        expect(meta.unlockPassAuto).toBe('current-password');
+
+        // Setup vault & verify ciphertext has zero plaintext
+        await page.locator('#cloud-e2ee-setup-pass').fill('AnkiPass!2026');
+        await page.locator('#btn-cloud-e2ee-setup-submit').click();
+        await expect(page.locator('#cloud-e2ee-recovery-card')).toBeVisible();
+        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
+        const recoveryKey = (await page.locator('#cloud-e2ee-rk-value').textContent()).trim();
+        expect(recoveryKey).toMatch(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/);
+        const cipherStr = await page.evaluate(() => JSON.stringify(window.__E2EE__.remote));
+        expect(cipherStr).not.toContain('SecretDeck');
+        expect(cipherStr).toContain('"encrypted":true');
+        await page.locator('#btn-cloud-e2ee-rk-done').click();
+
+        // Sign out -> sign in -> wrong pass fails -> recover with Recovery Key
+        await page.locator('#btn-cloud-signout').click();
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-e2ee-unlock-form')).toBeVisible();
+        await page.locator('#cloud-e2ee-unlock-pass').fill('WrongPass-9999');
+        await page.locator('#btn-cloud-e2ee-unlock-submit').click();
+        await expect(page.locator('#cloud-e2ee-unlock-pass')).toHaveAttribute('aria-invalid', 'true');
+
+        await page.locator('#btn-cloud-e2ee-use-recovery').click();
+        await page.locator('#cloud-e2ee-recovery-key-input').fill(recoveryKey);
+        await page.locator('#cloud-e2ee-recovery-new-pass').fill('AnkiNew!2026');
+        await page.locator('#btn-cloud-e2ee-recovery-submit').click();
+        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
+
+        // GDPR per-app delete
+        await page.locator('#cloud-danger-zone summary').click();
+        await page.locator('#btn-cloud-delete-data').click();
+        await page.locator('#btn-cloud-delete-data-yes').click();
+        await expect(page.locator('#cloud-sync-signed-out')).toBeVisible();
+        const afterDataDel = await page.evaluate(() => ({
+            deletedPaths: window.__E2EE__.deletedPaths,
+            favs: window.AnkiApp.favorites.getAll()
+        }));
+        expect(afterDataDel.deletedPaths).toContain('users/u-e2ee/apps/ankicreator');
+        expect(afterDataDel.favs).toContain('Course::SecretDeck');
+
+        // GDPR full account delete with requires-recent-login re-auth
+        await page.locator('#btn-cloud-signin-google').click();
+        await setupVaultIfNeeded(page, 'AnkiFinal!2026');
+        await page.evaluate(() => {
+            window.__E2EE__.deletedPaths = [];
+            window.__E2EE__.nextDeleteErr = 'auth/requires-recent-login';
+        });
+        await page.locator('#cloud-danger-zone summary').click();
+        await page.locator('#btn-cloud-delete-account').click();
+        await page.locator('#btn-cloud-delete-account-yes').click();
+        await expect(page.locator('#btn-cloud-delete-reauth')).toBeVisible();
+        await page.locator('#btn-cloud-delete-reauth').click();
+        await expect(page.locator('#cloud-sync-signed-out')).toBeVisible();
+
+        const afterAcctDel = await page.evaluate(() => ({
+            deletedPaths: window.__E2EE__.deletedPaths,
+            deletedUsers: window.__E2EE__.deletedUsers,
+            reauthCalls: window.__E2EE__.reauthCalls,
+            favs: window.AnkiApp.favorites.getAll()
+        }));
+        expect(afterAcctDel.deletedPaths).toContain('users/u-e2ee/apps/ankicreator');
+        expect(afterAcctDel.deletedPaths).toContain('users/u-e2ee/apps/focusboard');
+        expect(afterAcctDel.deletedUsers).toBe(1);
+        expect(afterAcctDel.reauthCalls).toBe(1);
+        expect(afterAcctDel.favs).toContain('Course::SecretDeck');
 
         expect(errors).toEqual([]);
     });

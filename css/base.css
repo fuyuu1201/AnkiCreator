@@ -2903,6 +2903,211 @@ html[data-theme="pastel"] {
     background-color: #f59e0b;
 }
 
+.cloud-sync-status-dot.is-locked {
+    background-color: #f59e0b;
+}
+
+.cloud-e2ee-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    background-color: var(--c-well);
+}
+
+.cloud-e2ee-panel.is-accent {
+    border-color: var(--c-secondary);
+}
+
+.cloud-e2ee-panel.is-danger {
+    border-color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.08);
+}
+
+.cloud-e2ee-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--c-text);
+    margin: 0;
+}
+
+.cloud-e2ee-desc {
+    font-size: 10.5px;
+    color: var(--c-muted);
+    line-height: 1.4;
+    margin: 0;
+}
+
+.cloud-e2ee-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cloud-e2ee-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--c-text);
+}
+
+.cloud-e2ee-pass-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cloud-e2ee-input {
+    width: 100%;
+    min-width: 0;
+    font-size: max(1rem, 12px);
+    padding: 5px 8px;
+    border: 1px solid var(--c-border);
+    border-radius: 6px;
+    background-color: var(--c-bg);
+    color: var(--c-text);
+    box-sizing: border-box;
+}
+
+.cloud-e2ee-input:focus-visible {
+    outline: 2px solid var(--c-secondary);
+    outline-offset: 1px;
+}
+
+.cloud-e2ee-input[aria-invalid="true"] {
+    border-color: #ef4444;
+}
+
+.cloud-e2ee-username {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    color: var(--c-muted);
+    opacity: 0.9;
+    padding: 4px 8px;
+}
+
+.cloud-e2ee-mono {
+    font-family: var(--font-mono, monospace);
+    letter-spacing: 0.04em;
+}
+
+.cloud-e2ee-hint {
+    font-size: 10px;
+    color: var(--c-muted);
+    line-height: 1.35;
+}
+
+.cloud-e2ee-toggle-pass {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 5px 8px;
+}
+
+.cloud-e2ee-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.cloud-e2ee-primary-btn {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-color: var(--c-secondary);
+    color: var(--c-text);
+}
+
+.cloud-e2ee-danger-btn {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-color: #ef4444;
+    color: #ef4444;
+}
+
+.cloud-e2ee-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cloud-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 10.5px;
+    color: var(--c-secondary);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.cloud-link-btn.is-danger {
+    color: #ef4444;
+}
+
+.cloud-link-btn:focus-visible {
+    outline: 2px solid var(--c-secondary);
+    outline-offset: 2px;
+}
+
+.cloud-e2ee-rk-code {
+    display: block;
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 8px 10px;
+    border: 1px solid var(--c-secondary);
+    border-radius: 6px;
+    background-color: var(--c-bg);
+    color: var(--c-text);
+    user-select: all;
+    text-align: center;
+    word-break: break-all;
+}
+
+.cloud-danger-zone {
+    border: 1px solid var(--c-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--c-muted);
+}
+
+.cloud-danger-zone summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #ef4444;
+    list-style-position: inside;
+}
+
+.cloud-danger-zone summary:focus-visible {
+    outline: 2px solid #ef4444;
+    outline-offset: 2px;
+}
+
+.cloud-danger-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.cloud-confirm-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid #ef4444;
+    border-radius: 6px;
+    background-color: rgba(239, 68, 68, 0.08);
+    color: var(--c-text);
+    font-size: 11px;
+}
+
 .tour-cloud-sync-tip {
     border-color: var(--c-border);
     color: var(--c-muted);
