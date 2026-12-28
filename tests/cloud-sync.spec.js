@@ -88,15 +88,20 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await expect(page.locator('#cloud-sync-file-notice')).toBeVisible();
         await expect(page.locator('#cloud-sync-signed-out')).toBeHidden();
         await expect(page.locator('#btn-cloud-signin-google')).toBeDisabled();
         await expect(page.locator('#btn-cloud-signin-github')).toBeDisabled();
 
         // Check both EN and FR copy on file://
+        await page.locator('#settings-tab-general').click();
         await page.locator('#btn-lang-en').click();
+        await page.locator('#settings-tab-sync').click();
         await expect(page.locator('#cloud-sync-file-notice')).toContainText(/Web version only/i);
+        await page.locator('#settings-tab-general').click();
         await page.locator('#btn-lang-fr').click();
+        await page.locator('#settings-tab-sync').click();
         await expect(page.locator('#cloud-sync-file-notice')).toContainText(/Version web uniquement/i);
 
         const audit = await page.evaluate(() => ({
@@ -120,20 +125,29 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         const errors = await openApp(page, { lang: 'en' });
 
         await page.locator('#btn-settings').click();
+        await expect(page.locator('#cloud-sync-bar')).toBeHidden();
+        await expect(page.locator('#settings-panel-general')).toBeVisible();
+        await page.locator('#settings-tab-sync').click();
+        await expect(page.locator('#settings-panel-sync')).toBeVisible();
         await expect(page.locator('#cloud-sync-bar')).toBeVisible();
         await expect(page.locator('#cloud-sync-bar')).toContainText(/Cloud Sync/i);
-        await expect(page.locator('#cloud-sync-bar')).toContainText(/PDFs, images, and \.apkg files always stay 100% local/i);
+        await expect(page.locator('#cloud-sync-bar')).toContainText(/PDFs, images & \.apkg stay local/i);
         await expect(page.locator('#btn-cloud-signin-google')).toContainText(/Google/i);
         await expect(page.locator('#btn-cloud-signin-github')).toContainText(/GitHub/i);
+        await expect(page.locator('#settings-tab-sync-dot')).toBeHidden();
 
+        await page.locator('#settings-tab-general').click();
+        await expect(page.locator('#settings-panel-general')).toBeVisible();
+        await expect(page.locator('#settings-panel-sync')).toBeHidden();
         await page.locator('#btn-lang-fr').click();
+        await page.locator('#settings-tab-sync').click();
         await expect(page.locator('#cloud-sync-bar')).toContainText(/Synchronisation Cloud/i);
-        await expect(page.locator('#cloud-sync-bar')).toContainText(/100 % locaux/i);
+        await expect(page.locator('#cloud-sync-bar')).toContainText(/PDF, images et \.apkg restent locaux/i);
         await expect(page.locator('#btn-cloud-signin-google')).toContainText(/Google/i);
         await expect(page.locator('#btn-cloud-signin-github')).toContainText(/GitHub/i);
         await page.locator('#btn-close-settings-modal').click();
 
-        // Tutorial Hub tip in FR and EN
+        // Tutorial Hub tip in FR and EN + clicking tip opens Settings directly on Sync & Backup tab
         await page.locator('#btn-help').click();
         await page.locator('#btn-replay-topics').click();
         await expect(page.locator('#tour-hub')).toBeVisible();
@@ -142,7 +156,12 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
         await page.locator('#btn-tour-hub-lang-en').click();
         await expect(page.locator('#tour-cloud-sync-tip')).toContainText(/optional Cloud Sync/i);
-        await page.locator('#btn-tour-hub-close').click();
+        await page.locator('#tour-cloud-sync-tip').click();
+        await expect(page.locator('#settings-modal')).toBeVisible();
+        await expect(page.locator('#settings-tab-sync')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('#settings-panel-sync')).toBeVisible();
+        await expect(page.locator('#settings-panel-general')).toBeHidden();
+        await page.locator('#btn-close-settings-modal').click();
 
         expect(errors.filter((e) => !/ERR_FAILED|ERR_BLOCKED_BY_CLIENT|blockedbyclient/i.test(e))).toEqual([]);
     });
@@ -364,6 +383,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
 
         // 1. account-exists-with-different-credential when attempting Google -> tells user GitHub
         await page.evaluate(() => { window.__MOCK_SYNC__.nextError = 'auth/account-exists-with-different-credential'; });
@@ -604,6 +624,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
         await setupVaultIfNeeded(page);
@@ -670,6 +691,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
         await setupVaultIfNeeded(page);
@@ -771,6 +793,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
             const errors = await openApp(page, { lang: 'en' });
             await page.locator('#btn-settings').click();
+            await page.locator('#settings-tab-sync').click();
             await expect.poll(() => page.evaluate(() => window.__GSTATIC_MOCK__.config?.projectId)).toBe('fuyuu-study-sync');
             await page.locator('#btn-cloud-signin-google').click();
             await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
@@ -862,6 +885,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
         // C1: Opening Settings with shared session MUST NOT auto-sync when anki_cloud_sync_enabled_v1 is unset
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await expect.poll(() => page.evaluate(() => Boolean(window.__RACE__.onAuthCb))).toBe(true);
         await page.waitForTimeout(300);
         const beforeOptIn = await page.evaluate(() => ({
@@ -919,6 +943,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
         // H2: Sign-out mid-getDoc() race -> no TypeError, no ghost overwrite, stays signed out
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await page.evaluate(() => {
             window.__RACE__.holdGetDoc = true;
             window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
@@ -1070,6 +1095,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
         await setupVaultIfNeeded(page);
@@ -1206,6 +1232,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
         await setupVaultIfNeeded(page);
@@ -1296,8 +1323,11 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         });
 
         await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-e2ee-setup-form')).toBeVisible();
+        await expect(page.locator('#settings-tab-sync-dot')).toBeVisible();
+        await expect(page.locator('#settings-tab-sync-dot')).toHaveClass(/is-setup/);
         // Only setup panel visible; status says Setup required; Sync now hidden
         await expect(page.locator('#cloud-sync-status-text')).toContainText(/Setup required|Configuration requise/i);
         await expect(page.locator('#btn-cloud-sync-now')).toBeHidden();
@@ -1332,6 +1362,8 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await expect(page.locator('#cloud-e2ee-reset-form')).toBeHidden();
         await expect(page.locator('#btn-cloud-sync-now')).toBeVisible();
         await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
+        await expect(page.locator('#settings-tab-sync-dot')).toHaveClass(/is-synced/);
+        await expect(page.locator('#cloud-sync-feedback')).toBeHidden();
         const recoveryKey = (await page.locator('#cloud-e2ee-rk-value').textContent()).trim();
         expect(recoveryKey).toMatch(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/);
         const cipherStr = await page.evaluate(() => JSON.stringify(window.__E2EE__.remote));
@@ -1352,6 +1384,12 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#cloud-e2ee-unlock-pass').fill('WrongPass-9999');
         await page.locator('#btn-cloud-e2ee-unlock-submit').click();
         await expect(page.locator('#cloud-e2ee-unlock-pass')).toHaveAttribute('aria-invalid', 'true');
+        await expect(page.locator('#cloud-sync-feedback')).toBeVisible();
+        const fbBox = await page.locator('#cloud-sync-feedback').boundingBox();
+        const unlockBox = await page.locator('#cloud-e2ee-unlock-form').boundingBox();
+        const gdprBox = await page.locator('#cloud-danger-zone').boundingBox();
+        expect(fbBox.y).toBeLessThan(unlockBox.y);
+        expect(fbBox.y).toBeLessThan(gdprBox.y);
 
         await page.locator('#btn-cloud-e2ee-use-recovery').click();
         await expect(page.locator('#cloud-e2ee-recovery-form')).toBeVisible();

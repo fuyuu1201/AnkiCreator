@@ -1571,6 +1571,10 @@
 
     btnHubClose?.addEventListener('click', () => stop());
     btnHubFinish?.addEventListener('click', () => stop());
+    document.getElementById('tour-cloud-sync-tip')?.addEventListener('click', () => {
+        stop();
+        AnkiApp.ui?.openSettingsModal?.('sync');
+    });
     btnHubBack?.addEventListener('click', () => {
         AnkiApp.modalFocus?.deactivate(hubEl, { restoreFocus: false });
         viewMode = 'part1';

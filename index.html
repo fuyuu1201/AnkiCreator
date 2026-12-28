@@ -927,8 +927,17 @@
                 <p class="text-[11px] text-gray-400 mt-0.5" data-i18n="settingsSubtitle">Apparence, langue, préférences et sauvegarde multi-appareils</p>
             </div>
 
+            <div id="settings-tabs" class="settings-tablist shrink-0" role="tablist" aria-label="Sections des paramètres" data-i18n-aria="settingsTabsAria">
+                <button type="button" id="settings-tab-general" class="settings-tab is-active" role="tab" aria-selected="true" aria-controls="settings-panel-general" tabindex="0" data-settings-tab="general" data-i18n="settingsTabGeneral">Général</button>
+                <button type="button" id="settings-tab-sync" class="settings-tab" role="tab" aria-selected="false" aria-controls="settings-panel-sync" tabindex="-1" data-settings-tab="sync">
+                    <span data-i18n="settingsTabSync">Synchro &amp; Sauvegarde</span>
+                    <span id="settings-tab-sync-dot" class="settings-tab-dot hidden" hidden aria-hidden="true"></span>
+                </button>
+            </div>
+
             <div class="modal-scroll-body overflow-y-auto flex-1 flex flex-col pr-0.5">
-                <!-- Thèmes visuels (grille compacte 3×2) -->
+                <div id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" class="flex flex-col">
+                    <!-- Thèmes visuels (grille compacte 3×2) -->
                 <div class="pb-3 border-b border-theme-border/60 flex flex-col gap-2">
                     <div class="flex items-baseline justify-between gap-2">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400" data-i18n="settingsThemesHeading">Thème visuel</span>
@@ -1040,13 +1049,15 @@
                             <span id="math-env-hint-toggle-label">Affiché</span>
                         </button>
                     </div>
+                </div>
+                </div>
 
+                <div id="settings-panel-sync" role="tabpanel" aria-labelledby="settings-tab-sync" class="anki-settings-list divide-y divide-theme-border/60 hidden" hidden>
                     <!-- Synchronisation Cloud optionnelle (Firebase Auth + Firestore) -->
                     <div id="cloud-sync-bar" class="anki-modal-row py-2.5 flex flex-col gap-2">
                         <div class="min-w-0">
                             <div class="text-xs font-semibold text-theme-text" data-i18n="cloudSyncTitle">Synchronisation Cloud (optionnelle)</div>
-                            <p class="text-[11px] text-gray-400 leading-snug" data-i18n="cloudSyncDesc">Synchronise tes préférences, paquets favoris, tags, raccourcis et brouillons texte entre tes appareils (compte Fuyuu Apps).</p>
-                            <p class="text-[10px] text-gray-500 leading-snug mt-0.5" data-i18n="cloudSyncLocalNote">Les PDF, images et fichiers .apkg restent toujours 100 % locaux sur cet appareil.</p>
+                            <p class="text-[11px] text-gray-400 leading-snug" data-i18n="cloudSyncSubtitle">Chiffré de bout en bout sur cet appareil (Google/GitHub identifie ton espace ; personne — pas même le développeur — ne peut lire tes données). PDF, images et .apkg restent locaux.</p>
                         </div>
                         <div id="cloud-sync-file-notice" class="hidden text-[11px] text-gray-400 rounded-md border border-theme-border/70 bg-theme-bg/60 px-2.5 py-1.5" role="note" data-i18n="cloudSyncFileNotice">Version web uniquement — la synchronisation Cloud est désactivée en fichier local.</div>
                         <div id="cloud-sync-signed-out" class="flex flex-wrap items-center gap-1.5">
@@ -1064,35 +1075,41 @@
                                 <span data-i18n="cloudSignInGithub">Continuer avec GitHub</span>
                             </button>
                         </div>
-                        <div id="cloud-sync-signed-in" class="hidden flex-col gap-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 min-w-0">
+
+                        <div id="cloud-sync-signed-in" class="cloud-account-card hidden" hidden>
+                            <div class="cloud-account-info">
+                                <div class="cloud-account-identity">
                                     <span id="cloud-sync-user-email" class="text-[11px] font-semibold text-theme-text truncate"></span>
                                     <span id="cloud-sync-provider-badge" class="cloud-sync-provider-badge text-[10px] font-mono px-1.5 py-0.5 rounded border border-theme-border text-gray-300 shrink-0"></span>
                                 </div>
-                                <div class="flex items-center gap-1.5 text-[11px] text-gray-400 shrink-0">
+                                <div class="cloud-account-status">
                                     <span id="cloud-sync-status-dot" class="cloud-sync-status-dot w-2 h-2 rounded-full bg-gray-400 shrink-0" aria-hidden="true"></span>
                                     <span id="cloud-sync-status-text"></span>
                                 </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-1.5">
+                            <div class="cloud-account-actions">
                                 <button type="button" id="btn-cloud-sync-now" class="prefix-btn text-[11px] font-semibold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="cloudSyncNowBtn">Synchroniser</button>
-                                <button type="button" id="btn-cloud-signout" class="prefix-btn text-[11px] font-semibold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="cloudSignOutBtn">Déconnexion</button>
+                                <button type="button" id="btn-cloud-signout" class="prefix-btn cloud-ghost-btn text-[11px] font-semibold px-2.5 py-1 inline-flex items-center gap-1" data-i18n="cloudSignOutBtn">Déconnexion</button>
                             </div>
+                        </div>
 
+                        <!-- Feedback placed directly below account/auth bar and ABOVE active E2EE panel & GDPR -->
+                        <div id="cloud-sync-feedback" class="hidden text-[11px] font-semibold" role="status" aria-live="polite"></div>
+
+                        <div id="cloud-sync-vault-body" class="cloud-vault-body hidden" hidden>
                             <!-- E2EE: Setup new vault passphrase -->
                             <form id="cloud-e2ee-setup-form" class="cloud-e2ee-panel hidden" hidden method="post" autocomplete="on" aria-labelledby="cloud-e2ee-setup-title">
                                 <p id="cloud-e2ee-setup-title" class="cloud-e2ee-title" data-i18n="cloudE2eeSetupTitle">Protège tes données avec un mot de passe de chiffrement</p>
                                 <p id="cloud-e2ee-setup-desc" class="cloud-e2ee-desc" data-i18n="cloudE2eeSetupDesc">Tes préférences, paquets, tags, raccourcis et brouillons sont chiffrés sur cet appareil avant envoi. Personne — pas même le développeur — ne peut les lire.</p>
                                 <div class="cloud-e2ee-field">
-                                    <label for="cloud-e2ee-setup-username" class="cloud-e2ee-label" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
+                                    <label for="cloud-e2ee-setup-username" class="cloud-e2ee-label cloud-e2ee-label-muted" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
                                     <input type="text" id="cloud-e2ee-setup-username" name="username" class="cloud-e2ee-input cloud-e2ee-username" autocomplete="username" readonly spellcheck="false" autocorrect="off" autocapitalize="none" tabindex="-1">
                                 </div>
                                 <div class="cloud-e2ee-field">
                                     <label for="cloud-e2ee-setup-pass" class="cloud-e2ee-label" data-i18n="cloudE2eeNewPassLabel">Mot de passe de chiffrement AnkiCreator (8+ caractères)</label>
                                     <div class="cloud-e2ee-pass-row">
                                         <input type="password" id="cloud-e2ee-setup-pass" name="new-password" class="cloud-e2ee-input" autocomplete="new-password" minlength="8" maxlength="256" required enterkeyhint="done" aria-describedby="cloud-e2ee-autofill-hint">
-                                        <button type="button" class="prefix-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-setup-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
+                                        <button type="button" class="prefix-btn cloud-ghost-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-setup-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
                                     </div>
                                     <span id="cloud-e2ee-autofill-hint" class="cloud-e2ee-hint" data-i18n="cloudE2eeAutofillHint">Astuce : laisse Safari, Chrome ou Apple Passwords suggérer et enregistrer un mot de passe fort pour ne pas avoir à le retenir.</span>
                                 </div>
@@ -1104,14 +1121,14 @@
                                 <p id="cloud-e2ee-unlock-title" class="cloud-e2ee-title" data-i18n="cloudE2eeUnlockTitle">Déverrouille ton coffre chiffré AnkiCreator</p>
                                 <p class="cloud-e2ee-desc" data-i18n="cloudE2eeUnlockDesc">Saisis ton mot de passe AnkiCreator pour déchiffrer tes données sur cet appareil.</p>
                                 <div class="cloud-e2ee-field">
-                                    <label for="cloud-e2ee-unlock-username" class="cloud-e2ee-label" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
+                                    <label for="cloud-e2ee-unlock-username" class="cloud-e2ee-label cloud-e2ee-label-muted" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
                                     <input type="text" id="cloud-e2ee-unlock-username" name="username" class="cloud-e2ee-input cloud-e2ee-username" autocomplete="username" readonly spellcheck="false" autocorrect="off" autocapitalize="none" tabindex="-1">
                                 </div>
                                 <div class="cloud-e2ee-field">
                                     <label for="cloud-e2ee-unlock-pass" class="cloud-e2ee-label" data-i18n="cloudE2eePassLabel">Mot de passe AnkiCreator</label>
                                     <div class="cloud-e2ee-pass-row">
                                         <input type="password" id="cloud-e2ee-unlock-pass" name="password" class="cloud-e2ee-input" autocomplete="current-password" required enterkeyhint="done">
-                                        <button type="button" class="prefix-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-unlock-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
+                                        <button type="button" class="prefix-btn cloud-ghost-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-unlock-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
                                     </div>
                                 </div>
                                 <div class="cloud-e2ee-btn-row">
@@ -1127,7 +1144,7 @@
                             <form id="cloud-e2ee-recovery-form" class="cloud-e2ee-panel hidden" hidden method="post" autocomplete="on" aria-labelledby="cloud-e2ee-recovery-title">
                                 <p id="cloud-e2ee-recovery-title" class="cloud-e2ee-title" data-i18n="cloudE2eeRecoverTitle">Récupérer le coffre avec ta clé</p>
                                 <div class="cloud-e2ee-field">
-                                    <label for="cloud-e2ee-recovery-username" class="cloud-e2ee-label" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
+                                    <label for="cloud-e2ee-recovery-username" class="cloud-e2ee-label cloud-e2ee-label-muted" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
                                     <input type="text" id="cloud-e2ee-recovery-username" name="username" class="cloud-e2ee-input cloud-e2ee-username" autocomplete="username" readonly spellcheck="false" autocorrect="off" autocapitalize="none" tabindex="-1">
                                 </div>
                                 <div class="cloud-e2ee-field">
@@ -1138,12 +1155,12 @@
                                     <label for="cloud-e2ee-recovery-new-pass" class="cloud-e2ee-label" data-i18n="cloudE2eeNewPassLabel">Nouveau mot de passe AnkiCreator (8+ caractères)</label>
                                     <div class="cloud-e2ee-pass-row">
                                         <input type="password" id="cloud-e2ee-recovery-new-pass" name="new-password" class="cloud-e2ee-input" autocomplete="new-password" minlength="8" maxlength="256" required enterkeyhint="done">
-                                        <button type="button" class="prefix-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-recovery-new-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
+                                        <button type="button" class="prefix-btn cloud-ghost-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-recovery-new-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
                                     </div>
                                 </div>
                                 <div class="cloud-e2ee-btn-row">
                                     <button type="submit" id="btn-cloud-e2ee-recovery-submit" class="prefix-btn cloud-e2ee-primary-btn" data-i18n="cloudE2eeRecoverSubmit">Déverrouiller et changer le mot de passe</button>
-                                    <button type="button" id="btn-cloud-e2ee-recovery-cancel" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
+                                    <button type="button" id="btn-cloud-e2ee-recovery-cancel" class="prefix-btn cloud-ghost-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
                                 </div>
                             </form>
 
@@ -1152,19 +1169,19 @@
                                 <p id="cloud-e2ee-reset-title" class="cloud-e2ee-title" data-i18n="cloudE2eeResetTitle">Réinitialiser le coffre Cloud</p>
                                 <p class="cloud-e2ee-desc" data-i18n="cloudE2eeResetWarn">L’ancien coffre chiffré illisible sera remplacé par les données actuellement présentes sur cet appareil. Tes données locales restent intactes.</p>
                                 <div class="cloud-e2ee-field">
-                                    <label for="cloud-e2ee-reset-username" class="cloud-e2ee-label" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
+                                    <label for="cloud-e2ee-reset-username" class="cloud-e2ee-label cloud-e2ee-label-muted" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
                                     <input type="text" id="cloud-e2ee-reset-username" name="username" class="cloud-e2ee-input cloud-e2ee-username" autocomplete="username" readonly spellcheck="false" autocorrect="off" autocapitalize="none" tabindex="-1">
                                 </div>
                                 <div class="cloud-e2ee-field">
                                     <label for="cloud-e2ee-reset-new-pass" class="cloud-e2ee-label" data-i18n="cloudE2eeNewPassLabel">Nouveau mot de passe AnkiCreator (8+ caractères)</label>
                                     <div class="cloud-e2ee-pass-row">
                                         <input type="password" id="cloud-e2ee-reset-new-pass" name="new-password" class="cloud-e2ee-input" autocomplete="new-password" minlength="8" maxlength="256" required enterkeyhint="done">
-                                        <button type="button" class="prefix-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-reset-new-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
+                                        <button type="button" class="prefix-btn cloud-ghost-btn cloud-e2ee-toggle-pass" data-target="cloud-e2ee-reset-new-pass" aria-pressed="false" data-i18n="cloudE2eeShow">Afficher</button>
                                     </div>
                                 </div>
                                 <div class="cloud-e2ee-btn-row">
                                     <button type="submit" id="btn-cloud-e2ee-reset-submit" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudE2eeResetConfirm">Réinitialiser et chiffrer</button>
-                                    <button type="button" id="btn-cloud-e2ee-reset-cancel" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
+                                    <button type="button" id="btn-cloud-e2ee-reset-cancel" class="prefix-btn cloud-ghost-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
                                 </div>
                             </form>
 
@@ -1174,13 +1191,13 @@
                                 <p class="cloud-e2ee-desc" data-i18n="cloudE2eeRkDesc">Si tu oublies ton mot de passe AnkiCreator, cette clé permet de récupérer tes données chiffrées.</p>
                                 <code id="cloud-e2ee-rk-value" class="cloud-e2ee-rk-code"></code>
                                 <div class="cloud-e2ee-btn-row">
-                                    <button type="button" id="btn-cloud-e2ee-rk-copy" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cloudE2eeRkCopy">Copier</button>
-                                    <button type="button" id="btn-cloud-e2ee-rk-download" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cloudE2eeRkDownload">Télécharger .txt</button>
+                                    <button type="button" id="btn-cloud-e2ee-rk-copy" class="prefix-btn cloud-e2ee-primary-btn" data-i18n="cloudE2eeRkCopy">Copier</button>
+                                    <button type="button" id="btn-cloud-e2ee-rk-download" class="prefix-btn cloud-ghost-btn text-[11px] px-2.5 py-1" data-i18n="cloudE2eeRkDownload">Télécharger .txt</button>
                                     <button type="button" id="btn-cloud-e2ee-rk-done" class="prefix-btn cloud-e2ee-primary-btn" data-i18n="cloudE2eeRkSaved">Je l’ai enregistrée</button>
                                 </div>
                             </div>
 
-                            <!-- GDPR Privacy & Deletion -->
+                            <!-- Quiet GDPR Privacy & Deletion disclosure -->
                             <details id="cloud-danger-zone" class="cloud-danger-zone">
                                 <summary data-i18n="cloudGdprSummary">Supprimer mes données Cloud (RGPD)</summary>
                                 <div class="cloud-danger-body">
@@ -1193,22 +1210,20 @@
                                         <span data-i18n="cloudDeleteAppConfirmMsg">Effacer définitivement la sauvegarde chiffrée AnkiCreator sur le Cloud ?</span>
                                         <div class="cloud-e2ee-btn-row">
                                             <button type="button" id="btn-cloud-delete-data-yes" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudDeleteConfirmYes">Oui, supprimer</button>
-                                            <button type="button" id="btn-cloud-delete-data-no" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
+                                            <button type="button" id="btn-cloud-delete-data-no" class="prefix-btn cloud-ghost-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
                                         </div>
                                     </div>
                                     <div id="cloud-delete-account-confirm" class="cloud-confirm-bar hidden" hidden>
                                         <span data-i18n="cloudDeleteAccountConfirmMsg">Effacer FocusBoard + AnkiCreator sur le Cloud ET supprimer ton compte Google/GitHub de Fuyuu Apps ?</span>
                                         <div class="cloud-e2ee-btn-row">
                                             <button type="button" id="btn-cloud-delete-account-yes" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudDeleteConfirmYes">Oui, supprimer</button>
-                                            <button type="button" id="btn-cloud-delete-account-no" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
+                                            <button type="button" id="btn-cloud-delete-account-no" class="prefix-btn cloud-ghost-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
                                         </div>
                                     </div>
                                     <button type="button" id="btn-cloud-delete-reauth" class="prefix-btn cloud-e2ee-danger-btn hidden" hidden data-i18n="cloudDeleteReauthBtn">Confirmer mon identité et supprimer le compte</button>
                                 </div>
                             </details>
                         </div>
-                        <p id="cloud-privacy-note" class="text-[10px] text-gray-500 leading-snug" data-i18n="cloudPrivacyNote">Google/GitHub sert uniquement à identifier ton espace. Tes données sont chiffrées de bout en bout sur cet appareil avant envoi — personne (pas même le développeur) ne peut les lire.</p>
-                        <div id="cloud-sync-feedback" class="hidden text-[11px] font-semibold" role="status" aria-live="polite"></div>
                     </div>
 
                     <!-- Configuration multi-appareils -->
@@ -1774,7 +1789,7 @@
 
             <div id="tour-hub-list" class="modal-scroll-body overflow-y-auto flex-1 min-h-0 flex flex-col pr-0.5"></div>
 
-            <p id="tour-cloud-sync-tip" class="tour-cloud-sync-tip shrink-0 text-[11px] text-gray-400 leading-snug rounded-md border border-theme-border/60 bg-theme-bg/50 px-2.5 py-1.5" data-i18n="tourCloudSyncTip">Tu utilises AnkiCreator sur plusieurs appareils ? Tu peux activer la synchronisation Cloud (optionnelle) dans Paramètres pour retrouver tes paquets, tags et raccourcis partout.</p>
+            <button type="button" id="tour-cloud-sync-tip" class="tour-cloud-sync-tip shrink-0 text-[11px] text-gray-400 leading-snug rounded-md border border-theme-border/60 bg-theme-bg/50 px-2.5 py-1.5" data-i18n="tourCloudSyncTip">Tu utilises AnkiCreator sur plusieurs appareils ? Tu peux activer la synchronisation Cloud (optionnelle) dans Paramètres pour retrouver tes paquets, tags et raccourcis partout.</button>
 
             <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-theme-border/50 shrink-0">
                 <button type="button" id="btn-tour-hub-back" class="prefix-btn px-3 py-1.5 rounded-lg text-xs font-bold" data-i18n="tourHubBackBtn">← Revoir Partie 1</button>

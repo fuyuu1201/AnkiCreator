@@ -403,7 +403,11 @@
 
             configSyncTitle: "Configuration multi-appareils (.json)",
             configSyncDesc: "Exporte ou importe tes préférences (thème, langue, favoris, raccourcis Recto & Math).",
+            settingsTabsAria: "Sections des paramètres",
+            settingsTabGeneral: "Général",
+            settingsTabSync: "Synchro & Sauvegarde",
             cloudSyncTitle: "Synchronisation Cloud (optionnelle)",
+            cloudSyncSubtitle: "Chiffré de bout en bout sur cet appareil (Google/GitHub identifie ton espace ; personne — pas même le développeur — ne peut lire tes données). PDF, images et .apkg restent locaux.",
             cloudSyncDesc: "Synchronise tes préférences, paquets favoris, tags, raccourcis et brouillons texte entre tes appareils (compte Fuyuu Apps).",
             cloudSyncLocalNote: "Les PDF, images et fichiers .apkg restent toujours 100 % locaux sur cet appareil.",
             cloudPrivacyNote: "Google/GitHub sert uniquement à identifier ton espace. Tes données sont chiffrées de bout en bout sur cet appareil avant envoi — personne (pas même le développeur) ne peut les lire.",
@@ -1254,7 +1258,11 @@
 
             configSyncTitle: "Cross-device configuration (.json)",
             configSyncDesc: "Export or import your settings (theme, language, favorites, Front & Math shortcuts).",
+            settingsTabsAria: "Settings sections",
+            settingsTabGeneral: "General",
+            settingsTabSync: "Sync & Backup",
             cloudSyncTitle: "Cloud Sync (optional)",
+            cloudSyncSubtitle: "End-to-end encrypted on this device (Google/GitHub only identifies your slot; nobody — not even the developer — can read your data). PDFs, images & .apkg stay local.",
             cloudSyncDesc: "Sync your settings, favorite decks, tags, shortcuts, and text drafts across devices (Fuyuu Apps account).",
             cloudSyncLocalNote: "PDFs, images, and .apkg files always stay 100% local on this device.",
             cloudPrivacyNote: "Google/GitHub only identifies your sync slot. Your data is end-to-end encrypted on this device before upload — nobody (not even the developer) can read it.",

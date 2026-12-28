@@ -969,6 +969,8 @@
         fileNotice: document.getElementById('cloud-sync-file-notice'),
         signedOutBox: document.getElementById('cloud-sync-signed-out'),
         signedInBox: document.getElementById('cloud-sync-signed-in'),
+        vaultBody: document.getElementById('cloud-sync-vault-body'),
+        tabSyncDot: document.getElementById('settings-tab-sync-dot'),
         btnGoogle: document.getElementById('btn-cloud-signin-google'),
         btnGithub: document.getElementById('btn-cloud-signin-github'),
         btnSyncNow: document.getElementById('btn-cloud-sync-now'),
@@ -1062,15 +1064,17 @@
 
     const setStatus = (stateName, timeStr = '') => {
         lastSyncStatus = { state: stateName, timeStr, isError: stateName === 'error' };
-        const { statusDot, statusText } = getElements();
+        const { statusDot, statusText, tabSyncDot } = getElements();
+        const dotClasses = ['is-synced', 'is-syncing', 'is-error', 'is-offline', 'is-setup', 'is-locked'];
+        const activeClass = dotClasses.includes(`is-${stateName}`) ? `is-${stateName}` : null;
         if (statusDot) {
-            statusDot.classList.remove('is-synced', 'is-syncing', 'is-error', 'is-offline', 'is-setup', 'is-locked');
-            if (stateName === 'synced') statusDot.classList.add('is-synced');
-            else if (stateName === 'syncing') statusDot.classList.add('is-syncing');
-            else if (stateName === 'error') statusDot.classList.add('is-error');
-            else if (stateName === 'offline') statusDot.classList.add('is-offline');
-            else if (stateName === 'setup') statusDot.classList.add('is-setup');
-            else if (stateName === 'locked') statusDot.classList.add('is-locked');
+            statusDot.classList.remove(...dotClasses);
+            if (activeClass) statusDot.classList.add(activeClass);
+        }
+        if (tabSyncDot) {
+            tabSyncDot.classList.remove(...dotClasses);
+            if (activeClass) tabSyncDot.classList.add(activeClass);
+            setPanelVisible(tabSyncDot, Boolean(currentUser));
         }
         if (statusText) {
             if (stateName === 'syncing') statusText.textContent = t('cloudStatusSyncing');
@@ -1126,9 +1130,10 @@
         }
 
         if (currentUser) {
-            els.signedOutBox?.classList.add('hidden');
-            els.signedInBox?.classList.remove('hidden');
-            els.signedInBox?.classList.add('flex');
+            setPanelVisible(els.signedOutBox, false);
+            setPanelVisible(els.signedInBox, true);
+            setPanelVisible(els.vaultBody, true);
+            setPanelVisible(els.tabSyncDot, true);
             if (els.userEmail) els.userEmail.textContent = currentUser.email || currentUser.displayName || 'Account';
             if (els.providerBadge) els.providerBadge.textContent = detectUserProviderLabel(currentUser);
             const canSync = vaultState === 'unlocked';
@@ -1169,9 +1174,10 @@
             }
             setPanelVisible(els.btnDeleteReauth, pendingDeleteReauth);
         } else {
-            els.signedInBox?.classList.add('hidden');
-            els.signedInBox?.classList.remove('flex');
-            els.signedOutBox?.classList.remove('hidden');
+            setPanelVisible(els.signedInBox, false);
+            setPanelVisible(els.vaultBody, false);
+            setPanelVisible(els.tabSyncDot, false);
+            setPanelVisible(els.signedOutBox, true);
         }
 
         if (lastFeedback && els.feedback && !els.feedback.classList.contains('hidden')) {
@@ -1530,7 +1536,7 @@
             pendingRemoteEnvelope = null;
             if (setupInput) setupInput.value = '';
             const ok = await pushToCloud(merged);
-            if (ok) showFeedbackKey('cloudE2eeSetupSuccess', false);
+            if (ok) showFeedback('');
             cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), passphrase).catch(() => {});
             return ok;
         } catch {
@@ -1680,7 +1686,7 @@
             showResetForm = false;
             if (passInput) passInput.value = '';
             const ok = await pushToCloud(buildLocalCloudPayload(Date.now()));
-            if (ok) showFeedbackKey('cloudE2eeResetSuccess', false);
+            if (ok) showFeedback('');
             cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), newPassphrase).catch(() => {});
             return ok;
         } catch {

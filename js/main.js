@@ -613,8 +613,53 @@
     }
 
     const settingsModal = document.getElementById('settings-modal');
-    const openSettingsModal = () => {
+    const settingsTabs = Array.from(document.querySelectorAll('#settings-tabs [role="tab"]'));
+    const settingsPanelGeneral = document.getElementById('settings-panel-general');
+    const settingsPanelSync = document.getElementById('settings-panel-sync');
+
+    const setSettingsTab = (tabName = 'general', { focusTab = false } = {}) => {
+        const active = tabName === 'sync' ? 'sync' : 'general';
+        for (const tab of settingsTabs) {
+            const isSelected = tab.getAttribute('data-settings-tab') === active;
+            tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+            tab.classList.toggle('is-active', isSelected);
+            if (isSelected && focusTab) tab.focus();
+        }
+        if (settingsPanelGeneral) {
+            const show = active === 'general';
+            settingsPanelGeneral.hidden = !show;
+            settingsPanelGeneral.classList.toggle('hidden', !show);
+        }
+        if (settingsPanelSync) {
+            const show = active === 'sync';
+            settingsPanelSync.hidden = !show;
+            settingsPanelSync.classList.toggle('hidden', !show);
+        }
+    };
+
+    for (const tab of settingsTabs) {
+        tab.addEventListener('click', () => {
+            setSettingsTab(tab.getAttribute('data-settings-tab') || 'general');
+        });
+        tab.addEventListener('keydown', (e) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            e.preventDefault();
+            const idx = settingsTabs.indexOf(tab);
+            let nextIdx = idx;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % settingsTabs.length;
+            else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + settingsTabs.length) % settingsTabs.length;
+            else if (e.key === 'Home') nextIdx = 0;
+            else if (e.key === 'End') nextIdx = settingsTabs.length - 1;
+            const nextTab = settingsTabs[nextIdx];
+            setSettingsTab(nextTab?.getAttribute('data-settings-tab') || 'general', { focusTab: true });
+        });
+    }
+
+    const openSettingsModal = (initialTab = 'general') => {
         if (!settingsModal) return;
+        const tab = (initialTab === 'sync' || initialTab === 'general') ? initialTab : 'general';
+        setSettingsTab(tab);
         settingsModal.classList.remove('hidden');
         AnkiApp.modalFocus?.activate(settingsModal);
         AnkiApp.cloudSync?.prewarm?.();
@@ -624,7 +669,7 @@
         settingsModal.classList.add('hidden');
         AnkiApp.modalFocus?.deactivate(settingsModal, { restoreFocus: options.restoreFocus !== false });
     };
-    document.getElementById('btn-settings')?.addEventListener('click', openSettingsModal);
+    document.getElementById('btn-settings')?.addEventListener('click', () => openSettingsModal('general'));
     document.getElementById('btn-close-settings-modal')?.addEventListener('click', () => closeSettingsModal());
     settingsModal?.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettingsModal(); });
 
@@ -639,7 +684,7 @@
         modal.classList.add('hidden');
         AnkiApp.modalFocus?.deactivate(modal, { restoreFocus: options.restoreFocus !== false });
     };
-    AnkiApp.ui = { setMathKeyboardOpen, setTagsOpen, syncModelSummaryLabel, openSettingsModal, closeSettingsModal, closeHelpModal };
+    AnkiApp.ui = { setMathKeyboardOpen, setTagsOpen, syncModelSummaryLabel, setSettingsTab, openSettingsModal, closeSettingsModal, closeHelpModal };
     document.getElementById('btn-help').addEventListener('click', openHelpModal);
     document.getElementById('btn-close-modal').addEventListener('click', () => closeHelpModal());
     modal.addEventListener('click', (e) => { if (e.target === modal) closeHelpModal(); });

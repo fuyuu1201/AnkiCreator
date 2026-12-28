@@ -108,6 +108,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
 
         await page.locator('#btn-settings').click();
         await expect(page.locator('#settings-modal')).toBeVisible();
+        await page.locator('#settings-tab-sync').click();
 
         const downloadPromise = page.waitForEvent('download');
         await page.locator('#btn-export-config').click();
@@ -183,6 +184,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
 
             // Export config JSON
             await page.locator('#btn-settings').click();
+            await page.locator('#settings-tab-sync').click();
             const dlPromise = page.waitForEvent('download');
             await page.locator('#btn-export-config').click();
             const dl = await dlPromise;
@@ -200,6 +202,7 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
 
             // Import exported JSON config via hidden #config-import-input
             await page.locator('#btn-settings').click();
+            await page.locator('#settings-tab-sync').click();
             await page.locator('#config-import-input').setInputFiles(tmpCfg);
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'scrapbook');
             await page.locator('#btn-close-settings-modal').click();
