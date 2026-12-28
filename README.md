@@ -21,7 +21,7 @@
   </a>
 </p>
 
-[Try it](#use-in-the-browser) • [Features](#features) • [Themes](#5-themes-6-looks) • [Setup](#offline-zip--platforms) • [Shortcuts](#shortcuts--gestures)
+[Try it](#use-in-the-browser) • [Features](#features) • [Themes](#5-themes) • [Setup](#offline-zip--platforms) • [Shortcuts](#shortcuts--gestures)
 
 </div>
 
@@ -73,7 +73,7 @@ Write formulas with live offline MathJax previews on both Front and Back (auto-h
 
 | Direct Anki Desktop sync (AnkiConnect) | `.apkg` Path Editor & Super `.apkg` merger |
 | :---: | :---: |
-| <img src="docs/screenshots/ankiconnect-connected.png" alt="Anki Direct Sync mode showing green AnkiConnect Connected popover, live MathJax preview, cropped theorem, tag, and Create card button" width="100%" /> | <img src="docs/screenshots/apkg-paths.png" alt="Edit & Merge Decks (.apkg) modal in Minimal Light theme showing two imported single-deck files renamed with a Semester 1 batch prefix, Before and After paths, and Merge into 1 Super .apkg button" width="100%" /> |
+| <img src="docs/screenshots/ankiconnect-connected.png" alt="Anki Direct Sync mode showing green AnkiConnect Connected popover, live MathJax preview, cropped theorem, tag, and Create card button" width="100%" /> | <img src="docs/screenshots/apkg-paths.png" alt="Edit & Merge Decks (.apkg) modal in Scrapbook theme showing two imported single-deck files renamed with a Semester 1 batch prefix, Before and After paths, and Merge into 1 Super .apkg button" width="100%" /> |
 
 <details>
 <summary><strong>More screenshots (Anki deck tree & mobile view)</strong></summary>
@@ -91,17 +91,21 @@ Write formulas with live offline MathJax previews on both Front and Back (auto-h
 
 ---
 
-## 5 Themes (6 Looks)
+## 5 Themes
 
-Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone — plus an inline Dark / Light toggle inside **Minimal**):
+Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone) or via **Settings → Themes**:
 
-| Forest | Minimal (Dark) | Minimal (Light) |
+<p align="center">
+  <img src="docs/screenshots/themes-cycle.gif" alt="Clicking the top-left logo icon to cycle through all 5 AnkiCreator themes: Forest, Space, Minimal, Scrapbook, and Pastel" width="90%" />
+</p>
+
+| Forest | Minimal | Space |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/theme-forest.png" alt="Forest theme showing Minkowski inequality and queued cards" width="100%" /> | <img src="docs/screenshots/theme-minimal-dark.png" alt="Minimal dark theme showing the Nephron blood flow anatomy diagram cropped into Back" width="100%" /> | <img src="docs/screenshots/theme-minimal-light.png" alt="Minimal light theme showing the polarization identity" width="100%" /> |
+| <img src="docs/screenshots/theme-forest.png" alt="Forest theme showing Minkowski inequality and queued cards" width="100%" /> | <img src="docs/screenshots/theme-minimal-dark.png" alt="Minimal theme showing the Nephron blood flow anatomy diagram cropped into Back" width="100%" /> | <img src="docs/screenshots/theme-space.png" alt="Space theme with handwritten Cauchy–Schwarz proof" width="100%" /> |
 
-| Space | Pastel | Scrapbook |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/theme-space.png" alt="Space theme with handwritten Cauchy–Schwarz proof" width="100%" /> | <img src="docs/screenshots/theme-pastel.png" alt="Pastel theme showing antihypertensive drug classes comparison table" width="100%" /> | <img src="docs/screenshots/theme-scrapbook.png" alt="Scrapbook theme with handwritten ACE Inhibitors pharmacology notes" width="100%" /> |
+| Pastel | Scrapbook |
+| :---: | :---: |
+| <img src="docs/screenshots/theme-pastel.png" alt="Pastel theme showing antihypertensive drug classes comparison table" width="100%" /> | <img src="docs/screenshots/theme-scrapbook.png" alt="Scrapbook theme with handwritten ACE Inhibitors pharmacology notes" width="100%" /> |
 
 ---
 
