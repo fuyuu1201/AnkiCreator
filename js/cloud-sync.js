@@ -19,6 +19,7 @@
     const TOMBSTONES_KEY = 'anki_cloud_tombstones_v1';
     const ITEM_ADDED_AT_KEY = 'anki_cloud_item_added_at_v1';
     const PREFS_UPDATED_AT_KEY = 'anki_cloud_prefs_updated_at_v1';
+    const SHORTCUTS_UPDATED_AT_KEY = 'anki_cloud_shortcuts_updated_at_v1';
     const DRAFT_STORAGE_KEY = 'anki_creator_draft_v1';
     const DAILY_STATS_KEY = 'anki_daily_stats_v1';
 
@@ -364,6 +365,9 @@
             : 0;
 
         const shortcutsSrc = hasOwn(src, 'shortcuts') && isPlainObject(src.shortcuts) ? src.shortcuts : {};
+        const shortcutsUpdatedAt = hasOwn(src, 'shortcutsUpdatedAt') && typeof src.shortcutsUpdatedAt === 'number' && Number.isFinite(src.shortcutsUpdatedAt) && src.shortcutsUpdatedAt > 0
+            ? clampTimestamp(src.shortcutsUpdatedAt, nowMs)
+            : 0;
 
         return {
             schemaVersion,
@@ -376,6 +380,7 @@
                 recto: sanitizeRectoShortcuts(hasOwn(shortcutsSrc, 'recto') ? shortcutsSrc.recto : null),
                 math: sanitizeMathShortcuts(hasOwn(shortcutsSrc, 'math') ? shortcutsSrc.math : null)
             },
+            shortcutsUpdatedAt,
             dailyStats: sanitizeDailyStats(hasOwn(src, 'dailyStats') ? src.dailyStats : null),
             drafts: sanitizeDrafts(hasOwn(src, 'drafts') ? src.drafts : null, nowMs),
             tombstones: sanitizeTombstones(hasOwn(src, 'tombstones') ? src.tombstones : null, nowMs),
@@ -458,13 +463,14 @@
             return out;
         };
 
-        const favorites = mergePaths(local.favorites, remote.favorites, tombstones.favorites);
-        const savedDeckPaths = mergePaths(local.savedDeckPaths, remote.savedDeckPaths, tombstones.savedDeckPaths);
+        // Union favorites & savedDeckPaths (remote-first so identical sets converge with 0 writes)
+        const favorites = mergePaths(remote.favorites, local.favorites, tombstones.favorites);
+        const savedDeckPaths = mergePaths(remote.savedDeckPaths, local.savedDeckPaths, tombstones.savedDeckPaths);
 
-        // Union savedTags (case-insensitive dedup), honoring tombstones
+        // Union savedTags (case-insensitive dedup, remote-first), honoring tombstones
         const seenTags = new Set();
         const savedTags = [];
-        for (const tag of [...local.savedTags, ...remote.savedTags]) {
+        for (const tag of [...remote.savedTags, ...local.savedTags]) {
             if (savedTags.length >= MAX_TAGS) break;
             const lower = tag.toLowerCase();
             if (hasOwn(tombstones.savedTags, lower)) continue;
@@ -473,10 +479,18 @@
             savedTags.push(tag);
         }
 
-        // Union shortcuts, honoring tombstones
+        // Union shortcuts, honoring tombstones; newer shortcutsUpdatedAt controls order (ties favor remote)
+        const localWinsShortcuts = local.shortcutsUpdatedAt > remote.shortcutsUpdatedAt;
+        const rectoOrder = localWinsShortcuts
+            ? [...local.shortcuts.recto, ...remote.shortcuts.recto]
+            : [...remote.shortcuts.recto, ...local.shortcuts.recto];
+        const mathOrder = localWinsShortcuts
+            ? [...local.shortcuts.math, ...remote.shortcuts.math]
+            : [...remote.shortcuts.math, ...local.shortcuts.math];
+
         const seenRecto = new Set();
         const recto = [];
-        for (const item of [...local.shortcuts.recto, ...remote.shortcuts.recto]) {
+        for (const item of rectoOrder) {
             if (recto.length >= MAX_SHORTCUTS) break;
             const key = rectoShortcutKey(item);
             if (hasOwn(tombstones.rectoShortcuts, key)) continue;
@@ -487,7 +501,7 @@
 
         const seenMath = new Set();
         const math = [];
-        for (const item of [...local.shortcuts.math, ...remote.shortcuts.math]) {
+        for (const item of mathOrder) {
             if (math.length >= MAX_SHORTCUTS) break;
             const key = mathShortcutKey(item);
             if (hasOwn(tombstones.mathShortcuts, key)) continue;
@@ -537,6 +551,7 @@
             savedDeckPaths,
             savedTags,
             shortcuts: { recto, math },
+            shortcutsUpdatedAt: Math.max(local.shortcutsUpdatedAt, remote.shortcutsUpdatedAt),
             dailyStats,
             drafts,
             tombstones,
@@ -635,6 +650,17 @@
         return clean;
     };
 
+    const readShortcutsUpdatedAt = () => {
+        const raw = Number(safeGetStorage(SHORTCUTS_UPDATED_AT_KEY, '0'));
+        return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+    };
+
+    const writeShortcutsUpdatedAt = (ts) => {
+        const clean = Number.isFinite(ts) && ts > 0 ? Math.floor(ts) : Date.now();
+        safeSetStorage(SHORTCUTS_UPDATED_AT_KEY, String(clean));
+        return clean;
+    };
+
     // --- Local state snapshot & apply ---
     let isApplyingCloudState = false;
 
@@ -704,6 +730,7 @@
 
     const buildLocalCloudPayload = (nowMs = Date.now()) => {
         const prefsUpdatedAt = readPrefsUpdatedAt();
+        const shortcutsUpdatedAt = readShortcutsUpdatedAt();
         const cfg = AnkiApp.config?.buildConfig?.() || {};
         const s = isPlainObject(cfg.settings) ? cfg.settings : {};
         const d = isPlainObject(cfg.decks) ? cfg.decks : {};
@@ -712,7 +739,7 @@
 
         const rawPayload = {
             schemaVersion: CLOUD_SCHEMA_VERSION,
-            updatedAt: Math.max(prefsUpdatedAt, Math.floor(nowMs)),
+            updatedAt: Math.max(prefsUpdatedAt, shortcutsUpdatedAt, Math.floor(nowMs)),
             preferences: {
                 updatedAt: prefsUpdatedAt,
                 language: s.language || (i18n?.getLang?.() === 'en' ? 'en' : 'fr'),
@@ -738,6 +765,7 @@
                 recto: Array.isArray(sc.recto) ? sc.recto : [],
                 math: Array.isArray(sc.math) ? sc.math : []
             },
+            shortcutsUpdatedAt,
             dailyStats: readLocalDailyStatsMap(),
             drafts: readLocalDraftsMap(nowMs),
             tombstones: readLocalTombstones(nowMs),
@@ -817,6 +845,9 @@
             }
             if (Array.isArray(merged.shortcuts?.math)) {
                 AnkiApp.editor?.setMathShortcuts?.(merged.shortcuts.math);
+            }
+            if (typeof merged.shortcutsUpdatedAt === 'number' && merged.shortcutsUpdatedAt > 0) {
+                writeShortcutsUpdatedAt(merged.shortcutsUpdatedAt);
             }
 
             // Daily stats for today
@@ -1148,7 +1179,7 @@
             await loadedSdk.setDoc(getDocRef(loadedSdk, pushUid), payload);
             if (!currentUser || currentUser.uid !== pushUid || !syncEnabledSession) return false;
             if (localMutationSeq === seqAtStart) {
-                hasPendingPush = false;
+                cancelPendingPush();
             } else {
                 schedulePush();
             }
@@ -1179,6 +1210,7 @@
                 const snap = await loadedSdk.getDoc(getDocRef(loadedSdk, syncUid));
                 if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
                 const nowMs = Date.now();
+                const seqAtSnapshot = localMutationSeq;
                 const remoteRaw = snap && snap.exists() ? stripDangerousKeys(snap.data()) : null;
                 const remoteSanitized = remoteRaw ? sanitizeCloudPayload(remoteRaw, nowMs) : null;
                 const localPayload = buildLocalCloudPayload(nowMs);
@@ -1203,8 +1235,8 @@
                     if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
                 }
 
-                if (localMutationSeq === seqAtStart) {
-                    hasPendingPush = false;
+                if (localMutationSeq === seqAtSnapshot) {
+                    cancelPendingPush();
                 } else {
                     schedulePush();
                 }
@@ -1250,6 +1282,13 @@
         if (isApplyingCloudState) return;
         localMutationSeq += 1;
         writePrefsUpdatedAt(Date.now());
+        schedulePush();
+    };
+
+    const markShortcutsDirty = () => {
+        if (isApplyingCloudState) return;
+        localMutationSeq += 1;
+        writeShortcutsUpdatedAt(Date.now());
         schedulePush();
     };
 
@@ -1482,6 +1521,7 @@
         pushToCloud,
         pullAndMerge,
         markPrefsDirty,
+        markShortcutsDirty,
         recordTombstone,
         clearTombstone,
         sanitizeCloudPayload,

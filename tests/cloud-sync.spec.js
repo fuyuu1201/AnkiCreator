@@ -257,14 +257,14 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(Object.prototype.hasOwnProperty.call(results.sanitized.drafts, '__proto__')).toBe(false);
         expect(Object.prototype.hasOwnProperty.call(results.sanitized.tombstones.savedTags, '__proto__')).toBe(false);
 
-        // Merged assertions
+        // Merged assertions (remote-first convergence on ties)
         expect(results.merged.preferences.theme).toBe('space');
         expect(results.merged.preferences.language).toBe('fr');
-        expect(results.merged.favorites).toEqual(['Course::Maths', 'Course::Physics']);
-        expect(results.merged.savedDeckPaths).toEqual(['Course::Maths', 'Course::Physics']);
-        expect(results.merged.savedTags).toEqual(['Algebra', 'Physics']);
-        expect(results.merged.shortcuts.recto.map((s) => s.label)).toEqual(['Thm', 'Def']);
-        expect(results.merged.shortcuts.math.map((s) => s.label)).toEqual(['a', 'b']);
+        expect(results.merged.favorites).toEqual(['Course::Physics', 'Course::Maths']);
+        expect(results.merged.savedDeckPaths).toEqual(['Course::Physics', 'Course::Maths']);
+        expect(results.merged.savedTags).toEqual(['algebra', 'Physics']);
+        expect(results.merged.shortcuts.recto.map((s) => s.label)).toEqual(['Def', 'Thm']);
+        expect(results.merged.shortcuts.math.map((s) => s.label)).toEqual(['b', 'a']);
         expect(results.merged.dailyStats['2026-12-27']).toBe(15);
         expect(results.merged.dailyStats['2026-12-26']).toBe(11);
         expect(results.merged.dailyStats['2026-12-25']).toBe(4);
@@ -1076,6 +1076,138 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
             }
         });
         await expect.poll(() => page.evaluate(() => window.AnkiApp.cloudSync._getInternalStateForTest().syncEnabledSession)).toBe(true);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('S1 & S2: two-device array-order convergence (0 ping-pong writes), shortcut reorder sync, and stale debounce timer cancellation', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+
+        // S1: pure merge convergence + shortcutsUpdatedAt precedence
+        const s1 = await page.evaluate(() => {
+            const cs = window.AnkiApp.cloudSync;
+            const now = Date.now();
+            const devA = {
+                schemaVersion: 1,
+                updatedAt: now - 1000,
+                shortcutsUpdatedAt: 100,
+                preferences: { updatedAt: 100 },
+                favorites: ['Fav::A', 'Fav::B'],
+                savedDeckPaths: ['Deck::A', 'Deck::B'],
+                savedTags: ['TagA', 'TagB'],
+                shortcuts: {
+                    recto: [{ label: 'L1', text: 'T1' }, { label: 'L2', text: 'T2' }],
+                    math: [{ label: 'm1', snippet: '\\alpha' }, { label: 'm2', snippet: '\\beta' }]
+                },
+                dailyStats: {},
+                drafts: {},
+                tombstones: {},
+                itemAddedAt: {}
+            };
+            const devB = {
+                ...devA,
+                favorites: ['Fav::B', 'Fav::A'],
+                savedDeckPaths: ['Deck::B', 'Deck::A'],
+                savedTags: ['TagB', 'TagA'],
+                shortcuts: {
+                    recto: [{ label: 'L2', text: 'T2' }, { label: 'L1', text: 'T1' }],
+                    math: [{ label: 'm2', snippet: '\\beta' }, { label: 'm1', snippet: '\\alpha' }]
+                }
+            };
+
+            // Pulling remote with same sets in different order MUST equal remote (0 writes)
+            const devASan = cs.sanitizeCloudPayload(devA, now);
+            const devBSan = cs.sanitizeCloudPayload(devB, now);
+            const aMerged = cs.mergeCloudState(devASan, devBSan, now);
+            const bMerged = cs.mergeCloudState(devBSan, devASan, now);
+            const aWrites = cs.hasMeaningfulDiff(devBSan, aMerged);
+            const bWrites = cs.hasMeaningfulDiff(devASan, bMerged);
+
+            // Newer local shortcut reorder MUST beat older remote order
+            const devAReordered = { ...devA, shortcutsUpdatedAt: 500 };
+            const reorderMerged = cs.mergeCloudState(devAReordered, devB, now);
+
+            return {
+                aWrites,
+                bWrites,
+                aFavs: aMerged.favorites,
+                bFavs: bMerged.favorites,
+                reorderRecto: reorderMerged.shortcuts.recto.map((s) => s.label),
+                reorderMath: reorderMerged.shortcuts.math.map((s) => s.label),
+                reorderTs: reorderMerged.shortcutsUpdatedAt
+            };
+        });
+
+        expect(s1.aWrites).toBe(false);
+        expect(s1.bWrites).toBe(false);
+        expect(s1.aFavs).toEqual(['Fav::B', 'Fav::A']);
+        expect(s1.bFavs).toEqual(['Fav::A', 'Fav::B']);
+        expect(s1.reorderRecto).toEqual(['L1', 'L2']);
+        expect(s1.reorderMath).toEqual(['m1', 'm2']);
+        expect(s1.reorderTs).toBe(500);
+
+        // S2: armed 2.5s debounce timer MUST be cancelled after immediate pullAndMerge/syncNow
+        await page.evaluate(() => {
+            window.__S2__ = { remote: null, writes: 0 };
+            const authObj = { currentUser: null };
+            window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
+                auth: authObj,
+                db: {},
+                googleProvider: { id: 'google.com' },
+                githubProvider: { id: 'github.com' },
+                onAuthStateChanged: () => () => {},
+                signInWithPopup: async () => {
+                    const user = { uid: 'u-s2', email: 's2@example.com', providerData: [{ providerId: 'google.com' }] };
+                    authObj.currentUser = user;
+                    return { user };
+                },
+                signOut: async () => { authObj.currentUser = null; },
+                doc: (_db, ...p) => ({ path: p.join('/') }),
+                getDoc: async () => ({
+                    exists: () => Boolean(window.__S2__.remote),
+                    data: () => window.__S2__.remote
+                }),
+                setDoc: async (_ref, data) => {
+                    window.__S2__.remote = JSON.parse(JSON.stringify(data));
+                    window.__S2__.writes += 1;
+                }
+            }));
+        });
+
+        await page.locator('#btn-settings').click();
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+
+        const writesAfterSync = await page.evaluate(async () => {
+            window.AnkiApp.cloudSync.markShortcutsDirty();
+            await window.AnkiApp.cloudSync.syncNow();
+            return window.__S2__.writes;
+        });
+
+        await page.waitForTimeout(3200);
+        const writesAfterWait = await page.evaluate(() => window.__S2__.writes);
+        expect(writesAfterWait).toBe(writesAfterSync);
+
+        // Also test 0 ping-pong writes on alternating real pullAndMerge calls with opposite favorite order
+        await page.evaluate(() => {
+            window.__S2__.remote = {
+                ...window.__S2__.remote,
+                favorites: ['Fav::Z', 'Fav::A'],
+                savedDeckPaths: ['Deck::Z', 'Deck::A'],
+                savedTags: ['TagZ', 'TagA']
+            };
+            window.AnkiApp.state.pathFavorites = ['Fav::A', 'Fav::Z'];
+            window.AnkiApp.state.savedDeckPaths = ['Deck::A', 'Deck::Z'];
+            window.AnkiApp.state.savedTags = ['TagA', 'TagZ'];
+        });
+        const beforePingPong = await page.evaluate(() => window.__S2__.writes);
+        await page.evaluate(async () => {
+            for (let i = 0; i < 6; i++) {
+                await window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
+            }
+        });
+        const afterPingPong = await page.evaluate(() => window.__S2__.writes);
+        expect(afterPingPong).toBe(beforePingPong);
 
         expect(errors).toEqual([]);
     });

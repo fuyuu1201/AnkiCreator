@@ -78,7 +78,7 @@
                 if (!prevKeys.has(k)) AnkiApp.cloudSync?.clearTombstone?.('rectoShortcuts', k);
             }
             localStorage.setItem(RECTO_SHORTCUTS_STORAGE_KEY, JSON.stringify(list));
-            AnkiApp.cloudSync?.schedulePush?.();
+            AnkiApp.cloudSync?.markShortcutsDirty?.();
         } catch {}
     };
 
@@ -930,7 +930,7 @@
                 if (!prevKeys.has(k)) AnkiApp.cloudSync?.clearTombstone?.('mathShortcuts', k);
             }
             localStorage.setItem(MATH_SHORTCUTS_KEY, JSON.stringify(list));
-            AnkiApp.cloudSync?.schedulePush?.();
+            AnkiApp.cloudSync?.markShortcutsDirty?.();
         } catch {}
     };
 
