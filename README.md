@@ -26,7 +26,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: clicking the Pharm chip, selecting ACE Inhibitors from a lecture handout PDF with Text mode, enabling Quick edit and cropping the RAAS cascade diagram, drawing red question-mark image occlusion masks, splitting Masked Front + Revealed Back, switching PDF tabs to crop handwritten ACE Inhibitors notes into Back, scrolling smoothly from the masked front to the handwritten notes, adding the card to MedSchool::Cardio::Pharm, and opening Manage / Export for Super .apkg" width="100%" />
+  <img src="docs/screenshots/demo.gif" alt="Demo of AnkiCreator in Scrapbook theme: opening Settings to select the Pharm favorite deck (MedSchool::Cardio::Pharm) and closing Settings, clicking the Pharm Front chip, selecting ACE Inhibitors from a lecture handout PDF with Text mode, enabling Quick edit and cropping the RAAS cascade diagram, placing 2 red question-mark image occlusion masks, splitting Masked Front + Revealed Back, switching to the Med_Notes tab to crop handwritten ACE Inhibitors notes into Back, scrolling smoothly through the full card, adding it to the batch, and opening Manage / Export for Super .apkg" width="100%" />
 </p>
 
 ---
@@ -54,7 +54,7 @@ Because AnkiCreator crops straight from the page image, selectable text is never
 Click any capture to draw, point with arrows, add boxes or text labels, or place movable red **`?` occlusion masks** — or turn on **Quick edit** next to Back so the editor pops open automatically right after every crop. Your original crop is always kept: annotations and occlusions are stored as crisp non-destructive **SVG overlays** over **one shared base image** (halving occlusion storage), and **Masked Front + Revealed Back** (`⌘/Ctrl + Enter`) splits an occluded recall card in one step.
 
 ### Guided LaTeX keyboard & custom Front shortcuts
-Write formulas with live offline MathJax previews on both Front and Back (auto-hidden on plain prose). The collapsible Math Keyboard detects whether your cursor is inside `\( … \)` / `\[ … \]` and switches to `✓ Inside LaTeX` once you're inside. Quick-insert Front chips (`Proof`, `Def`, `Thm`, `Prop`, `Form`, etc.) can be edited or reordered anytime via `✎`.
+Write formulas with live offline MathJax previews on both Front and Back (auto-hidden on plain prose). The collapsible Math Keyboard detects whether your cursor is inside `\( … \)` / `\[ … \]` and switches to `✓ Inside LaTeX` once you're inside. The calmed sidebar keeps the first 5 quick-insert Front chips (`Proof`, `Def`, `Thm`, `Prop`, `Rel`) visible with the rest expandable via `+4`, and all chips can be edited or reordered anytime via `✎`.
 
 <p align="center">
   <img src="docs/screenshots/latex-keyboard.png" alt="Collapsible LaTeX Math Keyboard in Space theme showing the Inside LaTeX indicator, symbol grid, More toggle, and live MathJax preview of the Cauchy–Schwarz inequality" width="90%" />
@@ -65,7 +65,7 @@ Write formulas with live offline MathJax previews on both Front and Back (auto-h
 * **`.apkg` mode (iPad, phone & offline):** Queue cards across nested decks (`Course::Maths::Linear Algebra`), save favorites, edit queued cards anytime, and export **1 Super `.apkg`** or separate files in a **`.zip`** (with native iOS Share Sheet support and dark-mode-friendly cards).
 * **Tags, presets & universal WebP:** Tag cards with real **Anki tags** (plus starred quick-access chips, a sticky **Keep** toggle, and AnkiConnect `getTags` autocomplete). Choose **Image quality** (`Compact / Standard ★ / High`) inside the collapsed `Note type · Quality` drawer — and enjoy **WebP compression everywhere**, including Safari/iOS and offline `file://` via a bundled `libwebp` WASM encoder.
 * **`Paths` editor & phone layout:** Reorganize or merge existing `.apkg` files (including modern Zstd `.anki21b` exports) into 1 Super `.apkg` with batch prefixes and find/replace, plus a dedicated **Card / PDF** mobile tab bar on phones.
-* **Config backup:** Export your settings, favorites, saved tags, quality preset, and custom shortcuts as a `.json` file from **Settings**, and import it on another device.
+* **Config backup:** **Settings** is organized into two tabs (**General** and **Sync & Backup**). Export your settings, favorites, saved tags, quality preset, and custom shortcuts as a `.json` file from **Settings → Sync & Backup**, and import it on another device.
 * **Optional Cloud Sync (web version):** Using AnkiCreator on multiple devices? You can optionally sign in with **Google** or **GitHub** in **Settings → Sync & Backup** (EU Firestore, **zero analytics/tracking**).
   * **Zero-knowledge E2EE:** All synced state (preferences, theme, language, favorite deck paths, saved tags, custom Front/LaTeX shortcuts, daily card counter, and text-only drafts) is encrypted on your device before upload using a **separate AnkiCreator passphrase** (`PBKDF2-SHA256`, 600,000 iterations + `AES-256-GCM` + `gzip`, `schemaVersion: 2`). Google/GitHub login is used solely to identify your sync slot in Firebase Auth — all synced app data in Firestore is unreadable ciphertext even to the project admin.
   * **Password manager auto-save & Recovery Key:** Uses a distinct `AnkiCreator — <email>` autofill entry so **Chrome, Safari, and Apple Passwords** save it separately from FocusBoard. The unlocked key is persisted locally in `IndexedDB` as a non-extractable `CryptoKey` (wiped on sign-out), paired with a one-time printable/downloadable **Recovery Key**.
@@ -93,7 +93,7 @@ Write formulas with live offline MathJax previews on both Front and Back (auto-h
 
 ## 5 Themes
 
-Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone) or via **Settings → Themes**:
+Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop animation on desktop, tablet, and phone) or via the visual **mini-world theme picker** in **Settings → General** (**Forest**, **Space**, **Minimal**, **Scrapbook**, and **Pastel**):
 
 <p align="center">
   <img src="docs/screenshots/themes-cycle.gif" alt="Clicking the top-left logo icon to cycle through all 5 AnkiCreator themes: Forest, Space, Minimal, Scrapbook, and Pastel" width="90%" />
@@ -124,10 +124,10 @@ Prefer running from a local folder instead of the hosted browser app?
 1. Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) (`2055492159`) in Anki Desktop.
 2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` and/or `"http://localhost:8000"` (when serving locally with `python3 -m http.server 8000`) to `webCorsOriginList`, and restart Anki.
    > [!TIP]
-   > For extra protection, you can set an optional `"apiKey"` in AnkiConnect's config and enter the same key in **Settings → AnkiConnect API key**. Because `webCorsOriginList` applies to the entire origin (every site hosted under `https://fuyuu1201.github.io`), using an `apiKey` prevents other pages on the same origin from calling AnkiConnect without it. The key is kept in local browser storage only and is never included in `.json` config exports.
+   > For extra protection, you can set an optional `"apiKey"` in AnkiConnect's config and enter the same key in **Settings → General → AnkiConnect API key**. Because `webCorsOriginList` applies to the entire origin (every site hosted under `https://fuyuu1201.github.io`), using an `apiKey` prevents other pages on the same origin from calling AnkiConnect without it. The key is kept in local browser storage only and is never included in `.json` config exports.
    > [!WARNING]
    > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** or run `python3 -m http.server 8000` for AnkiConnect.
-3. Open **Settings** (gear icon) and switch the export mode to **Anki (AnkiConnect)**.
+3. Open **Settings → General** (gear icon) and switch the export mode to **Anki (AnkiConnect)**.
 
 ---
 
