@@ -1102,7 +1102,7 @@
         const pid = user?.providerData?.[0]?.providerId || '';
         if (pid.includes('github')) return 'GitHub';
         if (pid.includes('google')) return 'Google';
-        return 'Fuyuu Apps';
+        return 'Cloud';
     };
 
     const syncUi = () => {

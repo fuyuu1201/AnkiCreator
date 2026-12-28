@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v85-offline-1';
+const CACHE_NAME = 'ankicreator-v86-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
