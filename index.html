@@ -1081,7 +1081,7 @@
                             </div>
 
                             <!-- E2EE: Setup new vault passphrase -->
-                            <form id="cloud-e2ee-setup-form" class="cloud-e2ee-panel hidden" method="post" autocomplete="on" aria-labelledby="cloud-e2ee-setup-title">
+                            <form id="cloud-e2ee-setup-form" class="cloud-e2ee-panel hidden" hidden method="post" autocomplete="on" aria-labelledby="cloud-e2ee-setup-title">
                                 <p id="cloud-e2ee-setup-title" class="cloud-e2ee-title" data-i18n="cloudE2eeSetupTitle">Protège tes données avec un mot de passe de chiffrement</p>
                                 <p id="cloud-e2ee-setup-desc" class="cloud-e2ee-desc" data-i18n="cloudE2eeSetupDesc">Tes préférences, paquets, tags, raccourcis et brouillons sont chiffrés sur cet appareil avant envoi. Personne — pas même le développeur — ne peut les lire.</p>
                                 <div class="cloud-e2ee-field">
@@ -1100,7 +1100,7 @@
                             </form>
 
                             <!-- E2EE: Unlock existing encrypted vault -->
-                            <form id="cloud-e2ee-unlock-form" class="cloud-e2ee-panel hidden" method="post" autocomplete="on" aria-labelledby="cloud-e2ee-unlock-title">
+                            <form id="cloud-e2ee-unlock-form" class="cloud-e2ee-panel hidden" hidden method="post" autocomplete="on" aria-labelledby="cloud-e2ee-unlock-title">
                                 <p id="cloud-e2ee-unlock-title" class="cloud-e2ee-title" data-i18n="cloudE2eeUnlockTitle">Déverrouille ton coffre chiffré AnkiCreator</p>
                                 <p class="cloud-e2ee-desc" data-i18n="cloudE2eeUnlockDesc">Saisis ton mot de passe AnkiCreator pour déchiffrer tes données sur cet appareil.</p>
                                 <div class="cloud-e2ee-field">
@@ -1124,7 +1124,7 @@
                             </form>
 
                             <!-- E2EE: Recover using Recovery Key -->
-                            <form id="cloud-e2ee-recovery-form" class="cloud-e2ee-panel hidden" method="post" autocomplete="on" aria-labelledby="cloud-e2ee-recovery-title">
+                            <form id="cloud-e2ee-recovery-form" class="cloud-e2ee-panel hidden" hidden method="post" autocomplete="on" aria-labelledby="cloud-e2ee-recovery-title">
                                 <p id="cloud-e2ee-recovery-title" class="cloud-e2ee-title" data-i18n="cloudE2eeRecoverTitle">Récupérer le coffre avec ta clé</p>
                                 <div class="cloud-e2ee-field">
                                     <label for="cloud-e2ee-recovery-username" class="cloud-e2ee-label" data-i18n="cloudE2eeVaultLabel">Entrée du coffre</label>
@@ -1148,7 +1148,7 @@
                             </form>
 
                             <!-- E2EE: Reset encrypted cloud -->
-                            <form id="cloud-e2ee-reset-form" class="cloud-e2ee-panel is-danger hidden" method="post" autocomplete="on" aria-labelledby="cloud-e2ee-reset-title">
+                            <form id="cloud-e2ee-reset-form" class="cloud-e2ee-panel is-danger hidden" hidden method="post" autocomplete="on" aria-labelledby="cloud-e2ee-reset-title">
                                 <p id="cloud-e2ee-reset-title" class="cloud-e2ee-title" data-i18n="cloudE2eeResetTitle">Réinitialiser le coffre Cloud</p>
                                 <p class="cloud-e2ee-desc" data-i18n="cloudE2eeResetWarn">L’ancien coffre chiffré illisible sera remplacé par les données actuellement présentes sur cet appareil. Tes données locales restent intactes.</p>
                                 <div class="cloud-e2ee-field">
@@ -1169,7 +1169,7 @@
                             </form>
 
                             <!-- One-time Recovery Key display card -->
-                            <div id="cloud-e2ee-recovery-card" class="cloud-e2ee-panel is-accent hidden" role="region" aria-labelledby="cloud-e2ee-rk-title">
+                            <div id="cloud-e2ee-recovery-card" class="cloud-e2ee-panel is-accent hidden" hidden role="region" aria-labelledby="cloud-e2ee-rk-title">
                                 <p id="cloud-e2ee-rk-title" class="cloud-e2ee-title" data-i18n="cloudE2eeRkTitle">Enregistre ta clé de récupération (affichée une seule fois)</p>
                                 <p class="cloud-e2ee-desc" data-i18n="cloudE2eeRkDesc">Si tu oublies ton mot de passe AnkiCreator, cette clé permet de récupérer tes données chiffrées.</p>
                                 <code id="cloud-e2ee-rk-value" class="cloud-e2ee-rk-code"></code>
@@ -1189,21 +1189,21 @@
                                         <button type="button" id="btn-cloud-delete-data" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudDeleteAppData">Supprimer les données Cloud AnkiCreator</button>
                                         <button type="button" id="btn-cloud-delete-account" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudDeleteAccount">Supprimer tout mon compte Cloud</button>
                                     </div>
-                                    <div id="cloud-delete-data-confirm" class="cloud-confirm-bar hidden">
+                                    <div id="cloud-delete-data-confirm" class="cloud-confirm-bar hidden" hidden>
                                         <span data-i18n="cloudDeleteAppConfirmMsg">Effacer définitivement la sauvegarde chiffrée AnkiCreator sur le Cloud ?</span>
                                         <div class="cloud-e2ee-btn-row">
                                             <button type="button" id="btn-cloud-delete-data-yes" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudDeleteConfirmYes">Oui, supprimer</button>
                                             <button type="button" id="btn-cloud-delete-data-no" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
                                         </div>
                                     </div>
-                                    <div id="cloud-delete-account-confirm" class="cloud-confirm-bar hidden">
+                                    <div id="cloud-delete-account-confirm" class="cloud-confirm-bar hidden" hidden>
                                         <span data-i18n="cloudDeleteAccountConfirmMsg">Effacer FocusBoard + AnkiCreator sur le Cloud ET supprimer ton compte Google/GitHub de Fuyuu Apps ?</span>
                                         <div class="cloud-e2ee-btn-row">
                                             <button type="button" id="btn-cloud-delete-account-yes" class="prefix-btn cloud-e2ee-danger-btn" data-i18n="cloudDeleteConfirmYes">Oui, supprimer</button>
                                             <button type="button" id="btn-cloud-delete-account-no" class="prefix-btn text-[11px] px-2.5 py-1" data-i18n="cancel">Annuler</button>
                                         </div>
                                     </div>
-                                    <button type="button" id="btn-cloud-delete-reauth" class="prefix-btn cloud-e2ee-danger-btn hidden" data-i18n="cloudDeleteReauthBtn">Confirmer mon identité et supprimer le compte</button>
+                                    <button type="button" id="btn-cloud-delete-reauth" class="prefix-btn cloud-e2ee-danger-btn hidden" hidden data-i18n="cloudDeleteReauthBtn">Confirmer mon identité et supprimer le compte</button>
                                 </div>
                             </details>
                         </div>

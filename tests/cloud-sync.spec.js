@@ -1298,6 +1298,15 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-settings').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-e2ee-setup-form')).toBeVisible();
+        // Only setup panel visible; status says Setup required; Sync now hidden
+        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Setup required|Configuration requise/i);
+        await expect(page.locator('#btn-cloud-sync-now')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-unlock-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-recovery-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-reset-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-recovery-card')).toBeHidden();
+        await expect(page.locator('#cloud-delete-data-confirm')).toBeHidden();
+        await expect(page.locator('#cloud-delete-account-confirm')).toBeHidden();
 
         // Autofill attributes + Show/Hide toggle
         const meta = await page.evaluate(() => ({
@@ -1317,6 +1326,11 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#cloud-e2ee-setup-pass').fill('AnkiPass!2026');
         await page.locator('#btn-cloud-e2ee-setup-submit').click();
         await expect(page.locator('#cloud-e2ee-recovery-card')).toBeVisible();
+        await expect(page.locator('#cloud-e2ee-setup-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-unlock-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-recovery-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-reset-form')).toBeHidden();
+        await expect(page.locator('#btn-cloud-sync-now')).toBeVisible();
         await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
         const recoveryKey = (await page.locator('#cloud-e2ee-rk-value').textContent()).trim();
         expect(recoveryKey).toMatch(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/);
@@ -1329,11 +1343,22 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-cloud-signout').click();
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-e2ee-unlock-form')).toBeVisible();
+        await expect(page.locator('#cloud-sync-status-text')).toContainText(/Vault locked|Coffre verrouillé/i);
+        await expect(page.locator('#btn-cloud-sync-now')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-setup-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-recovery-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-reset-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-recovery-card')).toBeHidden();
         await page.locator('#cloud-e2ee-unlock-pass').fill('WrongPass-9999');
         await page.locator('#btn-cloud-e2ee-unlock-submit').click();
         await expect(page.locator('#cloud-e2ee-unlock-pass')).toHaveAttribute('aria-invalid', 'true');
 
         await page.locator('#btn-cloud-e2ee-use-recovery').click();
+        await expect(page.locator('#cloud-e2ee-recovery-form')).toBeVisible();
+        await expect(page.locator('#cloud-e2ee-setup-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-unlock-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-reset-form')).toBeHidden();
+        await expect(page.locator('#cloud-e2ee-recovery-card')).toBeHidden();
         await page.locator('#cloud-e2ee-recovery-key-input').fill(recoveryKey);
         await page.locator('#cloud-e2ee-recovery-new-pass').fill('AnkiNew!2026');
         await page.locator('#btn-cloud-e2ee-recovery-submit').click();

@@ -2903,8 +2903,18 @@ html[data-theme="pastel"] {
     background-color: #f59e0b;
 }
 
-.cloud-sync-status-dot.is-locked {
+.cloud-sync-status-dot.is-locked,
+.cloud-sync-status-dot.is-setup {
     background-color: #f59e0b;
+}
+
+#cloud-sync-bar [hidden],
+#cloud-sync-bar .hidden,
+.cloud-e2ee-panel.hidden,
+.cloud-e2ee-panel[hidden],
+.cloud-confirm-bar.hidden,
+.cloud-confirm-bar[hidden] {
+    display: none !important;
 }
 
 .cloud-e2ee-panel {
