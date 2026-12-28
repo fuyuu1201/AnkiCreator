@@ -165,7 +165,7 @@
 
         if (hasOwn(p, 'language') && (p.language === 'fr' || p.language === 'en')) out.language = p.language;
         if (hasOwn(p, 'theme') && typeof p.theme === 'string' && VALID_THEMES.has(p.theme)) out.theme = p.theme;
-        if (hasOwn(p, 'minimalMode') && (p.minimalMode === 'dark' || p.minimalMode === 'light')) out.minimalMode = p.minimalMode;
+        if (hasOwn(p, 'minimalMode') && (p.minimalMode === 'dark' || p.minimalMode === 'light')) out.minimalMode = 'dark';
         if (hasOwn(p, 'appMode') && (p.appMode === 'apkg' || p.appMode === 'direct')) out.appMode = p.appMode;
 
         const boolKeys = [
@@ -744,7 +744,7 @@
                 updatedAt: prefsUpdatedAt,
                 language: s.language || (i18n?.getLang?.() === 'en' ? 'en' : 'fr'),
                 theme: s.theme || state.currentTheme || 'forest',
-                minimalMode: s.minimalMode || (safeGetStorage('anki_creator_minimal_mode', 'dark') === 'light' ? 'light' : 'dark'),
+                minimalMode: 'dark',
                 appMode: s.appMode || (state.appMode === 'direct' ? 'direct' : 'apkg'),
                 quickEditMode: Boolean(s.quickEditMode ?? state.quickEditMode),
                 mathKeyboardOpen: Boolean(s.mathKeyboardOpen ?? (safeGetStorage('anki_math_kb_open', '0') === '1')),
@@ -780,7 +780,7 @@
         try {
             const p = merged.preferences || {};
             if (p.language === 'fr' || p.language === 'en') AnkiApp.i18n?.setLang?.(p.language);
-            if (p.minimalMode === 'dark' || p.minimalMode === 'light') AnkiApp.themes?.setMinimalMode?.(p.minimalMode, { animate: false });
+            if (p.minimalMode === 'dark' || p.minimalMode === 'light') AnkiApp.themes?.setMinimalMode?.('dark', { animate: false });
             if (typeof p.theme === 'string' && VALID_THEMES.has(p.theme)) AnkiApp.themes?.applyTheme?.(p.theme);
             if (p.appMode === 'apkg' || p.appMode === 'direct') AnkiApp.exporter?.setMode?.(p.appMode);
             if (typeof p.quickEditMode === 'boolean') AnkiApp.editor?.setQuickEditMode?.(p.quickEditMode);

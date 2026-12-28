@@ -858,11 +858,16 @@ html.pdf-open #pdf-empty-state {
 
 html.pdf-open #forest-backdrop .forest-firefly,
 html.pdf-open #forest-backdrop .forest-sunbeam,
-html.pdf-open #space-starfield .space-star,
+html.pdf-open #space-starfield .space-star:not(:nth-child(3n)),
 html.pdf-open #space-starfield .space-shooting-star,
 html.pdf-open #pastel-room-backdrop .pastel-twinkle {
     display: none !important;
     animation-play-state: paused !important;
+}
+
+html.pdf-open #space-starfield .space-star:nth-child(3n) {
+    animation: none !important;
+    opacity: 0.35 !important;
 }
 
 /* Guidage visuel de l'environnement LaTeX dans le Clavier Math */
@@ -1995,17 +2000,6 @@ dialog#pdf-password-dialog::backdrop {
     --tour-c2-bg: rgba(56, 189, 248, 0.22);
     --tour-c2-fg: #bae6fd;
     --tour-c2-tag-fg: #031522;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] {
-    --tour-c1: #ea580c;
-    --tour-c1-bg: rgba(234, 88, 12, 0.14);
-    --tour-c1-fg: #9a3412;
-    --tour-c1-tag-fg: #ffffff;
-    --tour-c2: #0284c7;
-    --tour-c2-bg: rgba(2, 132, 199, 0.14);
-    --tour-c2-fg: #075985;
-    --tour-c2-tag-fg: #ffffff;
 }
 
 html[data-theme="scrapbook"] {

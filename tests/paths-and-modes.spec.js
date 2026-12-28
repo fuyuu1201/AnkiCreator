@@ -198,6 +198,10 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             page.once('dialog', (d) => d.accept());
             await page.locator('#btn-shortcuts-reset').click();
             await page.locator('#btn-shortcuts-save').click();
+            const moreBtn = page.locator('#btn-prefixes-more');
+            if (await moreBtn.isVisible() && await moreBtn.getAttribute('aria-expanded') === 'false') {
+                await moreBtn.click();
+            }
             await expect(page.locator('#recto-prefixes-bar button.prefix-btn', { hasText: 'Lem' })).toHaveCount(0);
 
             // Import exported JSON config via hidden #config-import-input
@@ -206,6 +210,9 @@ test.describe('Paths merger, Anki/apkg modes & config export', () => {
             await page.locator('#config-import-input').setInputFiles(tmpCfg);
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'scrapbook');
             await page.locator('#btn-close-settings-modal').click();
+            if (await moreBtn.isVisible() && await moreBtn.getAttribute('aria-expanded') === 'false') {
+                await moreBtn.click();
+            }
             await expect(page.locator('#recto-prefixes-bar button.prefix-btn', { hasText: 'Lem' })).toBeVisible();
         } finally {
             try { fs.unlinkSync(tmpCfg); } catch {}

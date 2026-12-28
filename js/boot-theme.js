@@ -12,11 +12,11 @@
         }
         document.documentElement.lang = savedLang;
         var saved = localStorage.getItem('anki_creator_theme') || 'forest';
-        var minimalMode = localStorage.getItem('anki_creator_minimal_mode') === 'light' ? 'light' : 'dark';
+        var minimalMode = 'dark';
         var colors = {
             forest: ['#151c16', 'dark'],
             space: ['#121720', 'dark'],
-            minimal: minimalMode === 'light' ? ['#f6f5f1', 'light'] : ['#141517', 'dark'],
+            minimal: ['#141517', 'dark'],
             scrapbook: ['#f3ede0', 'light'],
             pastel: ['#fff5f8', 'light']
         };

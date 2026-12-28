@@ -1,0 +1,615 @@
+/* ==========================================================================
+   ORGANIC.CSS — couche « matière » (essai, 100 % réversible)
+   Pour annuler : retirer la ligne <link> vers css/organic.css dans index.html.
+   Règle : rien ici ne touche la zone PDF (#pdf-container) : pas d'ombre, pas de grain.
+   Seuls le panneau de gauche et l'en-tête sont habillés.
+   ========================================================================== */
+
+/* ---- 1. Plus d'ombre portée sur le PDF : le panneau est séparé par un filet ---- */
+#left-panel {
+    position: relative;
+    box-shadow: none !important;
+}
+
+html[data-theme="forest"] #left-panel {
+    box-shadow: inset -1px 0 0 var(--f-bevel-hi) !important;
+}
+
+/* ---- 2. Grain de papier sur le panneau (au-dessus du fond, sous le contenu) ---- */
+#left-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.9 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");
+    background-size: 220px 220px;
+}
+
+/* Le contenu reste au-dessus du grain et reçoit tous les clics */
+#left-panel > * {
+    position: relative;
+    z-index: 1;
+}
+
+html[data-theme="scrapbook"] #left-panel::after,
+html[data-theme="pastel"] #left-panel::after {
+    mix-blend-mode: multiply;
+    opacity: 0.22;
+}
+
+/* ---- 3. Taille de texte : le « 10px » devient lisible ---- */
+#left-panel .text-\[10px\] {
+    font-size: 11.5px;
+    line-height: 1.35;
+}
+
+#left-panel .text-\[11px\] {
+    font-size: 12px;
+}
+
+#left-panel .text-xs {
+    font-size: 0.8125rem;
+    line-height: 1.2rem;
+}
+
+
+/* En-tête : boutons ronds un peu plus généreux */
+#app-header .w-6.h-6 {
+    width: 28px;
+    height: 28px;
+}
+
+/* ---- 4. Puces / touches : rayons très légèrement irréguliers (fait main) ---- */
+#left-panel .math-btn:not(.math-glyph-btn),
+#left-panel .prefix-btn {
+    min-height: 26px;
+}
+
+html:not([data-theme="forest"]):not([data-theme="space"]) #left-panel .prefix-btn:nth-child(3n+1) { border-radius: 4px 5px 4px 6px !important; }
+html:not([data-theme="forest"]):not([data-theme="space"]) #left-panel .prefix-btn:nth-child(3n+2) { border-radius: 5px 4px 6px 4px !important; }
+html:not([data-theme="forest"]):not([data-theme="space"]) #left-panel .prefix-btn:nth-child(3n)   { border-radius: 6px 4px 4px 5px !important; }
+
+/* ---- 5. Titres de section : voix « éditoriale » sur les thèmes papier ---- */
+html[data-theme="scrapbook"] #left-panel .drawer-trigger,
+html[data-theme="scrapbook"] #left-panel .compose-label {
+    font-family: 'Newsreader', Georgia, serif;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.98rem;
+    font-weight: 600;
+}
+
+/* ---- 6. Bouton principal : il s'enfonce comme une vraie touche ---- */
+#btn-submit {
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28) !important;
+}
+
+#btn-submit:not(:disabled):active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0.28) !important;
+}
+
+/* ---- 7. Zone de saisie : léger creux, comme un feuillet encastré ---- */
+#left-panel textarea {
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+/* ---- 8. La police pixel du zoom ne doit pas jurer avec les thèmes Minimal ---- */
+html[data-theme="minimal"] #pdf-zoom-controls,
+html[data-theme="minimal"] #pdf-zoom-controls * {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace !important;
+}
+
+/* ==========================================================================
+   v2 — pied de page allégé, hiérarchie typographique unique, en-tête recentré
+   ========================================================================== */
+
+/* ---- A. Pied de page : plus de ligne de raccourcis (infobulles + aide « ? ») ---- */
+#left-panel-footer > div:has(> .footer-kbd-hint) {
+    display: none !important;
+}
+#left-panel-footer {
+    padding: 14px 14px 16px !important;
+}
+#left-panel-footer #apkg-export-bar {
+    padding: 7px 10px !important;
+    margin-bottom: 12px !important;
+    gap: 10px !important;
+}
+#left-panel-footer #apkg-export-bar button {
+    min-height: 30px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+#left-panel-footer .flex.items-stretch {
+    gap: 12px !important;
+}
+#left-panel-footer #btn-submit,
+#left-panel-footer #btn-undo {
+    min-height: 44px;
+}
+#left-panel-footer #btn-undo {
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+/* ---- B. En-tête : logo + titre alignés au centre, titre lisible ---- */
+#header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#btn-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+}
+#brand-text {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+#left-panel #app-title {
+    margin: 0;
+    line-height: 1.3 !important;
+    padding: 0 !important;
+    font-size: 1.0625rem !important;
+    letter-spacing: 0.01em;
+}
+html[data-theme="forest"] #app-title,
+html[data-theme="space"] #app-title,
+html[data-theme="pastel"] #app-title {
+    font-size: 0.95rem !important;     /* Silkscreen : net à 15-16 px */
+    letter-spacing: 0.03em;
+    padding-top: 2px !important;       /* compense le haut de casse trop haut du pixel font */
+}
+html[data-theme="scrapbook"] #app-title,
+html[data-theme="minimal"] #app-title {
+    font-family: 'Newsreader', Georgia, serif !important;
+    font-size: 1.25rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.25 !important;
+    padding: 0 !important;
+    transform: translateY(2px);        /* centrage optique : Newsreader a de hautes descendantes */
+}
+#header-brand .header-logo,
+#header-brand [id^="logo-"] {
+    align-self: center;
+}
+
+
+/* ---- C. UNE seule hiérarchie de titres dans le panneau ----
+   Niveau 1 : Configuration · Tags · Clavier Math · Recto · Verso (même police, même taille)
+   Niveau 2 : étiquettes secondaires (Modèle…, LaTeX, Maths) en mono discret          */
+#btn-toggle-config .truncate,
+#btn-toggle-config > span,
+#btn-toggle-tags > span,
+#btn-toggle-math > .truncate,
+#btn-toggle-math [data-i18n="mathKbHeading"],
+#btn-toggle-config [data-i18n="configHeading"] {
+    font: inherit !important;
+    letter-spacing: inherit !important;
+    text-transform: inherit !important;
+}
+
+/* Forêt + Studio Pastel : pixel partout */
+html[data-theme="forest"] #btn-toggle-config,
+html[data-theme="forest"] #btn-toggle-tags,
+html[data-theme="forest"] #btn-toggle-math,
+html[data-theme="forest"] .compose-label,
+html[data-theme="pastel"] #btn-toggle-config,
+html[data-theme="pastel"] #btn-toggle-tags,
+html[data-theme="pastel"] #btn-toggle-math,
+html[data-theme="pastel"] .compose-label {
+    font-family: 'Silkscreen', monospace !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+}
+
+/* Système : mono majuscule déjà cohérent, on aligne juste la taille */
+html[data-theme="space"] #btn-toggle-config,
+html[data-theme="space"] #btn-toggle-tags,
+html[data-theme="space"] #btn-toggle-math,
+html[data-theme="space"] .compose-label {
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+}
+
+/* Carnet + Minimal (sombre et clair) : serif éditorial partout, y compris Tags et Clavier Math */
+html[data-theme="scrapbook"] #btn-toggle-config,
+html[data-theme="scrapbook"] #btn-toggle-tags,
+html[data-theme="scrapbook"] #btn-toggle-math,
+html[data-theme="scrapbook"] .compose-label,
+html[data-theme="minimal"] #btn-toggle-config,
+html[data-theme="minimal"] #btn-toggle-tags,
+html[data-theme="minimal"] #btn-toggle-math,
+html[data-theme="minimal"] .compose-label {
+    font-family: 'Newsreader', Georgia, serif !important;
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+/* Niveau 2 : le petit tag « LaTeX » et « Maths » restent discrets, jamais plus gros que le titre */
+.math-latex-tag {
+    font-size: 10.5px !important;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+}
+
+/* ==========================================================================
+   v4 — barre latérale apaisée, puces sur 1 ligne, 1 détail par thème, guidage 1re action
+   ========================================================================== */
+
+/* ---- Calm the sidebar : bordures adoucies, tiroirs secondaires plus discrets ---- */
+#left-panel .sidebar-section {
+    border-bottom-width: 1px !important;
+    box-shadow: none !important;
+}
+#btn-toggle-tags,
+#btn-toggle-math {
+    opacity: 0.82;
+    transition: opacity 0.15s ease;
+}
+#btn-toggle-tags:hover,
+#btn-toggle-math:hover,
+#btn-toggle-tags[aria-expanded="true"],
+#btn-toggle-math[aria-expanded="true"] {
+    opacity: 1;
+}
+#recto-section,
+#verso-section {
+    padding: 0.7rem 0.875rem;
+    gap: 0.5rem;
+}
+
+/* ---- Puces Recto sur 1 seule ligne quand repliées ---- */
+#recto-prefixes-bar {
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+#recto-prefixes-bar.is-expanded {
+    flex-wrap: wrap;
+    overflow: visible;
+}
+#recto-prefixes-bar .prefix-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+#btn-prefixes-more {
+    opacity: 0.85;
+    font-weight: 600;
+}
+#btn-prefixes-more:hover {
+    opacity: 1;
+}
+
+/* ---- 1 détail subtil de barre latérale par thème ---- */
+/* Carnet : lignes horizontales de cahier alignées dans Recto/Verso */
+html[data-theme="scrapbook"] #card-front,
+html[data-theme="scrapbook"] #card-back {
+    line-height: 1.5rem !important;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.5rem - 1px),
+        rgba(35, 76, 140, 0.10) calc(1.5rem - 1px),
+        rgba(35, 76, 140, 0.10) 1.5rem
+    ) !important;
+    background-attachment: local !important;
+    background-position: 0 0.625rem !important;
+}
+
+/* Forêt Enchantée : petite feuille pixel centrée sur le séparateur Recto / Verso */
+html[data-theme="forest"] #recto-section {
+    position: relative;
+    border-bottom: 1px solid #304031 !important;
+}
+html[data-theme="forest"] #recto-section::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 14px;
+    height: 11px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background-color: #1a231b;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 11' shape-rendering='crispEdges'><rect x='6' y='2' width='2' height='1' fill='%2393be76'/><rect x='4' y='3' width='6' height='2' fill='%237eaa65'/><rect x='3' y='5' width='8' height='2' fill='%236f9c54'/><rect x='4' y='7' width='6' height='1' fill='%23587d45'/><rect x='6' y='8' width='2' height='2' fill='%23eab85c'/></svg>");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 14px 11px;
+}
+
+/* Espace : ligne de télémétrie en pointillés cyan */
+html[data-theme="space"] #recto-section {
+    border-bottom: 1px dashed rgba(92, 207, 230, 0.28) !important;
+}
+
+/* Minimal : filet vertical net à gauche de la section active */
+html[data-theme="minimal"] #recto-section:focus-within,
+html[data-theme="minimal"] #verso-section:focus-within {
+    box-shadow: inset 2px 0 0 rgba(216, 220, 228, 0.45);
+}
+
+/* Studio Pastel : couture pointillée rose douce entre Recto / Verso */
+html[data-theme="pastel"] #recto-section {
+    border-bottom: 1.5px dashed rgba(217, 87, 142, 0.32) !important;
+}
+
+/* ---- Guider la première action quand aucun PDF n'est ouvert ---- */
+html:not(.pdf-open) #btn-open-pdf {
+    border-color: var(--c-primary) !important;
+    background-color: color-mix(in srgb, var(--c-primary) 16%, var(--c-well)) !important;
+    color: var(--c-text) !important;
+}
+html:not(.pdf-open) #btn-target-recto,
+html:not(.pdf-open) #btn-target-verso,
+html:not(.pdf-open) #btn-quick-edit,
+html:not(.pdf-open) #verso-container:has(#verso-placeholder) {
+    opacity: 0.52;
+    transition: opacity 0.16s ease;
+}
+html:not(.pdf-open) #btn-target-recto:hover,
+html:not(.pdf-open) #btn-target-verso:hover,
+html:not(.pdf-open) #btn-quick-edit:hover,
+html:not(.pdf-open) #verso-container:has(#verso-placeholder):hover,
+html:not(.pdf-open) #verso-container:has(#verso-placeholder):focus-within {
+    opacity: 0.95;
+}
+
+/* ==========================================================================
+   v3 — zones de saisie « en creux » (essai) + fonds des thèmes sans PDF
+   ========================================================================== */
+
+/* Creux : ombre intérieure en haut/à gauche, liseré de lumière en bas (sauf Pastel, déjà en creux) */
+html:not([data-theme="pastel"]) #left-panel textarea,
+html:not([data-theme="pastel"]) #left-panel select {
+    box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.28),
+        inset 1px 0 2px rgba(0, 0, 0, 0.12),
+        0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+html[data-theme="scrapbook"] #left-panel textarea {
+    box-shadow:
+        inset 0 2px 4px rgba(70, 50, 25, 0.16),
+        inset 1px 0 2px rgba(70, 50, 25, 0.07),
+        0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+/* ==========================================================================
+   FONDS SANS PDF — deux couches sous le contenu (jamais au-dessus du PDF)
+   ::before = lumières (dérivent très lentement)   ::after = bords sombres + grain (fixes)
+   ========================================================================== */
+#right-panel::before,
+#right-panel::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+}
+#right-panel::before {
+    inset: -18%;
+    will-change: transform;
+    animation: bg-drift 90s ease-in-out infinite alternate;
+}
+#right-panel::after {
+    inset: 0;
+}
+@keyframes bg-drift {
+    0%   { transform: translate3d(-3%, -2%, 0) scale(1); }
+    50%  { transform: translate3d(2.5%, 3%, 0) scale(1.07); }
+    100% { transform: translate3d(4%, -2%, 0) scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #right-panel::before { animation: none; }
+}
+
+/* Espace : nébuleuses cyan + violette */
+html[data-theme="space"] #right-panel::before {
+    background:
+        radial-gradient(ellipse 34% 30% at 68% 32%, rgba(92, 207, 230, 0.16), transparent 70%),
+        radial-gradient(ellipse 32% 28% at 30% 70%, rgba(150, 120, 235, 0.13), transparent 70%);
+}
+html[data-theme="space"] #right-panel::after {
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(4, 7, 14, 0.5) 100%);
+}
+
+/* Minimal sombre : lueur chaude + reflet froid */
+html[data-theme="minimal"] #right-panel::before {
+    background:
+        radial-gradient(ellipse 34% 30% at 50% 42%, rgba(255, 238, 215, 0.075), transparent 70%),
+        radial-gradient(ellipse 28% 26% at 72% 70%, rgba(120, 145, 200, 0.055), transparent 70%);
+}
+html[data-theme="minimal"] #right-panel::after {
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+/* Forêt : lueur de lanterne dorée + sous-bois vert, qui dérivent */
+html[data-theme="forest"] #right-panel::before {
+    background:
+        radial-gradient(ellipse 30% 28% at 62% 38%, rgba(246, 216, 120, 0.12), transparent 70%),
+        radial-gradient(ellipse 34% 30% at 30% 68%, rgba(120, 180, 100, 0.11), transparent 70%);
+}
+html[data-theme="forest"] #right-panel::after {
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(3, 8, 4, 0.45) 100%);
+}
+
+/* Carnet : papier fixe (pas d'animation), bords de bureau + grain */
+html[data-theme="scrapbook"] #right-panel::before {
+    animation: none;
+    inset: 0;
+    background: radial-gradient(ellipse 55% 45% at 45% 40%, rgba(255, 252, 240, 0.7), transparent 75%);
+}
+html[data-theme="scrapbook"] #right-panel::after {
+    background:
+        radial-gradient(ellipse at center, transparent 52%, rgba(96, 66, 34, 0.2) 100%),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.27  0 0 0 0 0.16  0 0 0 0.3 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+    background-size: 100% 100%, 200px 200px;
+}
+html[data-theme="pastel"] #right-panel::before { display: none; }
+
+/* ---- Décor : on garde l'essentiel, on enlève ce qui ressemble à des boutons ou qui charge ---- */
+.minimal-empty-kbd,
+.pastel-stamps-row {
+    display: none !important;
+}
+.pastel-sprite-tr,
+.pastel-sprite-br,
+html[data-theme="scrapbook"] .scrapbook-aplus-stamp {
+    display: none !important;
+}
+
+/* ---- Compositions distinctes par thème (plus de diagonale copiée-collée) ---- */
+
+/* Studio Pastel : guirlande + nœud centré en haut, grenouille posée sur le bord bas */
+html[data-theme="pastel"] .pastel-sprite-tl {
+    top: 46px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 88px !important;
+    height: 74px !important;
+}
+html[data-theme="pastel"] .pastel-sprite-bl {
+    bottom: 4px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 104px !important;
+    height: 68px !important;
+}
+@media (max-height: 680px) {
+    html[data-theme="pastel"] .pastel-sprite-tl,
+    html[data-theme="pastel"] .pastel-sprite-bl {
+        display: none !important;
+    }
+}
+
+/* Carnet : carte Bluebell et cluster épinglés le long de la marge droite, angles opposés */
+html[data-theme="scrapbook"] .scrapbook-bluebell-card {
+    left: auto !important;
+    right: 20px !important;
+    top: 52px !important;
+    transform: rotate(4deg);
+}
+html[data-theme="scrapbook"] .scrapbook-corner-cluster {
+    right: 24px !important;
+    bottom: 16px !important;
+    transform: rotate(-3deg);
+}
+
+/* Rien ne doit réagir au survol s'il n'est pas cliquable */
+html[data-theme="pastel"]:not(.pdf-open) .pastel-sprite,
+html[data-theme="pastel"]:not(.pdf-open) .pastel-empty-card,
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-bluebell-card,
+html[data-theme="scrapbook"]:not(.pdf-open) .scrapbook-corner-cluster {
+    pointer-events: none !important;
+}
+html[data-theme="pastel"] .pastel-sprite:hover,
+html[data-theme="pastel"] .pastel-empty-card:hover,
+html[data-theme="scrapbook"] .scrapbook-bluebell-card:hover {
+    transform: none !important;
+}
+
+/* ---- Arrière-plans avec un PDF ouvert (aucune animation lourde, jamais au-dessus du PDF) ---- */
+html.pdf-open #right-panel::before {
+    animation: none !important;
+}
+html.pdf-open #forest-backdrop > svg,
+html.pdf-open .scrapbook-bluebell-card,
+html.pdf-open .scrapbook-corner-cluster,
+html.pdf-open .pastel-lace-top {
+    pointer-events: none !important;
+}
+/* Studio Pastel : dentelle douce en haut, sprites retirés derrière les pages */
+html[data-theme="pastel"].pdf-open .pastel-lace-top {
+    opacity: 0.85;
+}
+html[data-theme="pastel"].pdf-open .pastel-sprite-tl,
+html[data-theme="pastel"].pdf-open .pastel-sprite-bl {
+    display: none !important;
+}
+/* Forêt Enchantée : lianes en haut et silhouette d'arbres/sol adoucis en bas */
+html[data-theme="forest"].pdf-open #forest-backdrop > svg:not(.bottom-0) {
+    opacity: 0.45 !important;
+}
+html[data-theme="forest"].pdf-open #forest-backdrop > svg.bottom-0 {
+    opacity: 0.52 !important;
+}
+/* Carnet : carte Bluebell & cluster très doux dans la marge droite sur grand écran */
+html[data-theme="scrapbook"].pdf-open .scrapbook-bluebell-card,
+html[data-theme="scrapbook"].pdf-open .scrapbook-corner-cluster {
+    opacity: 0.42;
+}
+@media (max-width: 1199px) {
+    html[data-theme="scrapbook"].pdf-open .scrapbook-bluebell-card,
+    html[data-theme="scrapbook"].pdf-open .scrapbook-corner-cluster {
+        display: none !important;
+    }
+}
+@media (max-width: 1024px) {
+    html.pdf-open #forest-backdrop > svg,
+    html.pdf-open .scrapbook-bluebell-card,
+    html.pdf-open .scrapbook-corner-cluster {
+        display: none !important;
+    }
+}
+html.is-touch.pdf-open #forest-backdrop > svg,
+html.is-touch.pdf-open .scrapbook-bluebell-card,
+html.is-touch.pdf-open .scrapbook-corner-cluster {
+    display: none !important;
+}
+
+/* ---- Sélecteur de thèmes : aperçus miniatures de chaque univers, 1 seule ligne ---- */
+#settings-modal .anki-modal-card {
+    max-width: 620px;
+}
+.theme-preview-svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 96 / 58;
+    border-radius: 5px;
+    display: block;
+    border: 1px solid color-mix(in srgb, var(--c-border) 80%, transparent);
+}
+#theme-picker-grid .theme-card {
+    padding: 0.35rem;
+    gap: 0.35rem;
+}
+#theme-picker-grid .theme-card.is-active {
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary) 35%, transparent);
+}
+#theme-picker-grid .theme-card:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+@media (min-width: 520px) {
+    #theme-picker-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+    }
+}
+@media (max-width: 519px) {
+    #theme-picker-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        gap: 8px;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+    #theme-picker-grid .theme-card {
+        flex: 0 0 104px;
+        scroll-snap-align: start;
+    }
+}

@@ -9,14 +9,10 @@
     }
 
     const THEME_ORDER = ['forest', 'space', 'minimal', 'scrapbook', 'pastel'];
-    const THEME_CYCLE = ['forest', 'space', 'minimal-dark', 'minimal-light', 'scrapbook', 'pastel'];
+    const THEME_CYCLE = ['forest', 'space', 'minimal-dark', 'scrapbook', 'pastel'];
     const MINIMAL_MODE_STORAGE_KEY = 'anki_creator_minimal_mode';
 
     let minimalMode = 'dark';
-    try {
-        const savedMode = localStorage.getItem(MINIMAL_MODE_STORAGE_KEY);
-        if (savedMode === 'light' || savedMode === 'dark') minimalMode = savedMode;
-    } catch {}
 
     let minimalSwitchTimer = null;
 
@@ -309,7 +305,7 @@
     // --- Sélecteur visuel de thèmes dans Paramètres ---
     const getActiveThemeChoice = () => {
         if (state.currentTheme === 'minimal') {
-            return minimalMode === 'light' ? 'minimal-light' : 'minimal-dark';
+            return 'minimal-dark';
         }
         return state.currentTheme || 'forest';
     };
@@ -329,8 +325,8 @@
         syncThemePickerUi();
     };
 
-    const setMinimalMode = (mode, { animate = false } = {}) => {
-        const nextMode = mode === 'light' ? 'light' : 'dark';
+    const setMinimalMode = (_mode, { animate = false } = {}) => {
+        const nextMode = 'dark';
         minimalMode = nextMode;
         state.minimalMode = nextMode;
 
@@ -349,7 +345,7 @@
         AnkiApp.cloudSync?.markPrefsDirty?.();
 
         if (state.currentTheme === 'minimal') {
-            updateBrowserThemeColor(nextMode === 'light' ? '#f6f5f1' : '#141517', nextMode);
+            updateBrowserThemeColor('#141517', 'dark');
         }
     };
 
@@ -480,7 +476,7 @@
 
     const getCurrentThemeChoice = () => {
         if (state.currentTheme === 'minimal') {
-            return minimalMode === 'light' ? 'minimal-light' : 'minimal-dark';
+            return 'minimal-dark';
         }
         return state.currentTheme;
     };
@@ -490,8 +486,7 @@
         const nextMap = {
             forest: 'themeNextSpace',
             space: 'themeNextMinimalDark',
-            'minimal-dark': 'themeNextMinimalLight',
-            'minimal-light': 'themeNextScrapbook',
+            'minimal-dark': 'themeNextScrapbook',
             scrapbook: 'themeNextPastel',
             pastel: 'themeNextForest'
         };
@@ -499,10 +494,7 @@
     };
 
     const applyThemeChoice = (choice) => {
-        if (choice === 'minimal-light') {
-            setMinimalMode('light', { animate: state.currentTheme === 'minimal' });
-            applyTheme('minimal');
-        } else if (choice === 'minimal-dark') {
+        if (choice === 'minimal-dark' || choice === 'minimal-light') {
             setMinimalMode('dark', { animate: state.currentTheme === 'minimal' });
             applyTheme('minimal');
         } else if (THEME_ORDER.includes(choice)) {
@@ -531,7 +523,7 @@
 
         document.title = AnkiApp.i18n ? AnkiApp.i18n.t('appPageTitle') : 'AnkiCreator: PDF to Anki Flashcards Creator';
         if (validTheme === 'minimal') {
-            updateBrowserThemeColor(minimalMode === 'light' ? '#f6f5f1' : '#141517', minimalMode);
+            updateBrowserThemeColor('#141517', 'dark');
         } else {
             updateBrowserThemeColor(meta.themeColor, meta.colorScheme);
         }

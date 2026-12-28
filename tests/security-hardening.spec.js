@@ -104,7 +104,7 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         await page.waitForTimeout(300);
 
         const cachedHtml = await page.evaluate(async () => {
-            const cache = await caches.open('ankicreator-v86-offline-1');
+            const cache = await caches.open('ankicreator-v93-offline-1');
             const res = await cache.match('./index.html');
             return res ? (await res.text()).slice(0, 80) : null;
         });

@@ -75,7 +75,7 @@
         const currentLang = i18n?.getLang?.() === 'en' ? 'en' : 'fr';
         const validThemes = AnkiApp.themes?.THEME_ORDER || ['forest', 'space', 'minimal', 'scrapbook', 'pastel'];
         const currentTheme = validThemes.includes(state.currentTheme) ? state.currentTheme : 'forest';
-        const minimalMode = readStorage('anki_creator_minimal_mode', 'dark') === 'light' ? 'light' : 'dark';
+        const minimalMode = 'dark';
         const appMode = state.appMode === 'direct' ? 'direct' : 'apkg';
         const quickEditMode = Boolean(state.quickEditMode);
         const mathKeyboardOpen = readStorage('anki_math_kb_open', '0') === '1';
@@ -175,10 +175,8 @@
             : BASE_DEFAULTS.language;
         AnkiApp.i18n?.setLang?.(language);
 
-        // 2. Variante clair/sombre du thème Minimal
-        const minimalMode = (settings.minimalMode === 'dark' || settings.minimalMode === 'light')
-            ? settings.minimalMode
-            : BASE_DEFAULTS.minimalMode;
+        // 2. Minimal mode normalisé vers 'dark' (Minimal clair supprimé ; les anciennes configs 'light' restent compatibles)
+        const minimalMode = 'dark';
         AnkiApp.themes?.setMinimalMode?.(minimalMode, { animate: false });
 
         // 3. Thème principal

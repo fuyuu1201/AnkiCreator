@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v86-offline-1';
+const CACHE_NAME = 'ankicreator-v93-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
     './css/tailwind-offline.css',
     './css/base.css',
     './css/themes.css',
+    './css/organic.css',
     './lib/fonts/silkscreen-latin-400.woff2',
     './lib/fonts/silkscreen-latin-700.woff2',
     './lib/fonts/silkscreen-latin-ext-400.woff2',

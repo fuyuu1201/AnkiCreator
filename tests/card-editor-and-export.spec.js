@@ -21,10 +21,17 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
         await page.locator('#btn-shortcuts-save').click();
 
         await expect(page.locator('#recto-shortcuts-dialog')).not.toHaveAttribute('open', '');
+        const moreBtn = page.locator('#btn-prefixes-more');
+        if (await moreBtn.isVisible() && await moreBtn.getAttribute('aria-expanded') === 'false') {
+            await moreBtn.click();
+        }
         await expect(page.locator('#recto-prefixes-bar button.prefix-btn', { hasText: 'Cor' })).toBeVisible();
 
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        if (await moreBtn.isVisible() && await moreBtn.getAttribute('aria-expanded') === 'false') {
+            await moreBtn.click();
+        }
         await expect(page.locator('#recto-prefixes-bar button.prefix-btn', { hasText: 'Cor' })).toBeVisible();
 
         // Clicking the persisted custom chip works
@@ -294,7 +301,7 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Draft auto-save persists across reload, Ctrl/Meta+Enter submits & daily counter tracks cards', async ({ page }) => {
+    test('Draft auto-save persists across reload, Ctrl/Meta+Enter submits & Undo removes card from queue', async ({ page }) => {
         const errors = await openApp(page);
 
         await page.locator('#card-front').fill('Saved draft question');
@@ -309,11 +316,10 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
         // Submit using keyboard shortcut (Ctrl+Enter)
         await page.locator('#card-back').press('Control+Enter');
         await expect(page.locator('#apkg-queue-count')).toContainText('1');
-        await expect(page.locator('#daily-card-counter')).toContainText('1');
 
-        // Undo decrements queue & daily counter
+        // Undo removes the card from the queue
         await page.locator('#btn-undo').click();
-        await expect(page.locator('#daily-card-counter')).toContainText('0');
+        await expect(page.locator('#apkg-queue-count')).toContainText('0');
 
         expect(errors).toEqual([]);
     });

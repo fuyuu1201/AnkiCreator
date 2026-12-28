@@ -583,6 +583,8 @@
     const shortcutsFeedbackEl = document.getElementById('recto-shortcuts-feedback');
 
     let draftShortcuts = [];
+    let prefixesExpanded = false;
+    const VISIBLE_PREFIX_LIMIT = 5;
 
     const setShortcutsFeedback = (msg = '') => {
         if (!shortcutsFeedbackEl) return;
@@ -599,7 +601,14 @@
         if (!prefixesBar) return;
         prefixesBar.innerHTML = '';
 
-        rectoShortcuts.forEach((shortcut) => {
+        const hasOverflow = rectoShortcuts.length > VISIBLE_PREFIX_LIMIT;
+        const shown = (hasOverflow && !prefixesExpanded)
+            ? rectoShortcuts.slice(0, VISIBLE_PREFIX_LIMIT)
+            : rectoShortcuts;
+
+        prefixesBar.classList.toggle('is-expanded', prefixesExpanded || !hasOverflow);
+
+        shown.forEach((shortcut) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'prefix-btn text-[10px] px-2 py-0.5';
@@ -608,6 +617,26 @@
             btn.addEventListener('click', () => insertPrefix(shortcut.text));
             prefixesBar.appendChild(btn);
         });
+
+        if (hasOverflow) {
+            const moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.id = 'btn-prefixes-more';
+            moreBtn.className = 'prefix-btn prefix-more-btn text-[10px] px-2 py-0.5';
+            moreBtn.setAttribute('aria-expanded', prefixesExpanded ? 'true' : 'false');
+            const hiddenCount = rectoShortcuts.length - VISIBLE_PREFIX_LIMIT;
+            moreBtn.textContent = prefixesExpanded
+                ? (t('lessShortcutsLabel') || '−')
+                : (t('moreShortcutsLabel', { n: hiddenCount }) || `+${hiddenCount}`);
+            moreBtn.title = prefixesExpanded
+                ? (t('lessShortcutsTitle') || 'Réduire les raccourcis')
+                : (t('moreShortcutsTitle') || 'Afficher les autres raccourcis');
+            moreBtn.addEventListener('click', () => {
+                prefixesExpanded = !prefixesExpanded;
+                renderRectoPrefixesBar();
+            });
+            prefixesBar.appendChild(moreBtn);
+        }
 
         const customizeBtn = document.createElement('button');
         customizeBtn.type = 'button';

@@ -75,35 +75,6 @@ html[data-theme="minimal"][data-minimal-mode="dark"] {
     --m-canvas-grid: rgba(236, 234, 228, 0.04);
 }
 
-/* 3b. Minimal Light — Papier d'architecte calme */
-html[data-theme="minimal"][data-minimal-mode="light"] {
-    color-scheme: light;
-    --c-bg: #f1efe9;
-    --c-panel: #f6f5f1;
-    --c-well: #efede7;
-    --c-border: #d6d2c8;
-    --c-border-soft: #e3e0d7;
-    --c-primary: #445676;
-    --c-secondary: #374763;
-    --c-text: #1d1c1a;
-    --c-muted: #52504b;
-    --c-dim: #615e58;
-    --c-accent-fg: #faf9f6;
-    --c-header: #f6f5f1;
-    --c-glow: rgba(68, 86, 118, 0.14);
-    --c-shadow: rgba(29, 28, 26, 0.08);
-    --c-focus-bg: #faf9f6;
-    --m-surface-hover: #eae8e1;
-    --m-surface-active: #e2dfd7;
-    --m-hairline: rgba(29, 28, 26, 0.1);
-    --m-hairline-strong: rgba(29, 28, 26, 0.18);
-    --m-ring: rgba(68, 86, 118, 0.2);
-    --m-elev-shadow: 0 1px 3px rgba(29, 28, 26, 0.06), 0 10px 26px rgba(29, 28, 26, 0.08);
-    --m-card-shadow: 0 1px 3px rgba(29, 28, 26, 0.07), 0 12px 32px rgba(29, 28, 26, 0.1);
-    --m-toolbar-bg: rgba(246, 245, 241, 0.9);
-    --m-canvas-grid: rgba(29, 28, 26, 0.055);
-}
-
 /* 4. Carnet — Feuille quadrillée & marge crème à l'encre cobalt */
 html[data-theme="scrapbook"] {
     color-scheme: light;
@@ -592,8 +563,8 @@ html[data-theme="forest"] #forest-backdrop {
     bottom: 24px;
     left: -10%;
     width: 120%;
-    height: 68px;
-    background: radial-gradient(ellipse at 50% 60%, rgba(168, 212, 138, 0.08) 0%, rgba(135, 214, 192, 0.03) 55%, transparent 80%);
+    height: 76px;
+    background: radial-gradient(ellipse at 50% 60%, rgba(168, 212, 138, 0.13) 0%, rgba(135, 214, 192, 0.055) 55%, transparent 80%);
 }
 
 .forest-firefly {
@@ -798,6 +769,35 @@ html[data-theme="space"] #space-starfield {
     background: linear-gradient(90deg, rgba(92, 207, 230, 0) 0%, rgba(92, 207, 230, 0.9) 100%);
     transform: rotate(-26deg);
     opacity: 0;
+}
+
+.space-deco-obj {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0.96;
+}
+
+.space-orbit-arc {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+html.pdf-open .space-deco-obj,
+html.pdf-open .space-orbit-arc {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .space-deco-moon {
+        animation: space-float 8s ease-in-out infinite;
+    }
+
+    .space-deco-rocket {
+        animation: space-float 7s ease-in-out -2.5s infinite;
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1021,48 +1021,7 @@ html[data-theme="minimal"] #lang-switcher button.bg-theme-accent * {
     color: var(--c-secondary) !important;
 }
 
-/* Contraste garanti sur Minimal Light */
-html[data-theme="minimal"][data-minimal-mode="light"] .text-white {
-    color: var(--c-text) !important;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-theme-accent *,
-html[data-theme="minimal"][data-minimal-mode="light"] .capture-del-btn,
-html[data-theme="minimal"][data-minimal-mode="light"] .capture-edit-btn,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-submit,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-submit *,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-download-apkg,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-download-apkg *,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-shortcuts-save,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-shortcuts-save *,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-math-shortcuts-save,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-apkg-paths-merge,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save.bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] #btn-ann-save-split.bg-theme-accent {
-    color: #faf9f6 !important;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] #mode-switcher button.bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] #mode-switcher button.bg-theme-accent *,
-html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent,
-html[data-theme="minimal"][data-minimal-mode="light"] #lang-switcher button.bg-theme-accent * {
-    color: var(--c-secondary) !important;
-}
-
-html[data-theme="minimal"][data-minimal-mode="light"] .text-gray-200 { color: #363530 !important; }
-html[data-theme="minimal"][data-minimal-mode="light"] .text-green-400 { color: #166534 !important; }
-html[data-theme="minimal"][data-minimal-mode="light"] .text-red-400 { color: #b91c1c !important; }
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-green-500\/20 {
-    background-color: rgba(22, 163, 74, 0.1) !important;
-    border-color: rgba(22, 163, 74, 0.25) !important;
-}
-html[data-theme="minimal"][data-minimal-mode="light"] .bg-red-500\/20 {
-    background-color: rgba(220, 38, 38, 0.1) !important;
-    border-color: rgba(220, 38, 38, 0.28) !important;
-}
-
-/* Planche d'architecte (état vide Minimal Light & Minimal Dark — zéro animation oisive) */
+/* Planche d'architecte (état vide Minimal — zéro animation oisive) */
 .minimal-drafting-sheet {
     position: relative;
     width: min(320px, 84vw);

@@ -119,6 +119,7 @@
     <link rel="stylesheet" href="css/tailwind-offline.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/themes.css">
+    <link rel="stylesheet" href="css/organic.css">
 
     <!-- Chargeur hors-ligne (lib/ local prioritaire, repli CDN automatique) -->
     <script src="js/offline-loader.js"></script>
@@ -230,7 +231,9 @@
                 </div>
                 </button>
 
-                <h1 id="app-title" class="text-xs font-bold tracking-wider truncate">Anki Creator</h1>
+                <div id="brand-text" class="flex flex-col justify-center min-w-0">
+                    <h1 id="app-title" class="text-xs font-bold tracking-wider truncate">AnkiCreator</h1>
+                </div>
             </div>
 
             <div id="header-actions" class="flex items-center gap-1 shrink-0">
@@ -523,11 +526,11 @@
                 </div>
             </div>
             <div class="flex items-stretch gap-2">
-                <button type="button" id="btn-undo" disabled class="prefix-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-40 disabled:pointer-events-none" title="Annuler la dernière action (Cmd/Ctrl + Z)" data-i18n-title="undoTitle">
+                <button type="button" id="btn-undo" disabled title="⌘/Ctrl + Z" class="prefix-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-40 disabled:pointer-events-none" title="Annuler la dernière action (Cmd/Ctrl + Z)" data-i18n-title="undoTitle">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
                     <span data-i18n="undoBtn">Annuler</span>
                 </button>
-                <button type="button" id="btn-submit" class="flex-1 font-bold py-2 rounded-lg shadow transition-colors flex items-center justify-center gap-2">
+                <button type="button" id="btn-submit" title="⌘/Ctrl + Entrée" class="flex-1 font-bold py-2 rounded-lg shadow transition-colors flex items-center justify-center gap-2">
                     Créer la carte
                 </button>
             </div>
@@ -536,9 +539,6 @@
                     <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Entrée</kbd> Valider ·
                     <kbd class="bg-theme-dark px-1 rounded border border-theme-border">⌘/Ctrl + Z</kbd> Annuler
                 </div>
-                <button type="button" id="daily-card-counter" class="ml-auto inline-flex items-center gap-1 text-[10px] font-mono text-gray-400 hover:text-theme-accent px-1.5 py-0.5 rounded bg-theme-dark border border-theme-border shrink-0 transition-colors" title="0 cards created today">
-                    <span>0 ajd</span>
-                </button>
             </div>
         </div>
     </div>
@@ -586,22 +586,22 @@
             <div class="forest-mist-layer"></div>
 
             <svg class="absolute bottom-0 left-0 w-full h-44" viewBox="0 0 320 72" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
-                <g fill="#1c271e">
+                <g fill="#283b2b">
                     <rect x="26" y="28" width="2" height="34"/><rect x="25" y="30" width="4" height="3"/><rect x="23" y="34" width="8" height="4"/><rect x="21" y="39" width="12" height="5"/><rect x="19" y="45" width="16" height="6"/>
                     <rect x="88" y="24" width="2" height="38"/><rect x="87" y="26" width="4" height="3"/><rect x="85" y="30" width="8" height="4"/><rect x="83" y="35" width="12" height="5"/><rect x="81" y="41" width="16" height="6"/><rect x="79" y="48" width="20" height="6"/>
                     <rect x="228" y="26" width="2" height="36"/><rect x="227" y="28" width="4" height="3"/><rect x="225" y="32" width="8" height="4"/><rect x="223" y="37" width="12" height="5"/><rect x="221" y="43" width="16" height="6"/>
                     <rect x="288" y="22" width="2" height="40"/><rect x="287" y="24" width="4" height="3"/><rect x="285" y="28" width="8" height="4"/><rect x="283" y="33" width="12" height="5"/><rect x="281" y="39" width="16" height="6"/><rect x="279" y="46" width="20" height="7"/>
                 </g>
-                <g fill="#151d17">
+                <g fill="#1e2d21">
                     <rect x="6" y="10" width="8" height="56"/><rect x="4" y="58" width="12" height="8"/><rect x="14" y="28" width="6" height="2"/>
-                    <rect x="0" y="6" width="24" height="14" fill="#233125"/><rect x="4" y="16" width="22" height="8" fill="#2b3d2d"/>
+                    <rect x="0" y="6" width="24" height="14" fill="#304634"/><rect x="4" y="16" width="22" height="8" fill="#3b563f"/>
                     <rect x="304" y="8" width="9" height="58"/><rect x="301" y="58" width="15" height="8"/><rect x="298" y="24" width="6" height="2"/>
-                    <rect x="292" y="4" width="28" height="15" fill="#233125"/><rect x="290" y="15" width="24" height="8" fill="#2b3d2d"/>
+                    <rect x="292" y="4" width="28" height="15" fill="#304634"/><rect x="290" y="15" width="24" height="8" fill="#3b563f"/>
                 </g>
-                <rect x="0" y="64" width="320" height="8" fill="#121813"/>
-                <rect x="0" y="62" width="95" height="3" fill="#253527"/><rect x="14" y="60" width="46" height="3" fill="#314634"/>
-                <rect x="115" y="63" width="90" height="2" fill="#223024"/>
-                <rect x="225" y="61" width="95" height="4" fill="#253527"/><rect x="255" y="59" width="52" height="3" fill="#314634"/>
+                <rect x="0" y="64" width="320" height="8" fill="#19241b"/>
+                <rect x="0" y="62" width="95" height="3" fill="#344d37"/><rect x="14" y="60" width="46" height="3" fill="#436247"/>
+                <rect x="115" y="63" width="90" height="2" fill="#2c422f"/>
+                <rect x="225" y="61" width="95" height="4" fill="#344d37"/><rect x="255" y="59" width="52" height="3" fill="#436247"/>
                 <g fill="#597a5a">
                     <rect x="22" y="57" width="1" height="3"/><rect x="20" y="58" width="2" height="1"/><rect x="23" y="58" width="2" height="1"/><rect x="21" y="56" width="3" height="1" fill="#7da85f"/>
                     <rect x="266" y="56" width="1" height="3"/><rect x="264" y="57" width="2" height="1"/><rect x="267" y="57" width="2" height="1"/><rect x="265" y="55" width="3" height="1" fill="#7da85f"/>
@@ -624,6 +624,48 @@
         <!-- Décor Étoilé Espace -->
         <div id="space-starfield" aria-hidden="true">
             <div class="space-shooting-star" style="top: 18%; right: 22%;"></div>
+            <!-- Orbite pointillée discrète reliant lune, planète et fusée -->
+            <svg class="space-orbit-arc" viewBox="0 0 1000 800" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <path d="M 65 110 C 260 65, 380 420, 500 410 C 660 398, 760 620, 915 700" stroke="rgba(92, 207, 230, 0.16)" stroke-width="1.5" stroke-dasharray="4 6"/>
+                <circle cx="290" cy="212" r="2.5" fill="rgba(243, 220, 160, 0.35)"/>
+                <circle cx="715" cy="542" r="2.5" fill="rgba(92, 207, 230, 0.35)"/>
+            </svg>
+            <!-- Lune croissant pixel (haut-gauche, plus visible) -->
+            <svg class="space-deco-obj space-deco-moon" style="top: 64px; left: 38px; width: 64px; height: 64px;" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="5" y="1" width="4" height="1" fill="#0d1420"/>
+                <rect x="3" y="2" width="2" height="1" fill="#0d1420"/><rect x="9" y="2" width="1" height="1" fill="#0d1420"/>
+                <rect x="2" y="3" width="1" height="2" fill="#0d1420"/><rect x="1" y="5" width="1" height="4" fill="#0d1420"/>
+                <rect x="2" y="9" width="1" height="2" fill="#0d1420"/><rect x="3" y="11" width="2" height="1" fill="#0d1420"/>
+                <rect x="5" y="12" width="4" height="1" fill="#0d1420"/>
+                <rect x="5" y="2" width="4" height="1" fill="#fff0bd"/>
+                <rect x="3" y="3" width="4" height="1" fill="#f9e39e"/>
+                <rect x="3" y="4" width="3" height="1" fill="#f5d882"/>
+                <rect x="2" y="5" width="3" height="4" fill="#ecc968"/>
+                <rect x="3" y="9" width="3" height="1" fill="#ecc968"/>
+                <rect x="3" y="10" width="4" height="1" fill="#dfb353"/>
+                <rect x="5" y="11" width="4" height="1" fill="#d1a044"/>
+                <rect x="7" y="10" width="2" height="1" fill="#d1a044"/>
+                <rect x="9" y="11" width="1" height="1" fill="#0d1420"/>
+                <rect x="11" y="4" width="1" height="1" fill="#fff0bd" opacity="0.95"/>
+                <rect x="12" y="7" width="1" height="1" fill="#5ccfe6" opacity="0.9"/>
+            </svg>
+            <!-- Fusée pixel (bas-droite, plus visible) -->
+            <svg class="space-deco-obj space-deco-rocket" style="bottom: 36px; right: 40px; width: 68px; height: 68px;" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <g transform="rotate(35 8 8)">
+                    <rect x="7" y="1" width="2" height="1" fill="#0d1420"/>
+                    <rect x="6" y="2" width="4" height="1" fill="#f28b9c"/>
+                    <rect x="5" y="3" width="1" height="7" fill="#0d1420"/><rect x="10" y="3" width="1" height="7" fill="#0d1420"/>
+                    <rect x="6" y="3" width="4" height="2" fill="#f2f6fb"/>
+                    <rect x="6" y="5" width="4" height="3" fill="#d7e3f0"/>
+                    <rect x="7" y="5" width="2" height="2" fill="#68e0f5"/>
+                    <rect x="6" y="8" width="4" height="2" fill="#a8bed6"/>
+                    <rect x="4" y="8" width="1" height="2" fill="#f28b9c"/><rect x="11" y="8" width="1" height="2" fill="#f28b9c"/>
+                    <rect x="3" y="9" width="1" height="2" fill="#d46375"/><rect x="12" y="9" width="1" height="2" fill="#d46375"/>
+                    <rect x="6" y="10" width="4" height="1" fill="#536880"/>
+                    <rect x="7" y="11" width="2" height="2" fill="#ffd269"/>
+                    <rect x="7" y="13" width="2" height="1" fill="#f28457"/>
+                </g>
+            </svg>
         </div>
 
         <!-- Décor Scrapbook & Planche d'étude -->
@@ -788,14 +830,28 @@
                 <!-- État vide Espace -->
                 <div id="empty-icon-space" class="hidden flex-col items-center text-center">
                     <div class="space-planet-float mb-4 relative">
-                        <svg class="w-32 h-32 drop-shadow-[0_0_24px_rgba(92,207,230,0.26)]" viewBox="0 0 32 32" shape-rendering="crispEdges">
-                            <rect x="3" y="15" width="2" height="1" fill="#7de2e6" opacity="0.45"/>
-                            <rect x="27" y="16" width="2" height="1" fill="#7de2e6" opacity="0.45"/>
-                            <rect x="5" y="13" width="1" height="1" fill="#d4e66c" opacity="0.7"/>
-                            <rect x="26" y="18" width="1" height="1" fill="#f28b9c" opacity="0.8"/>
-                            <rect x="25" y="5" width="1" height="3" fill="#7de2e6" opacity="0.7"/>
-                            <rect x="24" y="6" width="3" height="1" fill="#7de2e6" opacity="0.7"/>
+                        <svg class="w-32 h-32 drop-shadow-[0_0_24px_rgba(92,207,230,0.22)]" viewBox="0 0 32 32" shape-rendering="crispEdges">
+                            <!-- Étoiles & étincelles périphériques -->
+                            <rect x="25" y="5" width="1" height="3" fill="#7de2e6" opacity="0.8"/>
+                            <rect x="24" y="6" width="3" height="1" fill="#7de2e6" opacity="0.8"/>
                             <rect x="6" y="24" width="1" height="1" fill="#ecc06d"/>
+                            <rect x="26" y="19" width="1" height="1" fill="#f28b9c" opacity="0.85"/>
+                            <!-- Anneau pixel fin -->
+                            <rect x="2" y="15" width="3" height="1" fill="#9bf2f5" opacity="0.55"/>
+                            <rect x="27" y="15" width="3" height="1" fill="#9bf2f5" opacity="0.55"/>
+                            <!-- Contour net bleu-nuit (silhouette circulaire pixelisée) -->
+                            <rect x="12" y="5" width="8" height="1" fill="#0b1220"/>
+                            <rect x="10" y="6" width="2" height="1" fill="#0b1220"/><rect x="20" y="6" width="2" height="1" fill="#0b1220"/>
+                            <rect x="8" y="7" width="2" height="1" fill="#0b1220"/><rect x="22" y="7" width="2" height="1" fill="#0b1220"/>
+                            <rect x="7" y="8" width="1" height="2" fill="#0b1220"/><rect x="24" y="8" width="1" height="2" fill="#0b1220"/>
+                            <rect x="6" y="10" width="1" height="3" fill="#0b1220"/><rect x="25" y="10" width="1" height="3" fill="#0b1220"/>
+                            <rect x="5" y="13" width="1" height="6" fill="#0b1220"/><rect x="26" y="13" width="1" height="6" fill="#0b1220"/>
+                            <rect x="6" y="19" width="1" height="3" fill="#0b1220"/><rect x="25" y="19" width="1" height="3" fill="#0b1220"/>
+                            <rect x="7" y="22" width="1" height="2" fill="#0b1220"/><rect x="24" y="22" width="1" height="2" fill="#0b1220"/>
+                            <rect x="8" y="24" width="2" height="1" fill="#0b1220"/><rect x="22" y="24" width="2" height="1" fill="#0b1220"/>
+                            <rect x="10" y="25" width="2" height="1" fill="#0b1220"/><rect x="20" y="25" width="2" height="1" fill="#0b1220"/>
+                            <rect x="12" y="26" width="8" height="1" fill="#0b1220"/>
+                            <!-- Sphère océan -->
                             <rect x="12" y="6" width="8" height="1" fill="#9bf2f5"/>
                             <rect x="10" y="7" width="12" height="1" fill="#9bf2f5"/>
                             <rect x="8" y="8" width="16" height="2" fill="#7de2e6"/>
@@ -805,18 +861,21 @@
                             <rect x="8" y="22" width="16" height="2" fill="#3a8396"/>
                             <rect x="10" y="24" width="12" height="1" fill="#326c7d"/>
                             <rect x="12" y="25" width="8" height="1" fill="#285463"/>
+                            <!-- Continents -->
                             <rect x="14" y="8" width="5" height="2" fill="#d4e66c"/>
                             <rect x="16" y="10" width="4" height="2" fill="#b9d455"/>
                             <rect x="19" y="12" width="5" height="3" fill="#d4e66c"/>
                             <rect x="20" y="15" width="4" height="2" fill="#a8c449"/>
                             <rect x="11" y="14" width="3" height="2" fill="#d4e66c"/>
                             <rect x="17" y="20" width="4" height="2" fill="#b9d455"/>
+                            <!-- Ombre nuit (terminateur) -->
                             <rect x="7" y="11" width="2" height="8" fill="#2d3b4a"/>
                             <rect x="6" y="14" width="2" height="5" fill="#232e3b"/>
                             <rect x="7" y="19" width="4" height="3" fill="#232e3b"/>
                             <rect x="8" y="22" width="6" height="2" fill="#1d2631"/>
                             <rect x="10" y="24" width="7" height="1" fill="#1d2631"/>
                             <rect x="12" y="25" width="6" height="1" fill="#181f29"/>
+                            <!-- Nuages -->
                             <rect x="8" y="11" width="4" height="2" fill="#f5f7ea"/>
                             <rect x="9" y="10" width="2" height="1" fill="#f5f7ea"/>
                             <rect x="15" y="15" width="4" height="2" fill="#f5f7ea"/>
@@ -824,7 +883,7 @@
                             <rect x="11" y="20" width="4" height="2" fill="#dce3d5"/>
                         </svg>
                     </div>
-                    <p class="pixel-caption text-xs tracking-widest uppercase text-[#5ccfe6] mb-1" data-i18n="emptySpaceTitle">Système en attente</p>
+                    <p class="pixel-caption text-xs tracking-widest uppercase text-[#5ccfe6] mb-1" data-i18n="emptySpaceTitle">Espace en attente</p>
                     <p class="text-sm text-[#95a4ba]" data-i18n="emptySpaceSub">Chargez un PDF pour explorer vos cours</p>
                     <button type="button" class="empty-open-pdf-cue" data-open-pdf-trigger="true" data-i18n="emptyOpenPdfCue">+ Ouvrir ou déposer un PDF</button>
                 </div>
@@ -945,63 +1004,123 @@
                     </div>
                     <div id="theme-picker-grid" class="theme-picker-grid theme-picker-compact" role="group" aria-label="Choisir un thème" data-i18n-aria="settingsThemesAria">
                         <button type="button" class="theme-card" data-theme-choice="forest" aria-pressed="false">
-                            <span class="theme-swatch-row" aria-hidden="true">
-                                <span class="theme-swatch-bg" style="background:#151c16;border-color:#3a4c3b;">
-                                    <span class="theme-swatch-panel" style="background:#1d261e;"></span>
-                                    <span class="theme-swatch-dot" style="background:#7eaa65;"></span>
-                                    <span class="theme-swatch-dot" style="background:#eab85c;"></span>
-                                </span>
-                            </span>
+                            <svg class="theme-preview-svg" viewBox="0 0 96 58" aria-hidden="true">
+                                <rect width="96" height="58" fill="#151c16"/>
+                                <rect width="28" height="58" fill="#1d261e"/>
+                                <line x1="28" y1="0" x2="28" y2="58" stroke="#3a4c3b" stroke-width="1"/>
+                                <rect x="4" y="7" width="20" height="5" rx="1" fill="#121813"/>
+                                <rect x="4" y="16" width="20" height="10" rx="1" fill="#121813"/>
+                                <rect x="4" y="30" width="20" height="12" rx="1" fill="#121813"/>
+                                <rect x="4" y="47" width="20" height="6" rx="1" fill="#7eaa65"/>
+                                <rect x="28" y="51" width="68" height="7" fill="#1e2d21"/>
+                                <polygon points="36,51 41,38 46,51" fill="#283b2b"/>
+                                <polygon points="79,51 85,35 91,51" fill="#283b2b"/>
+                                <rect x="52" y="34" width="20" height="3" fill="#7da85f" shape-rendering="crispEdges"/>
+                                <rect x="55" y="23" width="14" height="11" fill="#f2ead6" shape-rendering="crispEdges"/>
+                                <rect x="57" y="21" width="10" height="2" fill="#f7f1e1" shape-rendering="crispEdges"/>
+                                <rect x="59" y="17" width="6" height="2" fill="#93be76" shape-rendering="crispEdges"/>
+                                <rect x="61" y="19" width="2" height="2" fill="#6f9c54" shape-rendering="crispEdges"/>
+                                <rect x="58" y="26" width="2" height="2" fill="#2a2f28" shape-rendering="crispEdges"/>
+                                <rect x="64" y="26" width="2" height="2" fill="#2a2f28" shape-rendering="crispEdges"/>
+                                <rect x="59" y="30" width="6" height="4" fill="#263327" shape-rendering="crispEdges"/>
+                                <rect x="49" y="31" width="4" height="3" fill="#e5826f" shape-rendering="crispEdges"/>
+                                <rect x="74" y="10" width="2" height="2" fill="#eab85c" shape-rendering="crispEdges"/>
+                            </svg>
                             <span class="theme-card-label" data-i18n="themeNameForest">Forêt Enchantée</span>
                         </button>
                         <button type="button" class="theme-card" data-theme-choice="space" aria-pressed="false">
-                            <span class="theme-swatch-row" aria-hidden="true">
-                                <span class="theme-swatch-bg" style="background:#121720;border-color:#2a3548;">
-                                    <span class="theme-swatch-panel" style="background:#181e29;"></span>
-                                    <span class="theme-swatch-dot" style="background:#5ccfe6;"></span>
-                                    <span class="theme-swatch-dot" style="background:#e8b059;"></span>
-                                </span>
-                            </span>
-                            <span class="theme-card-label" data-i18n="themeNameSpace">Système</span>
+                            <svg class="theme-preview-svg" viewBox="0 0 96 58" aria-hidden="true">
+                                <rect width="96" height="58" fill="#121720"/>
+                                <rect width="28" height="58" fill="#181e29"/>
+                                <line x1="28" y1="0" x2="28" y2="58" stroke="#2a3548" stroke-width="1"/>
+                                <rect x="4" y="7" width="20" height="5" rx="1" fill="#10151e"/>
+                                <rect x="4" y="16" width="20" height="10" rx="1" fill="#10151e"/>
+                                <rect x="4" y="30" width="20" height="12" rx="1" fill="#10151e"/>
+                                <rect x="4" y="47" width="20" height="6" rx="1" fill="#5ccfe6"/>
+                                <rect x="37" y="10" width="2" height="2" fill="#dce4f0" opacity="0.7"/>
+                                <rect x="82" y="14" width="2" height="2" fill="#5ccfe6" opacity="0.8"/>
+                                <rect x="44" y="45" width="2" height="2" fill="#e8b059" opacity="0.8"/>
+                                <path d="M40,14 C56,12 58,28 62,29 C70,31 76,42 84,46" fill="none" stroke="rgba(92,207,230,0.28)" stroke-width="1" stroke-dasharray="2 3"/>
+                                <circle cx="40" cy="14" r="4" fill="#f9e39e"/>
+                                <circle cx="42" cy="13" r="3.4" fill="#121720"/>
+                                <circle cx="62" cy="29" r="10.5" fill="#0b1220"/>
+                                <circle cx="62" cy="29" r="9" fill="#52b8cc"/>
+                                <path d="M62,20 A9,9 0 0 0 56,36 L60,34 L59,25 Z" fill="#232e3b" opacity="0.7"/>
+                                <rect x="61" y="23" width="6" height="4" rx="1" fill="#d4e66c"/>
+                                <rect x="57" y="29" width="4" height="3" rx="1" fill="#f5f7ea"/>
+                                <rect x="49" y="28" width="3" height="1.5" fill="#9bf2f5" opacity="0.65"/>
+                                <rect x="72" y="28" width="3" height="1.5" fill="#9bf2f5" opacity="0.65"/>
+                                <polygon points="81,43 85,41 84,46" fill="#f28b9c"/>
+                            </svg>
+                            <span class="theme-card-label" data-i18n="themeNameSpace">Espace</span>
                         </button>
                         <button type="button" class="theme-card" data-theme-choice="minimal-dark" aria-pressed="false">
-                            <span class="theme-swatch-row" aria-hidden="true">
-                                <span class="theme-swatch-bg" style="background:#101113;border-color:#2a2d32;">
-                                    <span class="theme-swatch-panel" style="background:#141517;"></span>
-                                    <span class="theme-swatch-dot" style="background:#d8dce4;"></span>
-                                    <span class="theme-swatch-dot" style="background:#6f7785;"></span>
-                                </span>
-                            </span>
-                            <span class="theme-card-label" data-i18n="themeNameMinimalDark">Minimal Dark</span>
-                        </button>
-                        <button type="button" class="theme-card" data-theme-choice="minimal-light" aria-pressed="false">
-                            <span class="theme-swatch-row" aria-hidden="true">
-                                <span class="theme-swatch-bg" style="background:#f1efe9;border-color:#dcd9d0;">
-                                    <span class="theme-swatch-panel" style="background:#f6f5f1;"></span>
-                                    <span class="theme-swatch-dot" style="background:#445676;"></span>
-                                    <span class="theme-swatch-dot" style="background:#1d1c1a;"></span>
-                                </span>
-                            </span>
-                            <span class="theme-card-label" data-i18n="themeNameMinimalLight">Minimal Light</span>
+                            <svg class="theme-preview-svg" viewBox="0 0 96 58" aria-hidden="true">
+                                <rect width="96" height="58" fill="#101113"/>
+                                <path d="M40 0V58M56 0V58M72 0V58M88 0V58M28 14H96M28 30H96M28 46H96" stroke="rgba(236,234,228,0.05)" stroke-width="1"/>
+                                <rect width="28" height="58" fill="#141517"/>
+                                <line x1="28" y1="0" x2="28" y2="58" stroke="#2a2d32" stroke-width="1"/>
+                                <rect x="4" y="7" width="20" height="5" rx="1" fill="#1b1d20"/>
+                                <rect x="4" y="16" width="20" height="10" rx="1" fill="#1b1d20"/>
+                                <rect x="4" y="30" width="20" height="12" rx="1" fill="#1b1d20"/>
+                                <rect x="4" y="47" width="20" height="6" rx="1" fill="#d8dce4"/>
+                                <rect x="44" y="13" width="36" height="32" rx="2" fill="#15171a" stroke="#2a2d32" stroke-width="1"/>
+                                <path d="M44 17V13H48M76 13H80V17M80 41V45H76M48 45H44V41" fill="none" stroke="#8c8b85" stroke-width="1.2"/>
+                                <rect x="52" y="22" width="20" height="2.5" rx="1" fill="#d8dce4" opacity="0.85"/>
+                                <rect x="52" y="28" width="16" height="2" rx="1" fill="#8c8b85" opacity="0.7"/>
+                                <rect x="54" y="35" width="16" height="4" rx="1" fill="#2a2d32"/>
+                            </svg>
+                            <span class="theme-card-label" data-i18n="themeNameMinimalDark">Minimal</span>
                         </button>
                         <button type="button" class="theme-card" data-theme-choice="scrapbook" aria-pressed="false">
-                            <span class="theme-swatch-row" aria-hidden="true">
-                                <span class="theme-swatch-bg" style="background:#f3ede0;border-color:#c9bfa9;">
-                                    <span class="theme-swatch-panel" style="background:#f5efe2;"></span>
-                                    <span class="theme-swatch-dot" style="background:#234c8c;"></span>
-                                    <span class="theme-swatch-dot" style="background:#c9382b;"></span>
-                                </span>
-                            </span>
+                            <svg class="theme-preview-svg" viewBox="0 0 96 58" aria-hidden="true">
+                                <rect width="96" height="58" fill="#f3ede0"/>
+                                <path d="M40 0V58M54 0V58M68 0V58M82 0V58M28 14H96M28 28H96M28 42H96" stroke="rgba(35,76,140,0.09)" stroke-width="1"/>
+                                <rect width="28" height="58" fill="#f5efe2"/>
+                                <line x1="28" y1="0" x2="28" y2="58" stroke="#c9bfa9" stroke-width="1"/>
+                                <rect x="4" y="7" width="20" height="5" rx="1" fill="#efe8d8" stroke="#d9d0bd" stroke-width="0.6"/>
+                                <rect x="4" y="16" width="20" height="10" rx="1" fill="#efe8d8" stroke="#d9d0bd" stroke-width="0.6"/>
+                                <rect x="4" y="30" width="20" height="12" rx="1" fill="#efe8d8" stroke="#d9d0bd" stroke-width="0.6"/>
+                                <rect x="4" y="47" width="20" height="6" rx="1" fill="#234c8c"/>
+                                <g transform="rotate(-3 60 28)">
+                                    <rect x="44" y="12" width="32" height="32" rx="2" fill="#fffdf9" stroke="#28559a" stroke-width="1"/>
+                                    <line x1="44" y1="20" x2="76" y2="20" stroke="#c9382b" stroke-width="0.8" opacity="0.55"/>
+                                    <path d="M49 36 C54 22 61 24 68 30" fill="none" stroke="#234c8c" stroke-width="1.6" stroke-linecap="round"/>
+                                    <rect x="45" y="32" width="11" height="10" rx="1" fill="#f8e38a" stroke="#d1b54f" stroke-width="0.6"/>
+                                    <circle cx="71" cy="37" r="4.5" fill="#1e242b"/>
+                                    <polygon points="67,34 68,30 71,33" fill="#1e242b"/>
+                                    <polygon points="75,34 74,30 71,33" fill="#1e242b"/>
+                                    <circle cx="69.5" cy="36.5" r="0.8" fill="#fef08a"/>
+                                    <circle cx="72.5" cy="36.5" r="0.8" fill="#fef08a"/>
+                                </g>
+                                <rect x="81" y="7" width="11" height="14" transform="rotate(6 86 14)" fill="#eef4fb" stroke="#28559a" stroke-width="0.8"/>
+                            </svg>
                             <span class="theme-card-label" data-i18n="themeNameScrapbook">Carnet</span>
                         </button>
                         <button type="button" class="theme-card" data-theme-choice="pastel" aria-pressed="false">
-                            <span class="theme-swatch-row" aria-hidden="true">
-                                <span class="theme-swatch-bg" style="background:#fff5f8;border-color:#edc3d5;">
-                                    <span class="theme-swatch-panel" style="background:#fffbf7;"></span>
-                                    <span class="theme-swatch-dot" style="background:#d9578e;"></span>
-                                    <span class="theme-swatch-dot" style="background:#7bc268;"></span>
-                                </span>
-                            </span>
+                            <svg class="theme-preview-svg" viewBox="0 0 96 58" aria-hidden="true">
+                                <rect width="96" height="58" fill="#fff5f8"/>
+                                <path d="M42 0V58M56 0V58M70 0V58M84 0V58M28 16H96M28 30H96M28 44H96" stroke="rgba(239,182,206,0.32)" stroke-width="1"/>
+                                <rect width="28" height="58" fill="#fffbf7"/>
+                                <line x1="28" y1="0" x2="28" y2="58" stroke="#edc3d5" stroke-width="1"/>
+                                <rect x="4" y="7" width="20" height="5" rx="1.5" fill="#fff2f7" stroke="#f0c8d9" stroke-width="0.6"/>
+                                <rect x="4" y="16" width="20" height="10" rx="1.5" fill="#fff2f7" stroke="#f0c8d9" stroke-width="0.6"/>
+                                <rect x="4" y="30" width="20" height="12" rx="1.5" fill="#fff2f7" stroke="#f0c8d9" stroke-width="0.6"/>
+                                <rect x="4" y="47" width="20" height="6" rx="2" fill="#d9578e"/>
+                                <path d="M28 0 H96 V5 A4 4 0 0 1 88 5 A4 4 0 0 1 80 5 A4 4 0 0 1 72 5 A4 4 0 0 1 64 5 A4 4 0 0 1 56 5 A4 4 0 0 1 48 5 A4 4 0 0 1 40 5 A4 4 0 0 1 32 5 A4 4 0 0 1 28 5 Z" fill="#ffd9e8"/>
+                                <rect x="45" y="14" width="34" height="30" rx="3" fill="#fffdf9" stroke="#e796b8" stroke-width="1.2"/>
+                                <rect x="45" y="14" width="34" height="6" rx="2" fill="#f9c3d8"/>
+                                <rect x="56" y="24" width="4" height="6" rx="1" fill="#fffaf0" stroke="#9e6d82" stroke-width="0.7"/>
+                                <rect x="64" y="24" width="4" height="6" rx="1" fill="#fffaf0" stroke="#9e6d82" stroke-width="0.7"/>
+                                <rect x="54" y="28" width="16" height="10" rx="3" fill="#fffaf0" stroke="#9e6d82" stroke-width="0.8"/>
+                                <circle cx="59" cy="33" r="1" fill="#573a48"/>
+                                <circle cx="65" cy="33" r="1" fill="#573a48"/>
+                                <circle cx="57" cy="35" r="1" fill="#f8a7c4"/>
+                                <circle cx="67" cy="35" r="1" fill="#f8a7c4"/>
+                                <rect x="55" y="51" width="14" height="7" rx="3" fill="#9fd986"/>
+                                <circle cx="58" cy="52" r="2" fill="#9fd986"/>
+                                <circle cx="66" cy="52" r="2" fill="#9fd986"/>
+                            </svg>
                             <span class="theme-card-label" data-i18n="themeNamePastel">Studio Pastel</span>
                         </button>
                     </div>

@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { FIXTURES, openApp } = require('./helpers');
 
 test.describe('Themes, language, guided tour & mobile layout', () => {
-    test('Top-left logo cycles all 6 themes (incl. Minimal Dark & Light) & Settings modal offers 6 1-click theme swatches', async ({ page }) => {
+    test('Top-left logo cycles all 5 themes & Settings modal offers 5 1-click theme swatches', async ({ page }) => {
         const errors = await openApp(page, { theme: 'forest' });
 
         // No theme button inside PDF toolbar or header-actions
@@ -16,7 +16,6 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         const expectedCycle = [
             { theme: 'space' },
             { theme: 'minimal', minimalMode: 'dark' },
-            { theme: 'minimal', minimalMode: 'light' },
             { theme: 'scrapbook' },
             { theme: 'pastel' },
             { theme: 'forest' }
@@ -30,29 +29,29 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
             await expect(page.locator(`#btn-theme-toggle #logo-${step.theme}`)).toBeVisible();
         }
 
-        // After 6 rapid clicks, confirm perf-monitor overlay is completely removed
+        // After 5 rapid clicks, confirm perf-monitor overlay is completely removed
         await expect(page.locator('#anki-perf-monitor')).toHaveCount(0);
 
         // .is-switching animation clears cleanly
         await page.waitForTimeout(500);
         await expect(themeBtn).not.toHaveClass(/is-switching/);
 
-        // Open Settings & Themes modal and pick Minimal Light & Minimal Dark directly
+        // Open Settings & Themes modal and pick Minimal directly
         await page.locator('#btn-settings').click();
         await expect(page.locator('#settings-modal')).toBeVisible();
         await expect(page.locator('#offline-status-banner')).toHaveCount(0);
         await expect(page.locator('#settings-offline-note')).toBeVisible();
-        await expect(page.locator('#theme-picker-grid [data-theme-choice]')).toHaveCount(6);
+        await expect(page.locator('#theme-picker-grid [data-theme-choice]')).toHaveCount(5);
 
-        await page.locator('[data-theme-choice="minimal-light"]').click();
+        await page.locator('[data-theme-choice="minimal-dark"]').click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'minimal');
-        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'light');
-        await expect(page.locator('[data-theme-choice="minimal-light"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'dark');
+        await expect(page.locator('[data-theme-choice="minimal-dark"]')).toHaveAttribute('aria-pressed', 'true');
 
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'minimal');
-        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'light');
+        await expect(page.locator('html')).toHaveAttribute('data-minimal-mode', 'dark');
 
         await page.locator('#btn-settings').click();
         await page.locator('[data-theme-choice="minimal-dark"]').click();
