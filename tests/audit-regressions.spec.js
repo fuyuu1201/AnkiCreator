@@ -68,10 +68,10 @@ test.describe('Pre-release audit regressions (#1-#15)', () => {
             await pageB.locator('#btn-open-export-modal').click();
             pageB.once('dialog', (d) => d.accept());
             await pageB.locator('#btn-clear-apkg-queue').click();
-            await expect(pageB.locator('#apkg-queue-count')).toContainText('0 card');
+            await expect(pageB.locator('#apkg-queue-count')).toContainText('No cards yet');
 
             // Wait for BroadcastChannel update in Tab A
-            await expect(pageA.locator('#apkg-queue-count')).toContainText('0 card');
+            await expect(pageA.locator('#apkg-queue-count')).toContainText('No cards yet');
 
             // Save edited card in Tab A -> must recreate & persist it instead of discarding silently
             await pageA.locator('#card-front').fill('Saved After Remote Clear');

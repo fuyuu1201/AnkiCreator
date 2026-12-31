@@ -272,7 +272,7 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
         const errors = await openApp(page, { lang: 'en' });
 
         await page.locator('#card-front').fill('My precious unsaved draft');
-        await expect(page.locator('#apkg-queue-count')).toContainText('0 card');
+        await expect(page.locator('#apkg-queue-count')).toContainText('No cards yet');
 
         // Launch tour from help button
         await page.locator('#btn-help').click();
@@ -291,7 +291,7 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
 
         // Draft must survive intact & synthetic demo card must be removed
         await expect(page.locator('#card-front')).toHaveValue('My precious unsaved draft');
-        await expect(page.locator('#apkg-queue-count')).toContainText('0 card');
+        await expect(page.locator('#apkg-queue-count')).toContainText('No cards yet');
 
         // Survives reload too
         await page.reload();
@@ -310,7 +310,7 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
             const ev1 = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, repeat: true, bubbles: true, cancelable: true });
             document.dispatchEvent(ev1);
         });
-        await expect(page.locator('#apkg-queue-count')).toContainText('0 card');
+        await expect(page.locator('#apkg-queue-count')).toContainText('No cards yet');
 
         await page.locator('#btn-submit').click();
         await expect(page.locator('#apkg-queue-count')).toContainText('1 card');

@@ -892,6 +892,7 @@ img {
 
         if (countLabel) {
             if (deckCount > 1) countLabel.textContent = t('queueCardsDecks', { cards: count, decks: deckCount });
+            else if (count === 0) countLabel.textContent = t('queueEmptyLabel');
             else countLabel.textContent = t('queueCardsReady', { count, s: plural(count) });
             countLabel.disabled = count === 0;
         }

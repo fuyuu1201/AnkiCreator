@@ -84,6 +84,8 @@
 
     let rectoShortcuts = loadRectoShortcuts();
 
+    const CROP_VIEWFINDER_SVG = `<svg class="capture-dropzone-icon w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="0.8" stroke-dasharray="2 1.8"/></svg>`;
+
     // Ciblage des captures (Recto vs Verso)
     dom.btnTargetRecto.addEventListener('click', () => {
         state.targetCapture = 'recto';
@@ -91,7 +93,7 @@
         dom.btnTargetVerso.classList.remove('active');
         dom.rectoContainer.classList.remove('hidden');
         if (state.captures.recto.length === 0) {
-            dom.rectoContainer.innerHTML = `<div class="text-xs text-gray-500 text-center m-auto">${utils.escapeHtml(t('readyForCapture'))}</div>`;
+            dom.rectoContainer.innerHTML = `<div class="capture-dropzone-empty flex flex-col items-center justify-center gap-1.5 text-xs text-center p-3 m-auto pointer-events-none">${CROP_VIEWFINDER_SVG}<span>${utils.escapeHtml(t('readyForCapture'))}</span></div>`;
         }
         if (state.captures.verso.length === 0) {
             dom.versoContainer.classList.add('hidden');
@@ -1310,7 +1312,6 @@
     utils.setMathTarget(state.activeMathTarget || dom.frontInput, sideLabel((state.activeMathTarget === dom.backInput) ? 'verso' : 'recto'));
 
     // Gestion des captures d'images (image de base propre + calque SVG non destructif)
-    const CROP_VIEWFINDER_SVG = `<svg class="capture-dropzone-icon w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="0.8" stroke-dasharray="2 1.8"/></svg>`;
     const EDIT_PENCIL_SVG = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.121 2.121 0 00-3-3L5 17v3z"/></svg>';
 
     const createImageNode = (cap, target) => {

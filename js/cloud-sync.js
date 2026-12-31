@@ -16,6 +16,7 @@
 
     const CLOUD_SCHEMA_VERSION = 1;
     const SYNC_ENABLED_KEY = 'anki_cloud_sync_enabled_v1';
+    const MANUAL_SYNC_LIMIT_KEY = 'anki_cloud_manual_sync_limit_v1';
     const TOMBSTONES_KEY = 'anki_cloud_tombstones_v1';
     const ITEM_ADDED_AT_KEY = 'anki_cloud_item_added_at_v1';
     const PREFS_UPDATED_AT_KEY = 'anki_cloud_prefs_updated_at_v1';
@@ -28,6 +29,10 @@
     const MAX_CLOUD_PAYLOAD_BYTES = 800 * 1024;
     const PUSH_DEBOUNCE_MS = 2500;
     const FOCUS_PULL_THROTTLE_MS = 60 * 1000;
+    const MANUAL_SYNC_COOLDOWN_MS = 5 * 1000;
+    const MANUAL_SYNC_BURST_MAX = 5;
+    const MANUAL_SYNC_BURST_WINDOW_MS = 60 * 1000;
+    const MANUAL_SYNC_LOCKOUT_MS = 60 * 1000;
 
     const MAX_DECK_PATHS = 500;
     const MAX_DECK_PATH_LEN = 300;
@@ -915,6 +920,8 @@
     let prewarmPromise = null;
     let isPrewarming = false;
     let pullInFlightPromise = null;
+    let manualSyncLimitMemory = { timestamps: [], cooldownUntil: 0, lockoutUntil: 0 };
+    let manualSyncTimerId = null;
     let authUnsub = null;
     let currentUser = null;
     let syncEnabledSession = isSyncEnabledFlag();
@@ -1137,9 +1144,20 @@
             if (els.userEmail) els.userEmail.textContent = currentUser.email || currentUser.displayName || 'Account';
             if (els.providerBadge) els.providerBadge.textContent = detectUserProviderLabel(currentUser);
             const canSync = vaultState === 'unlocked';
+            const manualLimit = getManualSyncBlockInfo();
             if (els.btnSyncNow) {
                 setPanelVisible(els.btnSyncNow, canSync);
-                els.btnSyncNow.disabled = !canSync || Boolean(pullInFlightPromise) || isVaultBusy;
+                els.btnSyncNow.disabled = !canSync || Boolean(pullInFlightPromise) || isVaultBusy || manualLimit.blocked;
+                const baseLabel = t('cloudSyncNowBtn');
+                els.btnSyncNow.textContent = manualLimit.blocked
+                    ? `${baseLabel} (${Math.ceil(manualLimit.remainingMs / 1000)}s)`
+                    : baseLabel;
+            }
+            if (canSync && manualLimit.blocked) {
+                scheduleManualSyncTimer();
+            } else if (manualSyncTimerId) {
+                clearTimeout(manualSyncTimerId);
+                manualSyncTimerId = null;
             }
             const statusFallback = lastSyncStatus.state === 'idle'
                 ? (vaultState === 'needs-setup' ? 'setup' : vaultState === 'needs-unlock' ? 'locked' : 'idle')
@@ -1937,9 +1955,109 @@
         }
     };
 
+    const readManualSyncLimit = (nowMs = Date.now()) => {
+        let raw = manualSyncLimitMemory;
+        const stored = safeGetStorage(MANUAL_SYNC_LIMIT_KEY);
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) raw = parsed;
+            } catch {}
+        }
+        const timestamps = Array.isArray(raw.timestamps)
+            ? raw.timestamps
+                .filter((ts) => Number.isFinite(ts) && ts <= nowMs && nowMs - ts <= MANUAL_SYNC_BURST_WINDOW_MS)
+                .sort((a, b) => a - b)
+                .slice(-20)
+            : [];
+        const rawCooldown = Number.isFinite(raw.cooldownUntil) ? Math.min(raw.cooldownUntil, nowMs + MANUAL_SYNC_COOLDOWN_MS) : 0;
+        const rawLockout = Number.isFinite(raw.lockoutUntil) ? Math.min(raw.lockoutUntil, nowMs + MANUAL_SYNC_LOCKOUT_MS) : 0;
+        manualSyncLimitMemory = {
+            timestamps,
+            cooldownUntil: rawCooldown > nowMs ? rawCooldown : 0,
+            lockoutUntil: rawLockout > nowMs ? rawLockout : 0
+        };
+        return manualSyncLimitMemory;
+    };
+
+    const writeManualSyncLimit = (limitState) => {
+        manualSyncLimitMemory = limitState;
+        safeSetStorage(MANUAL_SYNC_LIMIT_KEY, JSON.stringify(limitState));
+    };
+
+    const getManualSyncBlockInfo = (nowMs = Date.now()) => {
+        const limitState = readManualSyncLimit(nowMs);
+        if (limitState.lockoutUntil > nowMs) {
+            return { blocked: true, reason: 'lockout', remainingMs: limitState.lockoutUntil - nowMs };
+        }
+        if (limitState.cooldownUntil > nowMs) {
+            return { blocked: true, reason: 'cooldown', remainingMs: limitState.cooldownUntil - nowMs };
+        }
+        return { blocked: false, reason: null, remainingMs: 0 };
+    };
+
+    const scheduleManualSyncTimer = () => {
+        if (manualSyncTimerId) {
+            clearTimeout(manualSyncTimerId);
+            manualSyncTimerId = null;
+        }
+        const info = getManualSyncBlockInfo();
+        if (!info.blocked) return;
+        const delay = Math.min(1000, Math.max(100, info.remainingMs + 25));
+        manualSyncTimerId = setTimeout(() => {
+            manualSyncTimerId = null;
+            syncUi();
+        }, delay);
+    };
+
+    const consumeManualSyncAttempt = (nowMs = Date.now()) => {
+        const limitState = readManualSyncLimit(nowMs);
+        if (limitState.lockoutUntil > nowMs) {
+            return { allowed: false, reason: 'lockout', remainingMs: limitState.lockoutUntil - nowMs };
+        }
+        if (limitState.cooldownUntil > nowMs) {
+            return { allowed: false, reason: 'cooldown', remainingMs: limitState.cooldownUntil - nowMs };
+        }
+        if (limitState.timestamps.length >= MANUAL_SYNC_BURST_MAX) {
+            const nextState = {
+                timestamps: limitState.timestamps,
+                cooldownUntil: 0,
+                lockoutUntil: nowMs + MANUAL_SYNC_LOCKOUT_MS
+            };
+            writeManualSyncLimit(nextState);
+            return { allowed: false, reason: 'lockout', remainingMs: MANUAL_SYNC_LOCKOUT_MS };
+        }
+        const nextState = {
+            timestamps: [...limitState.timestamps, nowMs],
+            cooldownUntil: nowMs + MANUAL_SYNC_COOLDOWN_MS,
+            lockoutUntil: 0
+        };
+        writeManualSyncLimit(nextState);
+        return { allowed: true, reason: null, remainingMs: MANUAL_SYNC_COOLDOWN_MS };
+    };
+
+    const resetManualSyncLimiter = () => {
+        if (manualSyncTimerId) {
+            clearTimeout(manualSyncTimerId);
+            manualSyncTimerId = null;
+        }
+        manualSyncLimitMemory = { timestamps: [], cooldownUntil: 0, lockoutUntil: 0 };
+        safeRemoveStorage(MANUAL_SYNC_LIMIT_KEY);
+    };
+
     const syncNow = () => {
         if (isFileProtocol() || !loadedSdk || !currentUser || !syncEnabledSession) return Promise.resolve(null);
+        if (pullInFlightPromise) return pullInFlightPromise;
+        const gate = consumeManualSyncAttempt();
+        if (!gate.allowed) {
+            if (gate.reason === 'lockout') {
+                showFeedbackKey('cloudErrManualSyncTimeout', true, { seconds: Math.ceil(gate.remainingMs / 1000) });
+            }
+            syncUi();
+            return Promise.resolve(null);
+        }
         lastFocusPullAt = Date.now();
+        syncUi();
         return pullAndMerge({ pushIfChanged: true, showSuccessToast: true });
     };
 
@@ -1951,6 +2069,7 @@
         }
         cancelPendingPush();
         clearVaultMemory();
+        resetManualSyncLimiter();
         sdkLoaderOverride = typeof fn === 'function' ? fn : null;
         loadedSdk = null;
         prewarmPromise = null;
@@ -2191,6 +2310,7 @@
         buildLocalCloudPayload,
         applyCloudStateToLocal,
         _setSdkLoaderForTest,
+        _resetManualSyncLimiterForTest: () => { resetManualSyncLimiter(); syncUi(); },
         _getInternalStateForTest
     };
 })();

@@ -54,21 +54,21 @@ html[data-theme="minimal"][data-minimal-mode="dark"] {
     --c-well: #1b1d20;
     --c-border: #2a2d32;
     --c-border-soft: #212428;
-    --c-primary: #d8dce4;
-    --c-secondary: #c5cad4;
+    --c-primary: #e0a35a;
+    --c-secondary: #ebbb82;
     --c-text: #eceae4;
-    --c-muted: #a3a29c;
-    --c-dim: #8c8b85;
-    --c-accent-fg: #141517;
+    --c-muted: #a8a7a0;
+    --c-dim: #96958e;
+    --c-accent-fg: #1a1408;
     --c-header: #141517;
-    --c-glow: rgba(216, 220, 228, 0.14);
+    --c-glow: rgba(224, 163, 90, 0.16);
     --c-shadow: rgba(0, 0, 0, 0.48);
     --c-focus-bg: #202327;
     --m-surface-hover: #1f2226;
     --m-surface-active: #262a2f;
     --m-hairline: rgba(236, 234, 228, 0.085);
     --m-hairline-strong: rgba(236, 234, 228, 0.16);
-    --m-ring: rgba(216, 220, 228, 0.22);
+    --m-ring: rgba(224, 163, 90, 0.28);
     --m-elev-shadow: 0 2px 6px rgba(0, 0, 0, 0.36), 0 12px 30px rgba(0, 0, 0, 0.38);
     --m-card-shadow: 0 2px 4px rgba(0, 0, 0, 0.42), 0 16px 38px rgba(0, 0, 0, 0.42);
     --m-toolbar-bg: rgba(20, 21, 23, 0.88);
@@ -1775,4 +1775,14 @@ html[data-theme="pastel"] #config-advanced-details .quality-seg-group {
 html[data-theme="minimal"] #config-advanced-details .quality-seg-group {
     background-color: var(--c-well);
     border: 1px solid var(--c-border);
+}
+
+
+/* Minimal : bouton principal plus affirmé (hiérarchie visuelle) */
+html[data-theme="minimal"] #btn-submit {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 6px 18px -6px var(--c-glow);
+    letter-spacing: 0.01em;
+}
+html[data-theme="minimal"] #btn-submit:hover:not(:disabled) {
+    background-color: var(--c-secondary) !important;
 }

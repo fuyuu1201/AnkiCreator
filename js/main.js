@@ -534,6 +534,11 @@
         btnToggleConfig.setAttribute('aria-expanded', String(!content.classList.contains('hidden')));
     });
 
+    // Mobile : on replie Configuration au démarrage pour laisser la place à l'éditeur de carte
+    if (window.matchMedia?.('(max-width: 767px)').matches && btnToggleConfig?.getAttribute('aria-expanded') === 'true') {
+        btnToggleConfig.click();
+    }
+
     const mathContent = document.getElementById('math-content');
     const mathChevron = document.getElementById('math-chevron');
     const mathToggleBtn = document.getElementById('btn-toggle-math');

@@ -1106,7 +1106,10 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await expect(page.locator('#cloud-sync-feedback')).toContainText(/Firestore denied/i);
 
         // M1: resource-exhausted
-        await page.evaluate(() => { window.__ERR__.nextError = 'resource-exhausted'; });
+        await page.evaluate(() => {
+            window.AnkiApp.cloudSync._resetManualSyncLimiterForTest();
+            window.__ERR__.nextError = 'resource-exhausted';
+        });
         await page.locator('#btn-cloud-sync-now').click();
         await expect(page.locator('#cloud-sync-feedback')).toContainText(/quota/i);
 
@@ -1440,6 +1443,67 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(afterAcctDel.reauthCalls).toBe(1);
         expect(afterAcctDel.favs).toContain('Course::SecretDeck');
 
+        expect(errors).toEqual([]);
+    });
+
+    test('manual Sync now enforces 5s cooldown and cached lockout after >5 syncs', async ({ page }) => {
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.goto('/');
+        await page.evaluate(() => {
+            window.__LIMIT__ = { reads: 0, remoteDoc: null };
+            window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
+                auth: { currentUser: null },
+                db: {},
+                googleProvider: { id: 'google' },
+                githubProvider: { id: 'github' },
+                onAuthStateChanged: () => () => {},
+                signInWithPopup: async () => ({
+                    user: { uid: 'u-limit', email: 'limit@example.com', providerData: [{ providerId: 'google.com' }] }
+                }),
+                signOut: async () => {},
+                doc: (_db, ...segs) => ({ path: segs.join('/') }),
+                getDoc: async () => {
+                    window.__LIMIT__.reads += 1;
+                    return { exists: () => Boolean(window.__LIMIT__.remoteDoc), data: () => window.__LIMIT__.remoteDoc };
+                },
+                setDoc: async (_ref, data) => { window.__LIMIT__.remoteDoc = JSON.parse(JSON.stringify(data)); },
+                deleteDoc: async () => {}
+            }));
+        });
+
+        await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await setupVaultIfNeeded(page, 'LimitPass!2026');
+
+        const readsBefore = await page.evaluate(() => window.__LIMIT__.reads);
+        await page.locator('#btn-cloud-sync-now').click();
+        await expect.poll(() => page.evaluate(() => window.__LIMIT__.reads)).toBe(readsBefore + 1);
+        await expect(page.locator('#btn-cloud-sync-now')).toBeDisabled();
+        await expect(page.locator('#btn-cloud-sync-now')).toContainText(/\(\d+s\)/);
+
+        // Immediate programmatic call during 5s cooldown must NOT touch Firestore
+        await page.evaluate(() => window.AnkiApp.cloudSync.syncNow());
+        expect(await page.evaluate(() => window.__LIMIT__.reads)).toBe(readsBefore + 1);
+
+        // Simulate 5 recent manual syncs in localStorage (cooldown expired) -> 6th attempt triggers cached lockout
+        await page.evaluate(() => {
+            const now = Date.now();
+            localStorage.setItem('anki_cloud_manual_sync_limit_v1', JSON.stringify({
+                timestamps: [now - 25000, now - 20000, now - 15000, now - 10000, now - 6000],
+                cooldownUntil: 0,
+                lockoutUntil: 0
+            }));
+            window.AnkiApp.cloudSync.syncNow();
+        });
+        expect(await page.evaluate(() => window.__LIMIT__.reads)).toBe(readsBefore + 1);
+        await expect(page.locator('#btn-cloud-sync-now')).toBeDisabled();
+        await expect(page.locator('#cloud-sync-feedback')).toContainText(/Too many manual syncs|Trop de synchronisations manuelles/i);
+
+        const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('anki_cloud_manual_sync_limit_v1') || '{}'));
+        expect(persisted.lockoutUntil).toBeGreaterThan(Date.now() + 30000);
         expect(errors).toEqual([]);
     });
 });

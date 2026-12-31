@@ -319,7 +319,7 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
 
         // Undo removes the card from the queue
         await page.locator('#btn-undo').click();
-        await expect(page.locator('#apkg-queue-count')).toContainText('0');
+        await expect(page.locator('#apkg-queue-count')).toContainText('No cards yet');
 
         expect(errors).toEqual([]);
     });
@@ -402,7 +402,7 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
             await page.locator('#btn-open-export-modal').click();
             page.once('dialog', (d) => d.accept());
             await page.locator('#btn-clear-apkg-queue').click();
-            await expect(page.locator('#apkg-queue-count')).toContainText('0');
+            await expect(page.locator('#apkg-queue-count')).toContainText('No cards yet');
         }
 
         expect(errors).toEqual([]);
