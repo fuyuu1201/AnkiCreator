@@ -773,6 +773,7 @@ AnkiApp.utils = {
         const webpQuality = options.webpQuality ?? preset.webpQuality;
         const jpegQuality = options.jpegQuality ?? preset.jpegQuality;
         const forceWasm = Boolean(options.forceWasm);
+        const forceWebp = Boolean(options.forceWebp);
 
         const srcW = sourceCanvas.naturalWidth || sourceCanvas.width || 1;
         const srcH = sourceCanvas.naturalHeight || sourceCanvas.height || 1;
@@ -810,7 +811,7 @@ AnkiApp.utils = {
                 }
             }
 
-            if (!forceWasm && targetW * targetH <= 220000) {
+            if (!forceWasm && !forceWebp && targetW * targetH <= 220000) {
                 const pngFallback = out.toDataURL('image/png');
                 if (pngFallback.length < compressed.length) {
                     return pngFallback;
@@ -841,33 +842,41 @@ AnkiApp.utils = {
                     const maxPixels = options.maxPixels ?? preset.maxPixels;
                     const withinBounds = srcW <= effectiveMaxW && srcH <= effectiveMaxH && (srcW * srcH) <= maxPixels;
 
+                    const forceWebp = Boolean(options.forceWebp);
                     if (withinBounds && compressed.length >= rawDataUrl.length) {
-                        if (/^data:image\/(webp|jpeg|jpg);/i.test(rawDataUrl)) {
-                            resolve(rawDataUrl);
-                            return;
-                        }
-                        if (/^data:image\/png;/i.test(rawDataUrl)) {
-                            const checkCanvas = document.createElement('canvas');
-                            checkCanvas.width = srcW;
-                            checkCanvas.height = srcH;
-                            try {
-                                const checkCtx = checkCanvas.getContext('2d');
-                                checkCtx.drawImage(img, 0, 0);
-                                const data = checkCtx.getImageData(0, 0, srcW, srcH).data;
-                                let isOpaque = true;
-                                for (let i = 3; i < data.length; i += 4) {
-                                    if (data[i] < 250) {
-                                        isOpaque = false;
-                                        break;
+                        if (forceWebp) {
+                            if (/^data:image\/webp;/i.test(rawDataUrl)) {
+                                resolve(rawDataUrl);
+                                return;
+                            }
+                        } else {
+                            if (/^data:image\/(webp|jpeg|jpg);/i.test(rawDataUrl)) {
+                                resolve(rawDataUrl);
+                                return;
+                            }
+                            if (/^data:image\/png;/i.test(rawDataUrl)) {
+                                const checkCanvas = document.createElement('canvas');
+                                checkCanvas.width = srcW;
+                                checkCanvas.height = srcH;
+                                try {
+                                    const checkCtx = checkCanvas.getContext('2d');
+                                    checkCtx.drawImage(img, 0, 0);
+                                    const data = checkCtx.getImageData(0, 0, srcW, srcH).data;
+                                    let isOpaque = true;
+                                    for (let i = 3; i < data.length; i += 4) {
+                                        if (data[i] < 250) {
+                                            isOpaque = false;
+                                            break;
+                                        }
                                     }
+                                    if (isOpaque) {
+                                        resolve(rawDataUrl);
+                                        return;
+                                    }
+                                } finally {
+                                    checkCanvas.width = 0;
+                                    checkCanvas.height = 0;
                                 }
-                                if (isOpaque) {
-                                    resolve(rawDataUrl);
-                                    return;
-                                }
-                            } finally {
-                                checkCanvas.width = 0;
-                                checkCanvas.height = 0;
                             }
                         }
                     }

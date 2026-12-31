@@ -445,15 +445,27 @@
     });
 
     const extractImageFromCanvas = async (source, x, y, w, h, captureCtx = null) => {
+        const isWebpMode = Boolean(captureCtx?.isWebpMode ?? AnkiApp.webpTool?.isActive?.());
         const targetSide = captureCtx?.targetSide || state.targetCapture;
         const expectedDraftGeneration = captureCtx?.expectedDraftGeneration ?? state.draftGeneration;
-        const preset = utils.getCaptureQualityPreset();
+        const preset = isWebpMode ? AnkiApp.webpTool.getQualityPreset() : utils.getCaptureQualityPreset();
         const temp = document.createElement('canvas');
         temp.width = Math.max(1, Math.round(w));
         temp.height = Math.max(1, Math.round(h));
         try {
             temp.getContext('2d', { alpha: false }).drawImage(source, x, y, w, h, 0, 0, temp.width, temp.height);
-            const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(temp, preset);
+            const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(
+                temp,
+                isWebpMode ? { ...preset, forceWebp: true } : preset
+            );
+            if (isWebpMode) {
+                AnkiApp.webpTool.addCapturedDataUrl(compressedDataUrl, {
+                    width: temp.width,
+                    height: temp.height,
+                    source: 'pdf'
+                });
+                return;
+            }
             AnkiApp.editor.addCaptureDataUrl(
                 compressedDataUrl,
                 { width: temp.width, height: temp.height },
@@ -467,11 +479,13 @@
 
     // Re-rend uniquement la zone découpée en haute netteté si le zoom affiché est sous-résolu
     const extractImage = async (source, x, y, w, h, pageNum = null, renderScale = 0) => {
+        const isWebpMode = Boolean(AnkiApp.webpTool?.isActive?.());
         const captureCtx = {
             targetSide: state.targetCapture,
-            expectedDraftGeneration: state.draftGeneration
+            expectedDraftGeneration: state.draftGeneration,
+            isWebpMode
         };
-        const preset = utils.getCaptureQualityPreset();
+        const preset = isWebpMode ? AnkiApp.webpTool.getQualityPreset() : utils.getCaptureQualityPreset();
         const minScale = preset.minCaptureScale ?? MIN_CAPTURE_SCALE;
         const maxW = preset.maxWidth ?? CAPTURE_MAX_W;
         const maxH = preset.maxHeight ?? CAPTURE_MAX_H;
@@ -508,7 +522,18 @@
                         transform: [1, 0, 0, 1, offsetX, offsetY]
                     }).promise;
 
-                    const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(temp, preset);
+                    const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(
+                        temp,
+                        isWebpMode ? { ...preset, forceWebp: true } : preset
+                    );
+                    if (isWebpMode) {
+                        AnkiApp.webpTool.addCapturedDataUrl(compressedDataUrl, {
+                            width: cropW,
+                            height: cropH,
+                            source: 'pdf'
+                        });
+                        return;
+                    }
                     AnkiApp.editor.addCaptureDataUrl(compressedDataUrl, { width: cropW, height: cropH }, captureCtx);
                     return;
                 } catch (err) {

@@ -116,14 +116,34 @@ html[data-theme="minimal"] #pdf-zoom-controls * {
     padding: 14px 14px 16px !important;
 }
 #left-panel-footer #apkg-export-bar {
-    padding: 7px 10px !important;
+    padding: 8px 10px !important;
     margin-bottom: 12px !important;
-    gap: 10px !important;
+    gap: 8px !important;
+    min-height: 48px;
 }
-#left-panel-footer #apkg-export-bar button {
+#left-panel-footer #apkg-export-bar button:not(#apkg-queue-count) {
     min-height: 30px;
     padding-left: 10px;
     padding-right: 10px;
+}
+#left-panel-footer #apkg-queue-count {
+    padding: 0;
+    min-height: 30px;
+    gap: 1px;
+}
+#left-panel-footer #apkg-queue-count .apkg-queue-main,
+#left-panel-footer #apkg-queue-count .apkg-queue-sub {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#left-panel-footer #apkg-queue-count .apkg-queue-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--c-muted);
+    line-height: 1.15;
 }
 #left-panel-footer .flex.items-stretch {
     gap: 12px !important;
@@ -656,4 +676,142 @@ html[data-theme] #left-panel:has(#btn-target-verso.active) #verso-container.capt
 #left-panel:has(#btn-target-recto.active) #recto-container.capture-dropzone:not(:has(.capture-preview-wrap)) .capture-dropzone-icon,
 #left-panel:has(#btn-target-verso.active) #verso-container.capture-dropzone:not(:has(.capture-preview-wrap)) .capture-dropzone-icon {
     color: var(--c-muted);
+}
+
+/* ---- Capture & Convertisseur WebP ---- */
+#apkg-paths-webp-launcher {
+    padding-top: 12px;
+    margin-top: 4px;
+}
+
+#apkg-paths-webp-launcher > div > span {
+    width: 32px;
+    height: 32px;
+}
+
+#apkg-paths-webp-launcher #btn-open-webp-mode {
+    min-height: 30px;
+}
+
+#webp-tool-panel > div:first-child {
+    padding: 10px 14px;
+}
+
+#webp-tool-panel > div:nth-child(2) {
+    padding: 8px 14px;
+}
+
+#webp-tool-panel > div:nth-child(3) {
+    padding: 12px 14px 8px;
+}
+
+#webp-dropzone {
+    padding: 14px 12px;
+    gap: 4px;
+}
+
+#webp-dropzone.is-dragover {
+    border-color: var(--c-accent) !important;
+    background-color: color-mix(in srgb, var(--c-accent) 12%, transparent);
+}
+
+#webp-items-list {
+    padding: 6px 14px 12px;
+    gap: 8px;
+}
+
+#webp-tool-panel .webp-item-card {
+    padding: 8px;
+    gap: 10px;
+    transition: border-color 0.15s ease;
+}
+
+#webp-tool-panel .webp-item-card:hover {
+    border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-border));
+}
+
+#webp-tool-panel .webp-item-card.is-editing {
+    border-color: var(--c-accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-accent) 45%, transparent);
+}
+
+#webp-tool-panel .webp-item-card img {
+    width: 56px;
+    height: 46px;
+    cursor: pointer;
+}
+
+#webp-tool-panel .webp-item-card button {
+    min-width: 28px;
+    min-height: 28px;
+}
+
+#webp-tool-footer {
+    padding: 10px 14px 14px;
+    gap: 8px;
+}
+
+#webp-tool-footer #btn-webp-download-zip {
+    min-height: 40px;
+}
+
+#webp-image-stage {
+    background-color: var(--c-bg);
+}
+
+#webp-stage-toolbar {
+    padding: 8px 12px;
+    gap: 8px;
+}
+
+#webp-stage-toolbar button {
+    min-height: 28px;
+}
+
+#webp-stage-viewport {
+    padding: 24px;
+}
+
+#webp-stage-wrap {
+    margin: auto;
+    flex-shrink: 0;
+}
+
+#webp-stage-canvas {
+    display: block;
+    touch-action: none;
+}
+
+#webp-stage-toolbar #btn-webp-zoom-out,
+#webp-stage-toolbar #btn-webp-zoom-fit,
+#webp-stage-toolbar #btn-webp-zoom-in {
+    min-height: 24px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+#webp-stage-toolbar #btn-webp-zoom-out:hover,
+#webp-stage-toolbar #btn-webp-zoom-fit:hover,
+#webp-stage-toolbar #btn-webp-zoom-in:hover {
+    background: color-mix(in srgb, var(--c-accent) 18%, transparent);
+    color: var(--c-accent);
+}
+
+#webp-crop-box {
+    border: 2px solid var(--c-accent);
+    background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.48);
+}
+
+#webp-crop-badge {
+    top: 4px;
+    left: 4px;
+    pointer-events: none;
+}
+
+body.webp-capture-mode #btn-target-recto,
+body.webp-capture-mode #btn-target-verso,
+body.webp-capture-mode #pdf-text-popover {
+    display: none !important;
 }

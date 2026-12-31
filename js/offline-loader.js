@@ -196,6 +196,7 @@
         'js/anki.js',
         'js/export.js',
         'js/apkg-paths.js',
+        'js/webp-tool.js',
         'js/tour.js',
         'js/main.js',
         'js/config.js',

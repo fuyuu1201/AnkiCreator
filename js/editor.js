@@ -1506,6 +1506,10 @@
                     utils.showMessage(t('pasteUnsupportedImgErr'), true);
                     break;
                 }
+                if (AnkiApp.webpTool?.isActive?.()) {
+                    AnkiApp.webpTool.addImageBlob(blob, 'clipboard');
+                    break;
+                }
                 const capturedSide = state.targetCapture;
                 const capturedGen = state.draftGeneration;
                 const reader = new FileReader();

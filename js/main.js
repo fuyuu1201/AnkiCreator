@@ -707,6 +707,13 @@
             return;
         }
 
+        const webpStageEl = document.getElementById('webp-image-stage');
+        if (e.key === 'Escape' && webpStageEl && !webpStageEl.classList.contains('hidden')) {
+            e.preventDefault();
+            AnkiApp.webpTool?.closeStage?.();
+            return;
+        }
+
         const annotateModal = document.getElementById('annotate-modal');
         if (annotateModal && !annotateModal.classList.contains('hidden')) return;
 
@@ -751,6 +758,7 @@
 
         if (isCmdZ) {
             if (AnkiApp.tour?.isActive?.()) return;
+            if (AnkiApp.webpTool?.isActive?.()) return;
             if (isOtherEditableField(document.activeElement) || isOtherEditableField(e.target)) return;
             if (e.repeat) return;
             e.preventDefault();
@@ -760,10 +768,24 @@
 
         if ((e.metaKey || e.ctrlKey) && ['+', '=', '-'].includes(e.key)) {
             e.preventDefault();
-            if (state.pdfDoc) {
+            const webpStageVisible = document.getElementById('webp-image-stage') &&
+                !document.getElementById('webp-image-stage').classList.contains('hidden');
+            if (webpStageVisible) {
+                AnkiApp.webpTool?.zoomBy?.(e.key === '-' ? 1 / 1.25 : 1.25);
+            } else if (state.pdfDoc) {
                 pdf.applyZoom(e.key === '-' ? state.currentScale / 1.15 : state.currentScale * 1.15);
             }
             return;
+        }
+
+        if ((e.metaKey || e.ctrlKey) && e.key === '0') {
+            const webpStageVisible = document.getElementById('webp-image-stage') &&
+                !document.getElementById('webp-image-stage').classList.contains('hidden');
+            if (webpStageVisible) {
+                e.preventDefault();
+                AnkiApp.webpTool?.zoomFit?.();
+                return;
+            }
         }
 
         const isTyping = e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT';
@@ -794,6 +816,7 @@
 
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             if (AnkiApp.tour?.isActive?.()) return;
+            if (AnkiApp.webpTool?.isActive?.()) return;
             if (e.repeat) return;
             e.preventDefault();
             anki.submitToAnki();
@@ -875,6 +898,7 @@
     if (i18n) i18n.init();
     if (AnkiApp.exporter) AnkiApp.exporter.init();
     if (AnkiApp.apkgPaths) AnkiApp.apkgPaths.init();
+    if (AnkiApp.webpTool) AnkiApp.webpTool.init();
 
     // Sur iPad uniquement : démarrage automatique en mode .apkg (sur Mac : comportement inchangé)
     if (IS_IPAD && state.appMode !== 'apkg') {

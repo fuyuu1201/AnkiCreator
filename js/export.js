@@ -891,9 +891,19 @@ img {
         const btnSubmit = document.getElementById('btn-submit');
 
         if (countLabel) {
-            if (deckCount > 1) countLabel.textContent = t('queueCardsDecks', { cards: count, decks: deckCount });
-            else if (count === 0) countLabel.textContent = t('queueEmptyLabel');
-            else countLabel.textContent = t('queueCardsReady', { count, s: plural(count) });
+            if (deckCount > 1) {
+                const mainSpan = document.createElement('span');
+                mainSpan.className = 'apkg-queue-main';
+                mainSpan.textContent = t('queueCardsReady', { count, s: plural(count) });
+                const subSpan = document.createElement('span');
+                subSpan.className = 'apkg-queue-sub';
+                subSpan.textContent = t('queueDecksCount', { decks: deckCount, s: plural(deckCount) });
+                countLabel.replaceChildren(mainSpan, subSpan);
+            } else if (count === 0) {
+                countLabel.textContent = t('queueEmptyLabel');
+            } else {
+                countLabel.textContent = t('queueCardsReady', { count, s: plural(count) });
+            }
             countLabel.disabled = count === 0;
         }
         if (btnOpenModal) btnOpenModal.disabled = count === 0;

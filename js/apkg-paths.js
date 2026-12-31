@@ -1751,6 +1751,11 @@
             workspace.classList.toggle('grid', totalFiles > 0);
         }
 
+        const webpLauncher = document.getElementById('apkg-paths-webp-launcher');
+        if (webpLauncher) {
+            webpLauncher.classList.toggle('hidden', totalFiles > 0);
+        }
+
         const dropzone = document.getElementById('apkg-paths-dropzone');
         if (dropzone) {
             dropzone.classList.toggle('is-compact', totalFiles > 0);
