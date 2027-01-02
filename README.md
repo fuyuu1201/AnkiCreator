@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="favicon.svg" alt="AnkiCreator logo" width="72" height="72" />
+<img src="app/favicon.svg" alt="AnkiCreator logo" width="72" height="72" />
 
 # AnkiCreator
 
@@ -63,13 +63,13 @@ Write formulas with live offline MathJax previews on both Front and Back (auto-h
 ### Sync straight to Anki Desktop or export offline `.apkg`
 * **`Anki` mode (AnkiConnect):** Connect directly to Anki Desktop (`127.0.0.1:8765`), pick any deck from a searchable collapsible tree, create cards with `⌘/Ctrl + Enter`, and undo with `⌘/Ctrl + Z` (even removing the last sent card).
 * **`.apkg` mode (iPad, phone & offline):** Queue cards across nested decks (`Course::Maths::Linear Algebra`), save favorites, edit queued cards anytime, and export **1 Super `.apkg`** or separate files in a **`.zip`** (with native iOS Share Sheet support and dark-mode-friendly cards).
-* **Tags, presets & universal WebP:** Tag cards with real **Anki tags** (plus starred quick-access chips, a sticky **Keep** toggle, and AnkiConnect `getTags` autocomplete). Choose **Image quality** (`Compact / Standard ★ / High`) inside the collapsed `Note type · Quality` drawer — and enjoy **WebP compression everywhere**, including Safari/iOS and offline `file://` via a bundled `libwebp` WASM encoder.
+* **Tags, presets & universal WebP:** Tag cards with real **Anki tags** (plus starred quick-access chips, a sticky **Keep** toggle, and AnkiConnect `getTags` autocomplete). Choose **Image quality** (`Compact / Standard ★ / High`) inside the collapsed `Note type · Quality` drawer — and enjoy **WebP compression everywhere**, including Safari/iOS via a bundled `libwebp` WASM encoder.
 * **`Paths` editor & phone layout:** Reorganize or merge existing `.apkg` files (including modern Zstd `.anki21b` exports) into 1 Super `.apkg` with batch prefixes and find/replace, plus a dedicated **Card / PDF** mobile tab bar on phones.
 * **Config backup:** **Settings** is organized into two tabs (**General** and **Sync & Backup**). Export your settings, favorites, saved tags, quality preset, and custom shortcuts as a `.json` file from **Settings → Sync & Backup**, and import it on another device.
 * **Optional Cloud Sync (web version):** Using AnkiCreator on multiple devices? You can optionally sign in with **Google** or **GitHub** in **Settings → Sync & Backup** (EU Firestore, **zero analytics/tracking**).
-  * **Zero-knowledge E2EE:** All synced state (preferences, theme, language, favorite deck paths, saved tags, custom Front/LaTeX shortcuts, daily card counter, and text-only drafts) is encrypted on your device before upload using a **separate AnkiCreator passphrase** (`PBKDF2-SHA256`, 600,000 iterations + `AES-256-GCM` + `gzip`, `schemaVersion: 2`). Google/GitHub login is used solely to identify your sync slot in Firebase Auth — all synced app data in Firestore is unreadable ciphertext even to the project admin.
+  * **Zero-knowledge E2EE:** All synced state (preferences, theme, language, favorite deck paths, saved tags, custom Front/LaTeX shortcuts, daily card counter, and text-only drafts) is encrypted on your device before upload using a **separate AnkiCreator passphrase** (`PBKDF2-SHA256`, 600,000 iterations + `AES-256-GCM` + `gzip`, `schemaVersion: 3`). Google/GitHub login is used solely to identify your sync slot in Firebase Auth — all synced app data in Firestore is unreadable ciphertext even to the project admin.
   * **Password manager auto-save & Recovery Key:** Uses a distinct `AnkiCreator — <email>` autofill entry so **Chrome, Safari, and Apple Passwords** save it separately from FocusBoard. The unlocked key is persisted locally in `IndexedDB` as a non-extractable `CryptoKey` (wiped on sign-out), paired with a one-time printable/downloadable **Recovery Key**.
-  * **GDPR deletion & local-only boundaries:** Settings includes two-step buttons to delete either AnkiCreator's cloud data or your entire cloud account (both apps + Firebase Auth account) without touching local data. **PDFs, cropped images, `.apkg` files, and `anki_connect_api_key_v1` always stay 100% local**, anonymous/offline boots make zero requests to Google/Firebase, and opening the Offline ZIP via `file://` cleanly disables Cloud Sync.
+  * **GDPR deletion & local-only boundaries:** Settings includes two-step buttons to delete either AnkiCreator's cloud data or your entire cloud account (both apps + Firebase Auth account) without touching local data. **PDFs, cropped images, `.apkg` files, and `anki_connect_api_key_v1` always stay 100% local**, and anonymous/offline boots make zero requests to Google/Firebase.
 
 | Direct Anki Desktop sync (AnkiConnect) | `.apkg` Path Editor & Super `.apkg` merger |
 | :---: | :---: |
@@ -113,20 +113,35 @@ Switch themes anytime by clicking the **top-left logo icon** (with a crisp pop a
 
 Prefer running from a local folder instead of the hosted browser app?
 
+> [!IMPORTANT]
+> **Opening `index.html` directly via `file://` is not supported.** AnkiCreator uses modern ES modules, PDF.js module workers, and WebAssembly (`sql.js` & `libwebp`), which browsers block on `file://` origins. Always launch via the provided local HTTP scripts or serve `app/` over `http://127.0.0.1` / `http://localhost` (or use the hosted PWA version).
+
+```text
+AnkiCreator/
+├── WINDOWS_Start_AnkiCreator.bat      # Double-click on Windows (port 8000+)
+├── MAC_Start_AnkiCreator.command      # Double-click on macOS (port 8000+)
+├── LINUX_Start_AnkiCreator.sh         # Run on Linux (port 8000+)
+└── app/                               # Self-contained web app runtime (served over HTTP)
+```
+
 1. **[Download the Offline ZIP](https://github.com/fuyuu1201/AnkiCreator/releases/latest)** and unzip it.
-2. **Desktop (macOS / Windows / Linux):** Open `index.html` in your browser (or run `python3 -m http.server 8000` and open `http://localhost:8000`).
-3. **Android:** Open the unzipped folder with any local HTML viewer app, then open exported `.apkg` files in **AnkiDroid**.
-4. **iOS / iPadOS:**
+2. **Windows:** Double-click **`WINDOWS_Start_AnkiCreator.bat`** — works out-of-the-box using Python 3 if installed, or automatically falls back to built-in Windows PowerShell with zero dependencies.
+3. **macOS:** Double-click **`MAC_Start_AnkiCreator.command`** to start a local server on `http://127.0.0.1:8000` (or the next free port) and open AnkiCreator in your browser.
+   * *First run:* If macOS Gatekeeper prompts about an unidentified developer, **right-click `MAC_Start_AnkiCreator.command` → Open**.
+   * *Terminal alternative:* `cd app && python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000`.
+4. **Linux:** Run **`./LINUX_Start_AnkiCreator.sh`** (or `cd app && python3 -m http.server 8000 --bind 127.0.0.1`) and open `http://127.0.0.1:8000`.
+5. **iOS / iPadOS:**
    > [!IMPORTANT]
-   > Safari doesn't let multi-file web apps run directly from the **Files** app. To use the ZIP locally offline instead of the browser app above, import the unzipped folder into an App Store HTML viewer (personally, on iPad I use [**HTML Local Library**](https://apps.apple.com/fr/app/html-local-library-for-safari/id6785046088)) and open `index.html`. Exported `.apkg` files open in **AnkiMobile** via **Share → Open in AnkiMobile**.
+   > Safari does not allow opening multi-file ES module / WASM web apps directly from the **Files** app. To run AnkiCreator offline on iPad or iPhone, either **use the online GitHub Pages version and Add to Home Screen (PWA)** (recommended — caches everything locally for airplane mode), or point an external **local HTTP server (`localhost`) app** to the `app/` folder. Exported `.apkg` files open in **AnkiMobile** via **Share → Open in AnkiMobile**.
+6. **Android:** Point a local HTTP server app to the `app/` folder (or run `python3 -m http.server 8000 --bind 127.0.0.1` inside `app/` via Termux), or install the online GitHub Pages / PWA version. Exported `.apkg` files open in **AnkiDroid**.
 
 ### Optional: Connect Anki Desktop (AnkiConnect)
 1. Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) (`2055492159`) in Anki Desktop.
-2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` and/or `"http://localhost:8000"` (when serving locally with `python3 -m http.server 8000`) to `webCorsOriginList`, and restart Anki.
+2. In Anki, open **Tools → Add-ons → AnkiConnect → Config**, add `"https://fuyuu1201.github.io"` and/or `"http://127.0.0.1:8000"` / `"http://localhost:8000"` (when serving locally with the launcher scripts or `python3 -m http.server 8000` inside `app/`) to `webCorsOriginList`, and restart Anki.
    > [!TIP]
    > For extra protection, you can set an optional `"apiKey"` in AnkiConnect's config and enter the same key in **Settings → General → AnkiConnect API key**. Because `webCorsOriginList` applies to the entire origin (every site hosted under `https://fuyuu1201.github.io`), using an `apiKey` prevents other pages on the same origin from calling AnkiConnect without it. The key is kept in local browser storage only and is never included in `.json` config exports.
    > [!WARNING]
-   > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. If opening `index.html` directly via `file://`, use **`.apkg` mode** or run `python3 -m http.server 8000` for AnkiConnect.
+   > Never add `"null"` to `webCorsOriginList` — any website using a sandboxed iframe sends `Origin: null` and could access your local Anki collection. Always serve the `app/` folder via a local HTTP server (`WINDOWS_Start_AnkiCreator.bat`, `MAC_Start_AnkiCreator.command`, `LINUX_Start_AnkiCreator.sh`, or `python3 -m http.server 8000 --bind 127.0.0.1`) rather than `file://`.
 3. Open **Settings → General** (gear icon) and switch the export mode to **Anki (AnkiConnect)**.
 
 ---

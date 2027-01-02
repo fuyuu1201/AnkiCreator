@@ -1,6 +1,21 @@
 (() => {
-    const isFileProtocol = window.location.protocol === 'file:';
     const isOnline = () => navigator.onLine !== false;
+
+    // Defensive Safari 26.x shim for PDF.js 6.x ReadableStream async iteration
+    if (typeof ReadableStream === 'function' && !ReadableStream.prototype[Symbol.asyncIterator]) {
+        ReadableStream.prototype[Symbol.asyncIterator] = async function* () {
+            const reader = this.getReader();
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) return;
+                    yield value;
+                }
+            } finally {
+                reader.releaseLock();
+            }
+        };
+    }
 
     const status = {
         jszip: 'lazy',
@@ -8,7 +23,6 @@
         fzstd: 'lazy',
         pdf: 'pending',
         mathjax: 'pending',
-        wasmInline: false,
         protocol: window.location.protocol,
         isFullyOffline: false
     };
@@ -26,6 +40,22 @@
         s.onerror = () => {
             s.remove();
             reject(new Error(`Échec chargement : ${src}`));
+        };
+        document.head.appendChild(s);
+    });
+
+    const loadModuleScript = (src, integrity = null) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.type = 'module';
+        s.src = src;
+        if (integrity) {
+            s.integrity = integrity;
+            s.crossOrigin = 'anonymous';
+        }
+        s.onload = () => resolve(src);
+        s.onerror = () => {
+            s.remove();
+            reject(new Error(`Échec chargement module : ${src}`));
         };
         document.head.appendChild(s);
     });
@@ -51,36 +81,53 @@
         }
     };
 
+    const PDF_CDN_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs';
+    const PDF_CDN_SHA384 = 'sha384-6MTG6VynDVMfHzijur0VKc9BdrA6HaXHZd+pK6iGWh2acDj3CibR0CRwHizMoy1N';
+    const PDF_WORKER_CDN_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs';
+    const PDF_WORKER_CDN_SHA384_B64 = '/+r9qqXFj/8aZJ0d2yiuf6sqAR9T1UyN6NdZoI8cMvzccicdUNx62wDS8JsPedce';
+
     const loadPdfJs = async () => {
-        if (isFileProtocol) {
-            try {
-                await loadScript('lib/pdf.worker.min.js');
-            } catch {
-                // Pas encore installé localement : repli CDN
+        let source = 'missing';
+        try {
+            const localPdfUrl = new URL('lib/pdf.min.mjs', document.baseURI).href;
+            const mod = await import(localPdfUrl);
+            const lib = mod?.getDocument ? mod : (window.pdfjsLib || null);
+            if (!lib?.getDocument) {
+                throw new Error('Invalid local PDF.js ESM module');
+            }
+            window.pdfjsLib = lib;
+            source = 'local';
+            status.pdf = 'local';
+        } catch {
+            if (isOnline() && window.location.protocol !== 'file:') {
+                try {
+                    await loadModuleScript(PDF_CDN_URL, PDF_CDN_SHA384);
+                    if (window.pdfjsLib?.getDocument) {
+                        source = 'cdn';
+                        status.pdf = 'cdn';
+                    } else {
+                        status.pdf = 'missing';
+                    }
+                } catch {
+                    status.pdf = 'missing';
+                }
+            } else {
+                status.pdf = 'missing';
             }
         }
 
-        const source = await loadLocalThenCdn(
-            'lib/pdf.min.js',
-            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
-            'pdf',
-            'sha384-uLiAv4VcjM5H2Jsqzl8EajEaxPugj1CIzQaCjQ8c5//vC+elhxO5pZfXGxoLQi1W'
-        );
-
         if (source === 'local') {
-            window.__ANKI_PDF_WORKER_SRC__ = 'lib/pdf.worker.min.js';
+            window.__ANKI_PDF_WORKER_SRC__ = new URL('lib/pdf.worker.min.mjs', document.baseURI).href;
         } else if (source === 'cdn') {
-            // Verify SHA-384 digest on CDN worker and instantiate a same-origin Blob URL (CSP worker-src 'self' blob: safe)
-            const WORKER_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-            const WORKER_SHA384_B64 = 'cdzss87ZwpiG252tPQexupMwS1W1lTzzgy/UlNUHXW6h8aaJpBizRQk9j8Vj3zw9';
+            // Verify SHA-384 digest on CDN module worker and instantiate a same-origin Blob URL (CSP worker-src 'self' blob: safe)
             try {
-                const resp = await fetch(WORKER_CDN_URL, { mode: 'cors', credentials: 'omit' });
+                const resp = await fetch(PDF_WORKER_CDN_URL, { mode: 'cors', credentials: 'omit' });
                 if (resp.ok && window.crypto?.subtle) {
                     const buf = await resp.arrayBuffer();
                     const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', buf));
                     const actualB64 = btoa(String.fromCharCode(...hash));
-                    if (actualB64 === WORKER_SHA384_B64) {
-                        window.__ANKI_PDF_WORKER_SRC__ = URL.createObjectURL(new Blob([buf], { type: 'application/javascript' }));
+                    if (actualB64 === PDF_WORKER_CDN_SHA384_B64) {
+                        window.__ANKI_PDF_WORKER_SRC__ = URL.createObjectURL(new Blob([buf], { type: 'text/javascript' }));
                     }
                 }
             } catch {}
@@ -128,22 +175,12 @@
 
         apkgLibsPromise = (async () => {
             const loadSql = async () => {
-                const source = await loadLocalThenCdn(
+                await loadLocalThenCdn(
                     'lib/sql-wasm.js',
-                    'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js',
+                    'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.17.0/sql-wasm.js',
                     'sql',
-                    'sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu'
+                    'sha384-o9sSRwR4Uvda2Zu4YdRBgsSybZmTPOsq8vagmU5DPs+UOjuqhOnaUwUfH0sTimHM'
                 );
-                if (source === 'local') {
-                    try {
-                        await loadScript('lib/sql-wasm-data.js');
-                        if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
-                            status.wasmInline = true;
-                        }
-                    } catch {
-                        // Optionnel si ouvert via serveur local http://localhost
-                    }
-                }
             };
 
             await Promise.all([
@@ -220,15 +257,19 @@
     const boot = async () => {
         registerServiceWorker();
 
-        // Ne charge que PDF.js au démarrage (JSZip, sql.js & fzstd sont chargés à la demande)
-        await loadPdfJs();
-        status.isFullyOffline = status.pdf === 'local';
+        // Charge PDF.js (ESM) en parallèle des scripts applicatifs pour un démarrage réactif
+        const pdfReady = loadPdfJs().then(() => {
+            status.isFullyOffline = status.pdf === 'local';
+            window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
+        });
+        window.__ANKI_PDF_READY__ = pdfReady;
         loadMathJaxNonBlocking();
 
         for (const scriptPath of APP_SCRIPTS) {
             await loadScript(scriptPath);
         }
 
+        await pdfReady;
         window.dispatchEvent(new CustomEvent('anki-offline-status-updated', { detail: status }));
     };
 

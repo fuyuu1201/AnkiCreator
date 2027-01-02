@@ -179,6 +179,7 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
 
         await page.locator('#btn-toggle-math').click();
         await expect(page.locator('#math-content')).toBeVisible();
+        await page.waitForTimeout(260);
 
         // Toggle extra symbols panel
         await page.locator('#math-main-grid button[aria-expanded]').click();
@@ -209,8 +210,11 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
 
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => Boolean(window.AnkiApp?.editor), { timeout: 15000 });
         if (!(await page.locator('#math-content').isVisible())) {
             await page.locator('#btn-toggle-math').click();
+            await expect(page.locator('#math-content')).toBeVisible();
+            await page.waitForTimeout(260);
         }
         await page.locator('#btn-toggle-extra-math').click();
         await expect(page.locator('#math-content button.math-btn', { hasText: 'ZZ' }).first()).toBeVisible();
@@ -361,8 +365,8 @@ test.describe('Card editor, LaTeX, deck paths & .apkg export', () => {
             await page.locator('#card-front').fill(i === 3 ? 'Special Keyword Alpha' : `Card Question ${i}`);
             await page.locator('#card-back').fill(`Answer ${i}`);
             await page.locator('#btn-submit').click();
+            await expect(page.locator('#apkg-queue-count')).toContainText(String(i));
         }
-        await expect(page.locator('#apkg-queue-count')).toContainText('6');
 
         // +Deck saves current deck to memory list
         await page.locator('#btn-new-deck-bar').click();

@@ -55,23 +55,11 @@
         }
     };
 
-    const decodeBase64ToUint8 = (b64) => {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return bytes;
-    };
-
     const getSqlJs = async () => {
         await ensureEngine();
         if (AnkiApp.exporter?.getSqlJs) return AnkiApp.exporter.getSqlJs();
         if (typeof window.initSqlJs !== 'function') {
             throw new Error(t('sqlLibMissingErr'));
-        }
-        if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
-            return window.initSqlJs({
-                wasmBinary: decodeBase64ToUint8(window.__SQL_WASM_B64__)
-            });
         }
         return window.initSqlJs({
             locateFile: (file) => `lib/${file}`

@@ -1,6 +1,21 @@
 (() => {
     const { state, dom, utils, i18n } = AnkiApp;
     const t = (k, v) => (i18n ? i18n.t(k, v) : k);
+    // Defensive Safari 26.x shim for PDF.js 6.x ReadableStream async iteration
+    if (typeof ReadableStream === 'function' && !ReadableStream.prototype[Symbol.asyncIterator]) {
+        ReadableStream.prototype[Symbol.asyncIterator] = async function* () {
+            const reader = this.getReader();
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) return;
+                    yield value;
+                }
+            } finally {
+                reader.releaseLock();
+            }
+        };
+    }
     if (window.pdfjsLib && window.__ANKI_PDF_WORKER_SRC__) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = window.__ANKI_PDF_WORKER_SRC__;
     }
@@ -66,7 +81,7 @@
 
     let isPdfCapturingTouch = false;
     let isPdfStylusActive = false;
-    let lastStylusOrTouchTime = 0;
+    let lastStylusOrTouchTime = -Infinity;
 
     // Détection universelle du stylet (Android S Pen / USI, Apple Pencil, Surface Pen) avant touchstart
     dom.pdfContainer?.addEventListener('pointerdown', (e) => {
@@ -338,7 +353,7 @@
 
     const renderPageTextLayer = async (entry, targetScale, sessionId) => {
         if (!state.pdfTextMode || !state.pdfDoc || sessionId !== activeSessionId || !entry?.pdfCanvas) return;
-        if (typeof pdfjsLib?.renderTextLayer !== 'function') return;
+        if (typeof pdfjsLib?.TextLayer !== 'function') return;
         if (entry.textLayerEl && entry.textLayerScale === targetScale) return;
 
         releasePageTextLayer(entry);
@@ -353,21 +368,21 @@
             const viewport = page.getViewport({ scale: targetScale });
             const layerDiv = document.createElement('div');
             layerDiv.className = 'pdf-text-layer';
-            layerDiv.style.width = `${Math.floor(viewport.width)}px`;
-            layerDiv.style.height = `${Math.floor(viewport.height)}px`;
+            layerDiv.style.setProperty('--total-scale-factor', String(viewport.scale));
+            layerDiv.style.setProperty('--scale-round-x', '1px');
+            layerDiv.style.setProperty('--scale-round-y', '1px');
             entry.wrapper.appendChild(layerDiv);
             entry.textLayerEl = layerDiv;
             entry.textLayerScale = targetScale;
 
-            const task = pdfjsLib.renderTextLayer({
-                textContent,
+            const textLayer = new pdfjsLib.TextLayer({
+                textContentSource: textContent,
                 container: layerDiv,
-                viewport,
-                textDivs: []
+                viewport
             });
-            entry.textLayerTask = task;
-            await task.promise;
-            if (entry.textLayerTask === task) entry.textLayerTask = null;
+            entry.textLayerTask = textLayer;
+            await textLayer.render();
+            if (entry.textLayerTask === textLayer) entry.textLayerTask = null;
         } catch (err) {
             if (err?.name !== 'RenderingCancelledException' && err?.name !== 'AbortException') {
                 // Ignorer silencieusement si la page a été évincée
@@ -531,6 +546,7 @@
                     tempCtx.fillRect(0, 0, cropW, cropH);
 
                     await hdPage.render({
+                        canvas: temp,
                         canvasContext: tempCtx,
                         viewport: hiViewport,
                         transform: [1, 0, 0, 1, offsetX, offsetY]
@@ -980,6 +996,7 @@
 
                 const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
                 const renderTask = page.render({
+                    canvas: newPdfCanvas,
                     canvasContext: newPdfCanvas.getContext('2d', { alpha: false }),
                     transform,
                     viewport
@@ -1981,6 +1998,9 @@
      * évite de charger 100 Mo en RAM sur iPad (seules les pages consultées sont lues).
      */
     const loadPdfDocumentFast = async (file, initialPassword = '') => {
+        if (!window.pdfjsLib && window.__ANKI_PDF_READY__) {
+            try { await window.__ANKI_PDF_READY__; } catch {}
+        }
         if (!window.pdfjsLib) {
             const err = new Error(t('pdfOfflineMissingError'));
             err.isPdfJsMissing = true;

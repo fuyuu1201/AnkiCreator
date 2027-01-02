@@ -691,14 +691,24 @@ summary:focus-visible,
     position: absolute;
     inset: 0;
     z-index: 12;
-    overflow: hidden;
+    overflow: clip;
     line-height: 1;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-align: initial;
+    transform-origin: 0 0;
     text-size-adjust: none;
+    -webkit-text-size-adjust: none;
     forced-color-adjust: none;
     user-select: text;
     -webkit-user-select: text;
     cursor: text;
     pointer-events: auto;
+    --min-font-size: 1;
+    --scale-round-x: 1px;
+    --scale-round-y: 1px;
+    --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
 }
 
 .pdf-text-layer span,
@@ -708,6 +718,28 @@ summary:focus-visible,
     white-space: pre;
     cursor: text;
     transform-origin: 0% 0%;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.pdf-text-layer > :not(.markedContent),
+.pdf-text-layer .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.pdf-text-layer .markedContent {
+    display: contents;
+}
+
+.pdf-text-layer span[role="img"] {
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
 }
 
 .pdf-text-layer ::selection {

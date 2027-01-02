@@ -2,9 +2,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { openApp, readDownloadBuffer } = require('./helpers');
+const { FIXTURES, openApp, readDownloadBuffer } = require('./helpers');
 
-const APP_ROOT = path.resolve(__dirname, '..');
+const APP_ROOT = path.resolve(__dirname, '..', 'app');
 const FILE_URL = `file://${path.join(APP_ROOT, 'index.html')}`;
 
 test.describe('Phase 1 Security & Hardening Regressions', () => {
@@ -104,7 +104,7 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         await page.waitForTimeout(300);
 
         const cachedHtml = await page.evaluate(async () => {
-            const cache = await caches.open('ankicreator-v95-offline-1');
+            const cache = await caches.open('ankicreator-v96-offline-1');
             const res = await cache.match('./index.html');
             return res ? (await res.text()).slice(0, 80) : null;
         });
@@ -581,5 +581,179 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
 
         const unexpected = errors.filter((e) => !/too many|trop d'entrées|limit/i.test(e));
         expect(unexpected).toEqual([]);
+    });
+
+    test('Pass 3 libraries: PDF.js 6.5.438 ESM worker, isEvalSupported=false, canvas caps, CDN SRI fallback, and sql.js 1.17.0 / SQLite 3.54.1', async ({ browser, page }) => {
+        const legacyWrapperRequests = [];
+        const cspViolations = [];
+        await page.addInitScript(() => {
+            window.__PASS3_CSP__ = [];
+            document.addEventListener('securitypolicyviolation', (e) => {
+                window.__PASS3_CSP__.push({ directive: e.violatedDirective, blocked: e.blockedURI });
+            });
+        });
+        page.on('request', (req) => {
+            if (/pdf\.min\.js$|pdf\.worker\.min\.js$|sql-wasm-data\.js|webp_enc_classic\.js|webp_enc_data\.js/.test(req.url())) {
+                legacyWrapperRequests.push(req.url());
+            }
+        });
+
+        const errors = await openApp(page, { lang: 'en' });
+        await page.evaluate(() => window.__ANKI_PDF_READY__);
+
+        // 1. Verify local PDF.js 6.5.438 ESM + module worker loaded cleanly
+        const pdfInfo = await page.evaluate(() => ({
+            version: window.pdfjsLib?.version || null,
+            pdfSource: window.__ANKI_OFFLINE_STATUS__?.pdf || null,
+            workerSrc: window.pdfjsLib?.GlobalWorkerOptions?.workerSrc || '',
+            hasTextLayer: typeof window.pdfjsLib?.TextLayer === 'function',
+            csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') || ''
+        }));
+        expect(pdfInfo.version).toBe('6.5.438');
+        expect(pdfInfo.pdfSource).toBe('local');
+        expect(pdfInfo.workerSrc).toMatch(/\/lib\/pdf\.worker\.min\.mjs$/);
+        expect(pdfInfo.hasTextLayer).toBe(true);
+        expect(pdfInfo.csp).not.toContain("'unsafe-eval'");
+        expect(pdfInfo.csp).toContain("worker-src 'self' blob:");
+
+        // 2. Spy on getDocument() to assert isEvalSupported: false on every call + render/crop/TextLayer cleanly
+        await page.evaluate(() => {
+            window.__GET_DOC_CALLS__ = [];
+            const origGetDocument = window.pdfjsLib.getDocument;
+            const wrapped = {
+                ...window.pdfjsLib,
+                getDocument(params) {
+                    window.__GET_DOC_CALLS__.push({ isEvalSupported: params?.isEvalSupported });
+                    return origGetDocument.call(window.pdfjsLib, params);
+                }
+            };
+            window.pdfjsLib = wrapped;
+        });
+
+        await page.locator('#file-input').setInputFiles(FIXTURES.handout);
+        const overlay = page.locator('.pdf-page-wrapper canvas.overlay-canvas').first();
+        await overlay.waitFor({ state: 'visible' });
+
+        // Verify getDocument() passed isEvalSupported: false
+        const getDocCalls = await page.evaluate(() => window.__GET_DOC_CALLS__);
+        expect(getDocCalls.length).toBeGreaterThanOrEqual(1);
+        for (const c of getDocCalls) {
+            expect(c.isEvalSupported).toBe(false);
+        }
+
+        // Verify oversized MediaBox PDF (/MediaBox [0 0 8000 8000]) is clamped to <= 4096 px per side and <= 16.7 MP
+        const giantPdfBuf = (() => {
+            const objs = [
+                '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+                '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+                '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 8000 8000] /Contents 4 0 R >>\nendobj\n',
+                '4 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n'
+            ];
+            let body = '%PDF-1.4\n';
+            const offsets = [0];
+            for (const o of objs) {
+                offsets.push(Buffer.byteLength(body, 'utf8'));
+                body += o;
+            }
+            const xrefOffset = Buffer.byteLength(body, 'utf8');
+            body += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+            for (let i = 1; i <= objs.length; i++) {
+                body += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+            }
+            body += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+            return Buffer.from(body, 'utf8');
+        })();
+
+        await page.locator('#file-input').setInputFiles({
+            name: 'giant-mediabox.pdf',
+            mimeType: 'application/pdf',
+            buffer: giantPdfBuf
+        });
+        await expect(page.locator('#pdf-tabs-bar .pdf-tab.active')).toContainText('giant-mediabox');
+        await page.waitForFunction(() => {
+            const pdfC = document.querySelector('.pdf-page-wrapper canvas.pdf-canvas');
+            const wrapper = document.querySelector('.pdf-page-wrapper');
+            return Boolean(pdfC && pdfC.width > 0 && wrapper && parseInt(wrapper.style.width || '0', 10) > 4000);
+        }, { timeout: 10000 });
+        const canvasDims = await page.evaluate(() => {
+            const pdfC = document.querySelector('.pdf-page-wrapper canvas.pdf-canvas');
+            const ovC = document.querySelector('.pdf-page-wrapper canvas.overlay-canvas');
+            return {
+                pdfW: pdfC?.width || 0,
+                pdfH: pdfC?.height || 0,
+                ovW: ovC?.width || 0,
+                ovH: ovC?.height || 0
+            };
+        });
+        expect(canvasDims.pdfW).toBeGreaterThan(0);
+        expect(canvasDims.pdfW).toBeLessThanOrEqual(4096);
+        expect(canvasDims.pdfH).toBeLessThanOrEqual(4096);
+        expect(canvasDims.pdfW * canvasDims.pdfH).toBeLessThanOrEqual(16_777_216);
+        expect(canvasDims.ovW).toBeLessThanOrEqual(4096);
+        expect(canvasDims.ovH).toBeLessThanOrEqual(4096);
+
+        // 3. Verify sql.js 1.17.0 (SQLite 3.54.1) loads standard lib/sql-wasm.wasm cleanly
+        const sqliteVersion = await page.evaluate(async () => {
+            await window.__ANKI_ENSURE_APKG_LIBS__();
+            const SQL = await window.AnkiApp.exporter.getSqlJs();
+            const db = new SQL.Database();
+            const ver = db.exec('SELECT sqlite_version()')[0].values[0][0];
+            db.close();
+            return ver;
+        });
+        expect(sqliteVersion).toBe('3.54.1');
+
+        const violations = await page.evaluate(() => window.__PASS3_CSP__);
+        expect(violations).toEqual(cspViolations);
+        expect(legacyWrapperRequests).toEqual([]);
+        expect(errors).toEqual([]);
+
+        // 4. Verify PDF.js 6.5.438 ESM CDN fallback uses pinned URL + SHA-384 SRI on <script type="module">
+        //    and ReadableStream.prototype[Symbol.asyncIterator] shim installs cleanly when absent
+        const cdnCtx = await browser.newContext({ serviceWorkers: 'block' });
+        const cdnPage = await cdnCtx.newPage();
+        await cdnPage.route('**/*', (route) => {
+            const url = route.request().url();
+            if (url.endsWith('/lib/pdf.min.mjs')) return route.abort('failed');
+            if (url.includes('cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438')) return route.abort('blockedbyclient');
+            if (url.startsWith('http://127.0.0.1:4173') || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
+            return route.abort('blockedbyclient');
+        });
+        await cdnPage.addInitScript(() => {
+            try { delete ReadableStream.prototype[Symbol.asyncIterator]; } catch {}
+            window.__CDN_MODULE_SCRIPTS__ = [];
+            const origAppend = Node.prototype.appendChild;
+            Node.prototype.appendChild = function (node) {
+                if (node && node.tagName === 'SCRIPT' && node.type === 'module' && /^https:\/\//.test(node.src || '')) {
+                    window.__CDN_MODULE_SCRIPTS__.push({ src: node.src, integrity: node.integrity, crossOrigin: node.crossOrigin });
+                }
+                return origAppend.call(this, node);
+            };
+        });
+        await cdnPage.goto('/');
+        await cdnPage.locator('#btn-submit').waitFor({ state: 'visible' });
+        await cdnPage.waitForFunction(() => Boolean(window.__ANKI_PDF_READY__), { timeout: 10000 });
+        await cdnPage.evaluate(() => window.__ANKI_PDF_READY__);
+        const cdnCheck = await cdnPage.evaluate(async () => {
+            const chunks = [];
+            const rs = new ReadableStream({
+                start(ctrl) {
+                    ctrl.enqueue('ok-1');
+                    ctrl.enqueue('ok-2');
+                    ctrl.close();
+                }
+            });
+            for await (const ch of rs) chunks.push(ch);
+            return {
+                scripts: window.__CDN_MODULE_SCRIPTS__,
+                shimChunks: chunks
+            };
+        });
+        await cdnCtx.close();
+        expect(cdnCheck.scripts).toHaveLength(1);
+        expect(cdnCheck.scripts[0].src).toBe('https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs');
+        expect(cdnCheck.scripts[0].integrity).toMatch(/^sha384-/);
+        expect(cdnCheck.scripts[0].crossOrigin).toBe('anonymous');
+        expect(cdnCheck.shimChunks).toEqual(['ok-1', 'ok-2']);
     });
 });

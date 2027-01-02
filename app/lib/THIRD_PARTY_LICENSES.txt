@@ -5,8 +5,8 @@ AnkiCreator bundles the following third-party open-source libraries in `lib/`
 so the app can run 100% offline. Each library remains copyright of its
 respective authors and is distributed under its own license:
 
-1. PDF.js (v2.16.105)
-   Files:   lib/pdf.min.js, lib/pdf.worker.min.js
+1. PDF.js (v6.5.438)
+   Files:   lib/pdf.min.mjs, lib/pdf.worker.min.mjs
    Source:  https://github.com/mozilla/pdf.js
    License: Apache License 2.0
    URL:     https://www.apache.org/licenses/LICENSE-2.0
@@ -17,8 +17,8 @@ respective authors and is distributed under its own license:
    License: Dual-licensed under MIT or GPLv3
    URL:     https://github.com/Stuk/jszip/blob/main/LICENSE.markdown
 
-3. sql.js (v1.10.3) & SQLite (v3.45.2)
-   Files:   lib/sql-wasm.js, lib/sql-wasm.wasm, lib/sql-wasm-data.js
+3. sql.js (v1.17.0) & SQLite (v3.54.1)
+   Files:   lib/sql-wasm.js, lib/sql-wasm.wasm
    Source:  https://github.com/sql-js/sql.js
    License: MIT License (sql.js) / Public Domain (SQLite)
    URL:     https://github.com/sql-js/sql.js/blob/master/LICENSE
@@ -35,8 +35,8 @@ respective authors and is distributed under its own license:
    License: MIT License
    URL:     https://github.com/101arrowz/fzstd/blob/master/LICENSE
 
-6. @jsquash/webp & libwebp
-   Files:   lib/webp_enc.js, lib/webp_enc.wasm, lib/webp_enc_classic.js, lib/webp_enc_data.js
+6. @jsquash/webp (v2.1.0) & libwebp (v1.6.0)
+   Files:   lib/webp_enc.js, lib/webp_enc.wasm
    Source:  https://github.com/jamsinclair/jSquash (wrapper) / https://chromium.googlesource.com/webm/libwebp (encoder)
    License: Apache License 2.0 (@jsquash/webp) / BSD-3-Clause (libwebp)
    URL:     https://github.com/jamsinclair/jSquash/blob/main/LICENSE
@@ -75,3 +75,10 @@ respective authors and is distributed under its own license:
     Source:  https://github.com/productiontype/Newsreader / https://github.com/fontsource/font-files
     License: SIL Open Font License 1.1
     URL:     https://openfontlicense.org/open-font-license-official-text/
+
+12. Firebase JS SDK (v13.5.1)
+    Files:   lib/firebase/firebase-app.js, lib/firebase/firebase-auth.js,
+             lib/firebase/firebase-firestore.js
+    Source:  https://github.com/firebase/firebase-js-sdk
+    License: Apache License 2.0
+    URL:     https://www.apache.org/licenses/LICENSE-2.0

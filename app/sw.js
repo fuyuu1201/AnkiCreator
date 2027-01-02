@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ankicreator-';
-const CACHE_NAME = 'ankicreator-v95-offline-1';
+const CACHE_NAME = 'ankicreator-v96-offline-1';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -55,18 +55,15 @@ const CORE_ASSETS = [
 
 // Mis en cache s'ils existent sur le serveur, sans bloquer l'installation s'ils sont absents
 const OPTIONAL_ASSETS = [
-    './lib/pdf.min.js',
-    './lib/pdf.worker.min.js',
+    './lib/pdf.min.mjs',
+    './lib/pdf.worker.min.mjs',
     './lib/tex-mml-svg.js',
     './lib/fzstd.min.js',
     './lib/jszip.min.js',
     './lib/sql-wasm.js',
-    './lib/sql-wasm-data.js',
     './lib/sql-wasm.wasm',
     './lib/webp_enc.js',
     './lib/webp_enc.wasm',
-    './lib/webp_enc_classic.js',
-    './lib/webp_enc_data.js',
     './lib/firebase/firebase-app.js',
     './lib/firebase/firebase-auth.js',
     './lib/firebase/firebase-firestore.js'

@@ -157,6 +157,7 @@ test.describe('PDF viewer, cropping, occlusion & Text mode', () => {
         // Reload and confirm Auto-exit stayed OFF in localStorage
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => Boolean(window.AnkiApp?.pdf), { timeout: 15000 });
         await page.locator('#file-input').setInputFiles(FIXTURES.handout);
         await page.locator('.pdf-page-wrapper').first().waitFor({ state: 'visible' });
         await page.locator('#btn-text-select-mode').click();

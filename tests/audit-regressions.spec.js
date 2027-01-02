@@ -19,8 +19,10 @@ test.describe('Pre-release audit regressions (#1-#15)', () => {
             Object.defineProperty(Storage.prototype, 'removeItem', { value: throwSec, configurable: true });
         });
 
+        await page.route('https://apis.google.com/**', (route) => route.abort('blockedbyclient'));
         await page.goto('/?lang=en');
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => Boolean(window.AnkiApp?.exporter && window.AnkiApp?.apkgPaths), { timeout: 15000 });
 
         // exporter.init() and apkgPaths.init() must both have executed
         await expect(page.locator('#btn-open-apkg-paths')).toBeEnabled();

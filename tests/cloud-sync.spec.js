@@ -2,7 +2,7 @@ const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { openApp } = require('./helpers');
 
-const APP_ROOT = path.resolve(__dirname, '..');
+const APP_ROOT = path.resolve(__dirname, '..', 'app');
 const FILE_URL = `file://${path.join(APP_ROOT, 'index.html')}`;
 
 const FIREBASE_HOST_RE = /(?:^|\.)(?:gstatic\.com|apis\.google\.com|firebaseapp\.com|googleapis\.com|firebaseio\.com)$/i;

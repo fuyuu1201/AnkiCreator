@@ -1588,17 +1588,11 @@ img {
                 throw new Error(t('sqlLibMissingErr'));
             }
             let initPromise;
-            if (typeof window.__SQL_WASM_B64__ === 'string' && window.__SQL_WASM_B64__.length > 0) {
-                const wasmBytes = base64ToUint8Array(window.__SQL_WASM_B64__);
-                initPromise = window.initSqlJs({ wasmBinary: wasmBytes.buffer }).then((SQL) => {
-                    window.__SQL_WASM_B64__ = null;
-                    return SQL;
-                });
-            } else if (window.__ANKI_OFFLINE_STATUS__?.sql === 'local') {
+            if (window.__ANKI_OFFLINE_STATUS__?.sql === 'local') {
                 initPromise = window.initSqlJs({ locateFile: (file) => `lib/${file}` });
             } else {
-                const SQL_WASM_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.wasm';
-                const SQL_WASM_SHA384_B64 = 'kSm0AH9ho89napVfNFf/kCRTH6xBoCS3qf/ATGJeYFQFKiegBMLhQ3aUIZBlYLpa';
+                const SQL_WASM_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.17.0/sql-wasm.wasm';
+                const SQL_WASM_SHA384_B64 = 'b2P1OTthx4V8B5/OadI7Wk+QdOLiRywJNk5VedSNeaBpiJXpD9iYRLyagv3EKH8i';
                 initPromise = (async () => {
                     const resp = await fetch(SQL_WASM_CDN_URL, { mode: 'cors', credentials: 'omit' });
                     if (!resp.ok) throw new Error(`sql-wasm.wasm HTTP ${resp.status}`);

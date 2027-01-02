@@ -1,7 +1,7 @@
 {
   "name": "ankicreator",
   "private": true,
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "End-to-end Playwright test suite for AnkiCreator",
   "scripts": {
     "test": "playwright test",

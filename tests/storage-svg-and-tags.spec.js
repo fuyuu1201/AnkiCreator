@@ -19,16 +19,7 @@ async function inspectApkgBlob(page, download) {
         const mediaKeys = Object.keys(mediaMap);
         const dbBytes = await zip.file('collection.anki2').async('uint8array');
 
-        const opts = {};
-        if (window.__SQL_WASM_B64__) {
-            const wRaw = atob(window.__SQL_WASM_B64__);
-            const wBytes = new Uint8Array(wRaw.length);
-            for (let i = 0; i < wRaw.length; i++) wBytes[i] = wRaw.charCodeAt(i);
-            opts.wasmBinary = wBytes.buffer;
-        } else {
-            opts.locateFile = (f) => `lib/${f}`;
-        }
-        const SQL = await window.initSqlJs(opts);
+        const SQL = await window.initSqlJs({ locateFile: (f) => `lib/${f}` });
         const db = new SQL.Database(dbBytes);
         const res = db.exec('SELECT id, tags, flds FROM notes ORDER BY id ASC');
         const notes = res[0]
@@ -616,15 +607,16 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
         expect(errors).toEqual([]);
     });
 
-    test('Offline file:// protocol encodes real WebP (RIFF/WEBP) via classic WASM bundle', async ({ page, browserName }) => {
-        const pageErrors = [];
-        page.on('pageerror', (e) => pageErrors.push(e.message));
-        const fileUrl = `file://${path.resolve(__dirname, '..', 'index.html')}`;
-        await page.goto(fileUrl);
-        await page.locator('#btn-submit').waitFor({ state: 'visible' });
+    test('Standard HTTP ESM WebP WASM (@jsquash/webp 2.1.0) encodes real RIFF/WEBP without file:// wrappers', async ({ page }) => {
+        const legacyWrapperRequests = [];
+        page.on('request', (req) => {
+            if (/webp_enc_classic|webp_enc_data|sql-wasm-data/.test(req.url())) {
+                legacyWrapperRequests.push(req.url());
+            }
+        });
+        const errors = await openApp(page);
 
-        const res = await page.evaluate(async (forceWasm) => {
-            const protocol = window.location.protocol;
+        const res = await page.evaluate(async () => {
             const c = document.createElement('canvas');
             c.width = 480;
             c.height = 240;
@@ -635,30 +627,29 @@ test.describe('SVG Overlays, Occlusions, WebP WASM, Resolution Presets & Tags', 
             ctx.fillRect(30, 30, 180, 90);
             ctx.fillStyle = '#111827';
             ctx.font = 'bold 30px sans-serif';
-            ctx.fillText('file:// WebP', 40, 180);
+            ctx.fillText('HTTP WASM WebP', 40, 180);
 
-            const dataUrl = await window.AnkiApp.utils.compressCanvasToDataUrlAsync(c, { forceWasm });
+            const dataUrl = await window.AnkiApp.utils.compressCanvasToDataUrlAsync(c, { forceWasm: true });
             const ext = window.AnkiApp.utils.getImageExtension(dataUrl);
             const b64 = dataUrl.split(',')[1] || '';
             const bin = atob(b64);
             return {
-                protocol,
                 ext,
                 riff: bin.slice(0, 4),
                 webp: bin.slice(8, 12),
                 bytes: bin.length,
-                usedClassic: typeof window.__WebpEncModule__ === 'function',
-                usedB64Data: typeof window.__WEBP_ENC_WASM_B64__ === 'string'
+                hasClassicGlobal: typeof window.__WebpEncModule__ === 'function',
+                hasB64Global: typeof window.__WEBP_ENC_WASM_B64__ === 'string'
             };
-        }, browserName !== 'webkit');
+        });
 
-        expect(res.protocol).toBe('file:');
         expect(res.ext).toBe('webp');
         expect(res.riff).toBe('RIFF');
         expect(res.webp).toBe('WEBP');
         expect(res.bytes).toBeGreaterThan(100);
-        expect(res.usedClassic).toBe(true);
-        expect(res.usedB64Data).toBe(true);
-        expect(pageErrors).toEqual([]);
+        expect(res.hasClassicGlobal).toBe(false);
+        expect(res.hasB64Global).toBe(false);
+        expect(legacyWrapperRequests).toEqual([]);
+        expect(errors).toEqual([]);
     });
 });

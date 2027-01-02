@@ -75,6 +75,7 @@ test.describe('Themes, language, guided tour & mobile layout', () => {
 
         await page.reload();
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => Boolean(window.AnkiApp?.i18n), { timeout: 15000 });
         await expect(page.locator('#btn-text-select-mode')).toContainText('Texte');
 
         await page.locator('#btn-settings').click();
