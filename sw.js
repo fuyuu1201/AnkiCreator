@@ -66,7 +66,10 @@ const OPTIONAL_ASSETS = [
     './lib/webp_enc.js',
     './lib/webp_enc.wasm',
     './lib/webp_enc_classic.js',
-    './lib/webp_enc_data.js'
+    './lib/webp_enc_data.js',
+    './lib/firebase/firebase-app.js',
+    './lib/firebase/firebase-auth.js',
+    './lib/firebase/firebase-firestore.js'
 ];
 
 const cacheFreshAssets = async (cache, urls) => {

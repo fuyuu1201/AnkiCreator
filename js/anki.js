@@ -87,7 +87,8 @@
                     `;
                 } else {
                     const depth = parts.length - 1;
-                    const prefix = depth > 0 ? `<span class="text-gray-500 mr-1">${'&nbsp;&nbsp;'.repeat(depth - 1)}↳</span>` : '';
+                    const indent = Math.min(Math.max(0, depth - 1), 12);
+                    const prefix = depth > 0 ? `<span class="text-gray-500 mr-1">${'&nbsp;&nbsp;'.repeat(indent)}↳</span>` : '';
                     item.innerHTML = `
                         <div class="flex items-center justify-between gap-1">
                             <span class="truncate ${depth === 0 ? 'font-semibold text-white' : ''}">${prefix}${safeLeaf}</span>
@@ -276,7 +277,11 @@
             if (!Array.isArray(deckNames)) {
                 throw new Error('Invalid deckNames response');
             }
-            state.ankiDecks = deckNames.sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+            const cleanDecks = deckNames
+                .filter((d) => typeof d === 'string' && d.trim().length > 0)
+                .slice(0, 2000)
+                .map((d) => d.trim().slice(0, 300));
+            state.ankiDecks = cleanDecks.sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
             let lastDeck = null; try { lastDeck = localStorage.getItem('anki_last_deck'); } catch {}
             if (lastDeck && state.ankiDecks.includes(lastDeck)) selectDeck(lastDeck);
             else if (state.ankiDecks.length > 0) selectDeck(state.ankiDecks[0]);
@@ -396,9 +401,14 @@
             let backFieldName = (model.toLowerCase() === 'basic' || i18n?.isEnglish?.()) ? 'Back' : 'Verso';
             try {
                 const fieldNames = await apiCall('modelFieldNames', { modelName: model }, 2500);
-                if (Array.isArray(fieldNames) && fieldNames.length >= 2) {
-                    frontFieldName = fieldNames[0];
-                    backFieldName = fieldNames[1];
+                if (
+                    Array.isArray(fieldNames) &&
+                    fieldNames.length >= 2 &&
+                    typeof fieldNames[0] === 'string' && fieldNames[0].trim() &&
+                    typeof fieldNames[1] === 'string' && fieldNames[1].trim()
+                ) {
+                    frontFieldName = fieldNames[0].trim().slice(0, 120);
+                    backFieldName = fieldNames[1].trim().slice(0, 120);
                 }
             } catch {}
 

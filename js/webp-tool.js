@@ -178,10 +178,34 @@
         syncCropOverlayUI();
     };
 
+    const MAX_STAGE_SIDE = 4096;
+    const MAX_STAGE_PIXELS = 16 * 1024 * 1024; // 16 MP cap to prevent pixel-flood GPU OOM
+
+    const clampCanvasDims = (rawW, rawH) => {
+        let w = Math.max(1, Math.round(rawW || 1));
+        let h = Math.max(1, Math.round(rawH || 1));
+        const sideRatio = Math.min(1, MAX_STAGE_SIDE / w, MAX_STAGE_SIDE / h);
+        if (sideRatio < 1) {
+            w = Math.max(1, Math.round(w * sideRatio));
+            h = Math.max(1, Math.round(h * sideRatio));
+        }
+        if (w * h > MAX_STAGE_PIXELS) {
+            const areaRatio = Math.sqrt(MAX_STAGE_PIXELS / (w * h));
+            w = Math.max(1, Math.floor(w * areaRatio));
+            h = Math.max(1, Math.floor(h * areaRatio));
+        }
+        return { w, h };
+    };
+
     const closeStage = () => {
         editingItemId = null;
         stageImg = null;
         clearCrop();
+        const canvas = document.getElementById('webp-stage-canvas');
+        if (canvas) {
+            canvas.width = 0;
+            canvas.height = 0;
+        }
         const stage = document.getElementById('webp-image-stage');
         if (stage) {
             stage.classList.add('hidden');
@@ -276,8 +300,7 @@
         const nameEl = document.getElementById('webp-stage-filename');
         const dimsEl = document.getElementById('webp-stage-dims');
         if (!canvas || !img) return;
-        const w = img.naturalWidth || img.width || 1;
-        const h = img.naturalHeight || img.height || 1;
+        const { w, h } = clampCanvasDims(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1);
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d', { alpha: false });
@@ -339,14 +362,15 @@
         const sy = Math.max(0, Math.round(cropRect.y));
         const sw = Math.max(1, Math.min(stageImg.naturalWidth - sx, Math.round(cropRect.w)));
         const sh = Math.max(1, Math.min(stageImg.naturalHeight - sy, Math.round(cropRect.h)));
+        const { w: outW, h: outH } = clampCanvasDims(sw, sh);
         const temp = document.createElement('canvas');
-        temp.width = sw;
-        temp.height = sh;
+        temp.width = outW;
+        temp.height = outH;
         try {
             const ctx = temp.getContext('2d', { alpha: false });
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, sw, sh);
-            ctx.drawImage(stageImg, sx, sy, sw, sh, 0, 0, sw, sh);
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.drawImage(stageImg, sx, sy, sw, sh, 0, 0, outW, outH);
             const workingUrl = temp.toDataURL('image/png');
             const encoded = await utils.compressCanvasToDataUrlAsync(temp, {
                 ...getQualityPreset(),
@@ -390,8 +414,9 @@
         const srcW = stageImg.naturalWidth || stageImg.width || 1;
         const srcH = stageImg.naturalHeight || stageImg.height || 1;
         const isRot90 = kind === 'rot-l' || kind === 'rot-r';
-        const outW = isRot90 ? srcH : srcW;
-        const outH = isRot90 ? srcW : srcH;
+        const { w: outW, h: outH } = clampCanvasDims(isRot90 ? srcH : srcW, isRot90 ? srcW : srcH);
+        const drawW = isRot90 ? outH : outW;
+        const drawH = isRot90 ? outW : outH;
         const temp = document.createElement('canvas');
         temp.width = outW;
         temp.height = outH;
@@ -410,7 +435,7 @@
                 ctx.translate(outW, 0);
                 ctx.scale(-1, 1);
             }
-            ctx.drawImage(stageImg, 0, 0, srcW, srcH);
+            ctx.drawImage(stageImg, 0, 0, srcW, srcH, 0, 0, drawW, drawH);
             ctx.restore();
             const workingUrl = temp.toDataURL('image/png');
             const encoded = await utils.compressCanvasToDataUrlAsync(temp, {
@@ -640,12 +665,34 @@
                 showFeedback(t('webpConvertErr'), true);
                 return false;
             }
+            let boundedWorkingUrl = rawDataUrl;
+            try {
+                const rawImg = await loadImage(rawDataUrl);
+                const rw = rawImg.naturalWidth || rawImg.width || 1;
+                const rh = rawImg.naturalHeight || rawImg.height || 1;
+                const clamped = clampCanvasDims(rw, rh);
+                if (clamped.w < rw || clamped.h < rh) {
+                    const down = document.createElement('canvas');
+                    down.width = clamped.w;
+                    down.height = clamped.h;
+                    try {
+                        const dctx = down.getContext('2d', { alpha: false });
+                        dctx.fillStyle = '#ffffff';
+                        dctx.fillRect(0, 0, clamped.w, clamped.h);
+                        dctx.drawImage(rawImg, 0, 0, rw, rh, 0, 0, clamped.w, clamped.h);
+                        boundedWorkingUrl = down.toDataURL('image/png');
+                    } finally {
+                        down.width = 0;
+                        down.height = 0;
+                    }
+                }
+            } catch {}
             const dims = await measureDataUrlDims(converted);
             const rawName = blob.name || (sourceName && sourceName !== 'clipboard' ? sourceName : '');
             const added = addCapturedDataUrl(converted, {
                 name: rawName,
-                sourceDataUrl: rawDataUrl,
-                workingDataUrl: rawDataUrl,
+                sourceDataUrl: boundedWorkingUrl,
+                workingDataUrl: boundedWorkingUrl,
                 width: dims.width,
                 height: dims.height,
                 originalBytes: blob.size,

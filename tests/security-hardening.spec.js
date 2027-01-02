@@ -511,4 +511,75 @@ test.describe('Phase 1 Security & Hardening Regressions', () => {
         const unexpected = errors.filter((e) => !/500 \(Internal Server Error\)/i.test(e));
         expect(unexpected).toEqual([]);
     });
+
+    test('Pass 2 security: rejects >50k protobuf media map bomb, clamps preferences.updatedAt, escapes single quotes, and validates config math shortcuts', async ({ page }) => {
+        const errors = await openApp(page, { lang: 'en' });
+        await page.evaluate(() => window.__ANKI_ENSURE_APKG_LIBS__());
+
+        // 1. A-01: Crafted .apkg with 50,100 empty protobuf MediaEntry records rejected immediately on inspect
+        const bombB64 = await page.evaluate(async () => {
+            const SQL = await window.initSqlJs({ locateFile: (f) => `lib/${f}` });
+            const db = new SQL.Database();
+            db.run(`
+                CREATE TABLE col (id integer primary key, crt integer not null, mod integer not null, scm integer not null, ver integer not null, dty integer not null, usn integer not null, ls integer not null, conf text not null, models text not null, decks text not null, dconf text not null, tags text not null);
+                CREATE TABLE notes (id integer primary key, guid text not null, mid integer not null, mod integer not null, usn integer not null, tags text not null, flds text not null, sfld integer not null, csum integer not null, flags integer not null, data text not null);
+                CREATE TABLE cards (id integer primary key, nid integer not null, did integer not null, ord integer not null, mod integer not null, usn integer not null, type integer not null, queue integer not null, due integer not null, ivl integer not null, factor integer not null, reps integer not null, lapses integer not null, left integer not null, odue integer not null, odid integer not null, flags integer not null, data text not null);
+                CREATE TABLE revlog (id integer primary key, cid integer not null, usn integer not null, ease integer not null, ivl integer not null, lastIvl integer not null, factor integer not null, time integer not null, type integer not null);
+                CREATE TABLE graves (usn integer not null, oid integer not null, type integer not null);
+            `);
+            const nowSec = Math.floor(Date.now() / 1000);
+            db.run('INSERT INTO col VALUES (1, ?, ?, ?, 11, 0, 0, 0, ?, ?, ?, ?, ?)', [nowSec, nowSec * 1000, nowSec * 1000, '{}', '{}', '{"1":{"id":1,"name":"Default"}}', '{}', '{}']);
+            // 50,100 minimal 2-byte protobuf field 1 (wire type 2, length 0): [0x0A, 0x00]
+            const pb = new Uint8Array(50100 * 2);
+            for (let i = 0; i < 50100; i++) {
+                pb[i * 2] = 0x0A;
+                pb[i * 2 + 1] = 0x00;
+            }
+            const zip = new window.JSZip();
+            zip.file('collection.anki2', db.export());
+            zip.file('media', pb, { compression: 'DEFLATE' });
+            db.close();
+            return zip.generateAsync({ type: 'base64' });
+        });
+
+        await page.locator('#btn-open-apkg-paths').click();
+        await page.locator('#apkg-paths-file-input').setInputFiles({
+            name: 'pb-bomb.apkg',
+            mimeType: 'application/octet-stream',
+            buffer: Buffer.from(bombB64, 'base64')
+        });
+        await expect(page.locator('#apkg-paths-feedback')).toBeVisible();
+        await expect(page.locator('#apkg-paths-feedback')).toContainText(/too many|trop d'entrées|limit/i);
+        await page.locator('#btn-close-apkg-paths').click();
+
+        // 2. A-04 & I-01: preferences.updatedAt clamped, escapeHtml escapes ', config math shortcuts allowlisted
+        const checks = await page.evaluate(() => {
+            const now = 1_800_000_000_000;
+            const san = window.AnkiApp.cloudSync.sanitizeCloudPayload({
+                updatedAt: now + 999999999,
+                preferences: { updatedAt: now + 999999999, theme: 'forest', language: 'en' }
+            }, now);
+            const escaped = window.AnkiApp.utils.escapeHtml("a'b\"<>&");
+            window.AnkiApp.editor.setMathShortcuts([
+                { label: 'x', snippet: 'x', font: 'evil-font', glyph: 'evil-glyph', titleKey: 'notAllowedKey' }
+            ]);
+            const savedMath = window.AnkiApp.editor.getMathShortcuts();
+            return {
+                prefTs: san.preferences.updatedAt,
+                topTs: san.updatedAt,
+                maxAllowed: now + 5 * 60 * 1000,
+                escaped,
+                mathItem: savedMath[0]
+            };
+        });
+        expect(checks.prefTs).toBeLessThanOrEqual(checks.maxAllowed);
+        expect(checks.topTs).toBeLessThanOrEqual(checks.maxAllowed);
+        expect(checks.escaped).toBe('a&#39;b&quot;&lt;&gt;&amp;');
+        expect(checks.mathItem.font).toBe('');
+        expect(checks.mathItem.glyph).toBe('');
+        expect(checks.mathItem.titleKey).toBe('');
+
+        const unexpected = errors.filter((e) => !/too many|trop d'entrées|limit/i.test(e));
+        expect(unexpected).toEqual([]);
+    });
 });

@@ -672,6 +672,7 @@
     const closeSettingsModal = (options = {}) => {
         if (!settingsModal || settingsModal.classList.contains('hidden')) return;
         settingsModal.classList.add('hidden');
+        AnkiApp.cloudSync?.clearRecoveryKeyDisplay?.();
         AnkiApp.modalFocus?.deactivate(settingsModal, { restoreFocus: options.restoreFocus !== false });
     };
     document.getElementById('btn-settings')?.addEventListener('click', () => openSettingsModal('general'));

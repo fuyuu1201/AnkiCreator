@@ -42,6 +42,7 @@ async function openApp(page, { skipTour = true, lang = 'en', theme = null, allow
 
     await page.goto('/');
     await page.locator('#btn-submit').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => Boolean(window.AnkiApp?.cloudSync), { timeout: 15000 });
     return errors;
 }
 

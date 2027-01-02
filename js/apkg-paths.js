@@ -389,11 +389,14 @@
         return result;
     };
 
-    const readProtobufFields = (bytes, { strict = false } = {}) => {
+    const readProtobufFields = (bytes, { strict = false, maxFields = 0 } = {}) => {
         const fields = [];
         if (!(bytes instanceof Uint8Array) || bytes.length === 0) return fields;
         const state = { offset: 0, truncated: false };
         while (state.offset < bytes.length) {
+            if (maxFields > 0 && fields.length >= maxFields) {
+                throw new Error(t('apkgTooManyEntriesErr'));
+            }
             const tagBig = readVarintBigInt(bytes, state);
             if (state.truncated || tagBig === 0n || tagBig > 0xFFFFFFFFn) {
                 if (strict) throw new Error(t('apkgDamagedMediaErr'));
@@ -451,13 +454,18 @@
         return fields;
     };
 
+    const MAX_MEDIA_MAP_BYTES = 16 * 1024 * 1024; // 16 MB cap for media metadata map
+
     const decodeMediaEntriesProtobuf = (bytes) => {
-        const map = {};
+        const map = Object.create(null);
         let idx = 0;
-        for (const f of readProtobufFields(bytes, { strict: true })) {
+        for (const f of readProtobufFields(bytes, { strict: true, maxFields: MAX_MEDIA_ENTRIES + 64 })) {
             if (f.fieldNum === 1 && f.wireType === 2) {
+                if (idx >= MAX_MEDIA_ENTRIES) {
+                    throw new Error(t('apkgTooManyEntriesErr'));
+                }
                 let name = '';
-                for (const sub of readProtobufFields(f.bytes, { strict: true })) {
+                for (const sub of readProtobufFields(f.bytes, { strict: true, maxFields: 32 })) {
                     if (sub.fieldNum === 1 && sub.wireType === 2) {
                         name = utf8Decoder.decode(sub.bytes);
                     }
@@ -468,26 +476,27 @@
                 idx++;
             }
         }
-        return map;
+        return Object.assign({}, map);
     };
 
     const hasNumberedMediaEntries = (zip) =>
         Object.keys(zip.files).some((k) => /^\d+$/.test(k) && !zip.files[k].dir);
 
-    const extractMediaMapFromZip = async (zip, maxBytes = MAX_SINGLE_ENTRY_BYTES, onBytesUsed = null) => {
+    const extractMediaMapFromZip = async (zip, maxBytes = MAX_MEDIA_MAP_BYTES, onBytesUsed = null) => {
+        const effectiveMaxBytes = Math.min(maxBytes, MAX_MEDIA_MAP_BYTES);
         const hasNumbered = hasNumberedMediaEntries(zip);
         const mediaEntry = zip.file('media');
         if (!mediaEntry) {
             if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
             return {};
         }
-        const rawBytes = await readZipEntryBounded(mediaEntry, maxBytes);
+        const rawBytes = await readZipEntryBounded(mediaEntry, effectiveMaxBytes);
         if (!rawBytes || rawBytes.length === 0) {
             if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
             return {};
         }
 
-        const bytes = await maybeDecompressZstd(rawBytes, maxBytes);
+        const bytes = await maybeDecompressZstd(rawBytes, effectiveMaxBytes);
         onBytesUsed?.(bytes ? bytes.byteLength : 0);
         if (!bytes || bytes.length === 0) {
             if (hasNumbered) throw new Error(t('apkgDamagedMediaErr'));
@@ -521,6 +530,9 @@
             map = sanitizePlainObject(parsed);
         } else {
             map = decodeMediaEntriesProtobuf(bytes);
+        }
+        if (Object.keys(map).length > MAX_MEDIA_ENTRIES) {
+            throw new Error(t('apkgTooManyEntriesErr'));
         }
 
         if (hasNumbered && Object.keys(map).length === 0) {

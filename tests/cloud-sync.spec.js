@@ -57,7 +57,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(cspCheck.moduleScripts).toBe(0);
         expect(cspCheck.inlineScripts).toBe(0);
         expect(cspCheck.violations).toEqual([]);
-        expect(cspCheck.csp).toContain('https://www.gstatic.com');
+        expect(cspCheck.csp).not.toContain('https://www.gstatic.com');
         expect(cspCheck.csp).toContain('https://apis.google.com');
         expect(cspCheck.csp).toContain('https://fuyuu-study-sync.firebaseapp.com');
         expect(cspCheck.csp).toContain('https://firestore.googleapis.com');
@@ -86,6 +86,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
         await page.goto(FILE_URL);
         await page.locator('#btn-submit').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => Boolean(window.AnkiApp?.cloudSync), { timeout: 15000 });
 
         await page.locator('#btn-settings').click();
         await page.locator('#settings-tab-sync').click();
@@ -405,9 +406,20 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await page.locator('#btn-cloud-signin-google').click();
         await expect(page.locator('#cloud-sync-feedback')).toContainText(/blocked/i);
 
-        // 5. Successful Google sign-in merges remote favorite & pushes to users/uid-test-123/apps/ankicreator
+        // 5. Successful Google sign-in encrypts & pushes to users/uid-test-123/apps/ankicreator, then pulls remote encrypted v3 merge
         await page.evaluate(() => {
-            window.__MOCK_SYNC__.remoteDoc = {
+            window.__MOCK_SYNC__.remoteDoc = null;
+        });
+        await page.locator('#btn-cloud-signin-google').click();
+        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
+        await expect(page.locator('#cloud-sync-user-email')).toHaveText('student@example.com');
+        await expect(page.locator('#cloud-sync-provider-badge')).toHaveText('Google');
+        await setupVaultIfNeeded(page);
+
+        // Encrypt a remote v3 update containing CloudFav + CloudTag and pull it cleanly
+        await page.evaluate(async () => {
+            const vault = await window.AnkiApp.cloudCrypto.loadLocalVault('uid-test-123');
+            const remotePlain = {
                 schemaVersion: 1,
                 updatedAt: Date.now() - 1000,
                 preferences: { updatedAt: 1, theme: 'forest', language: 'en' },
@@ -419,12 +431,9 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                 drafts: {},
                 tombstones: {}
             };
+            window.__MOCK_SYNC__.remoteDoc = await window.AnkiApp.cloudCrypto.encryptPayload('uid-test-123', vault, remotePlain);
+            await window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
         });
-        await page.locator('#btn-cloud-signin-google').click();
-        await expect(page.locator('#cloud-sync-signed-in')).toBeVisible();
-        await expect(page.locator('#cloud-sync-user-email')).toHaveText('student@example.com');
-        await expect(page.locator('#cloud-sync-provider-badge')).toHaveText('Google');
-        await setupVaultIfNeeded(page);
 
         const afterSignIn = await page.evaluate(() => ({
             syncEnabled: localStorage.getItem('anki_cloud_sync_enabled_v1'),
@@ -433,6 +442,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
             lastWritePath: window.__MOCK_SYNC__.setDocCalls.at(-1)?.path,
             lastWriteJson: JSON.stringify(window.__MOCK_SYNC__.setDocCalls.at(-1)?.data || {}),
             lastWriteEncrypted: window.__MOCK_SYNC__.setDocCalls.at(-1)?.data?.encrypted,
+            lastWriteSchemaVersion: window.__MOCK_SYNC__.setDocCalls.at(-1)?.data?.schemaVersion,
             fetchSignInMethodsCalled: window.__MOCK_SYNC__.fetchSignInMethodsCalled
         }));
         expect(afterSignIn.syncEnabled).toBe('1');
@@ -442,6 +452,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(afterSignIn.savedTags).toContain('CloudTag');
         expect(afterSignIn.lastWritePath).toBe('users/uid-test-123/apps/ankicreator');
         expect(afterSignIn.lastWriteEncrypted).toBe(true);
+        expect(afterSignIn.lastWriteSchemaVersion).toBe(3);
         expect(afterSignIn.lastWriteJson).not.toContain('Course::LocalFav');
         expect(afterSignIn.lastWriteJson).not.toContain('CloudTag');
         expect(afterSignIn.fetchSignInMethodsCalled).toBe(false);
@@ -708,7 +719,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(errors).toEqual([]);
     });
 
-    test('Real defaultSdkLoader() ESM import from gstatic 13.5.1 passes strict CSP and syncs cleanly', async ({ browser }) => {
+    test('Real defaultSdkLoader() local ESM import from lib/firebase/ passes strict CSP and syncs cleanly', async ({ browser }) => {
         const ctx = await browser.newContext({ serviceWorkers: 'block' });
         const page = await ctx.newPage();
         try {
@@ -720,7 +731,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                 window.__GSTATIC_MOCK__ = { config: null, reads: 0, writes: 0, remoteDoc: null, user: null, listeners: [] };
             });
 
-            await page.route('https://www.gstatic.com/firebasejs/13.5.1/*', async (route) => {
+            await page.route('**/lib/firebase/firebase-*.js', async (route) => {
                 const url = route.request().url();
                 let body = '';
                 if (url.endsWith('/firebase-app.js')) {
@@ -824,19 +835,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                 holdGetDoc: false,
                 releaseGetDoc: null,
                 onAuthCb: null,
-                remoteDoc: {
-                    schemaVersion: 1,
-                    updatedAt: Date.now() - 1000,
-                    preferences: { updatedAt: 1, theme: 'forest', language: 'en' },
-                    favorites: ['Course::RemoteFav'],
-                    savedDeckPaths: [],
-                    savedTags: [],
-                    shortcuts: { recto: [], math: [] },
-                    dailyStats: {},
-                    drafts: { active: { id: 'active', front: 'REMOTE DRAFT', back: 'REMOTE BACK', tags: ['rt'], updatedAt: Date.now() + 2000 } },
-                    tombstones: {},
-                    itemAddedAt: {}
-                }
+                remoteDoc: null
             };
             const authObj = {
                 currentUser: { uid: 'uid-shared', email: 'shared@example.com', providerData: [{ providerId: 'google.com' }] }
@@ -874,7 +873,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                             });
                         });
                     }
-                    return { exists: () => true, data: () => window.__RACE__.remoteDoc };
+                    return { exists: () => Boolean(window.__RACE__.remoteDoc), data: () => window.__RACE__.remoteDoc };
                 },
                 setDoc: async (_ref, data) => {
                     window.__RACE__.writes += 1;
@@ -906,6 +905,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
         // H3: Focused #card-front protects DOM value, caret, AND localStorage draft from background pull overwrite
         await page.locator('#btn-close-settings-modal').click();
+        await expect(page.locator('#settings-modal')).toBeHidden();
         await page.evaluate(async () => {
             const front = document.getElementById('card-front');
             front.value = 'Local typing text';
@@ -916,14 +916,14 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
                 targetCapture: 'verso',
                 updatedAt: Date.now() - 1000
             }));
-            front.focus();
-            front.setSelectionRange(6, 6);
             const vault = await window.AnkiApp.cloudCrypto.loadLocalVault('uid-shared');
             const plain = {
                 ...window.AnkiApp.cloudSync.buildLocalCloudPayload(Date.now()),
                 drafts: { active: { id: 'active', front: 'REMOTE OVERWRITE', back: 'REMOTE BACK 2', tags: ['rt'], updatedAt: Date.now() + 5000 } }
             };
             window.__RACE__.remoteDoc = await window.AnkiApp.cloudCrypto.encryptPayload('uid-shared', vault, plain);
+            front.focus();
+            front.setSelectionRange(6, 6);
         });
         await page.evaluate(() => window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: false }));
         const draftCheck = await page.evaluate(() => {
@@ -1402,8 +1402,17 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         await expect(page.locator('#cloud-e2ee-recovery-card')).toBeHidden();
         await page.locator('#cloud-e2ee-recovery-key-input').fill(recoveryKey);
         await page.locator('#cloud-e2ee-recovery-new-pass').fill('AnkiNew!2026');
+        const keyIdBeforeRecover = await page.evaluate(() => window.__E2EE__.remote?.keyId);
         await page.locator('#btn-cloud-e2ee-recovery-submit').click();
         await expect(page.locator('#cloud-sync-status-text')).toContainText(/Synced|Synchronisé/i);
+        // S-04: Recovery rotates DEK, keyId, and Recovery Key (displays new recovery key card)
+        await expect(page.locator('#cloud-e2ee-recovery-card')).toBeVisible();
+        const rotatedRecoveryKey = (await page.locator('#cloud-e2ee-rk-value').textContent()).trim();
+        expect(rotatedRecoveryKey).toMatch(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/);
+        expect(rotatedRecoveryKey).not.toBe(recoveryKey);
+        const keyIdAfterRecover = await page.evaluate(() => window.__E2EE__.remote?.keyId);
+        expect(keyIdAfterRecover).not.toBe(keyIdBeforeRecover);
+        await page.locator('#btn-cloud-e2ee-rk-done').click();
 
         // GDPR per-app delete
         await page.locator('#cloud-danger-zone summary').click();
@@ -1417,17 +1426,27 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
         expect(afterDataDel.deletedPaths).toContain('users/u-e2ee/apps/ankicreator');
         expect(afterDataDel.favs).toContain('Course::SecretDeck');
 
-        // GDPR full account delete with requires-recent-login re-auth
+        // GDPR full account delete MUST require re-auth BEFORE deleting any cross-app Firestore doc (S-05)
         await page.locator('#btn-cloud-signin-google').click();
         await setupVaultIfNeeded(page, 'AnkiFinal!2026');
+        await page.locator('#btn-cloud-e2ee-rk-done').click();
         await page.evaluate(() => {
             window.__E2EE__.deletedPaths = [];
-            window.__E2EE__.nextDeleteErr = 'auth/requires-recent-login';
+            window.__E2EE__.nextDeleteErr = null;
         });
         await page.locator('#cloud-danger-zone summary').click();
         await page.locator('#btn-cloud-delete-account').click();
         await page.locator('#btn-cloud-delete-account-yes').click();
         await expect(page.locator('#btn-cloud-delete-reauth')).toBeVisible();
+        const beforeReauthDel = await page.evaluate(() => ({
+            deletedPaths: window.__E2EE__.deletedPaths,
+            deletedUsers: window.__E2EE__.deletedUsers,
+            reauthCalls: window.__E2EE__.reauthCalls
+        }));
+        expect(beforeReauthDel.deletedPaths).toEqual([]);
+        expect(beforeReauthDel.deletedUsers).toBe(0);
+        expect(beforeReauthDel.reauthCalls).toBe(0);
+
         await page.locator('#btn-cloud-delete-reauth').click();
         await expect(page.locator('#cloud-sync-signed-out')).toBeVisible();
 
@@ -1447,9 +1466,7 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
     });
 
     test('manual Sync now enforces 5s cooldown and cached lockout after >5 syncs', async ({ page }) => {
-        const errors = [];
-        page.on('pageerror', (e) => errors.push(e.message));
-        await page.goto('/');
+        const errors = await openApp(page, { lang: 'en' });
         await page.evaluate(() => {
             window.__LIMIT__ = { reads: 0, remoteDoc: null };
             window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
@@ -1504,6 +1521,196 @@ test.describe('Optional Cloud Sync (privacy, lazy load, security & merge)', () =
 
         const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('anki_cloud_manual_sync_limit_v1') || '{}'));
         expect(persisted.lockoutUntil).toBeGreaterThan(Date.now() + 30000);
+        expect(errors).toEqual([]);
+    });
+
+    test('Pass 1 security: hard-blocks v1 downgrade, auto-upgrades v2->v3, authenticates v3 metadata AAD, preserves vault on tamper, enforces strict validation & purges IDB on external sign-out', async ({ page }) => {
+        test.setTimeout(60000);
+        const errors = await openApp(page, { lang: 'en' });
+
+        await page.evaluate(() => {
+            window.__SEC_P1__ = { remote: null, writes: 0, onAuthCb: null };
+            const authObj = { currentUser: null };
+            window.AnkiApp.cloudSync._setSdkLoaderForTest(async () => ({
+                auth: authObj,
+                db: {},
+                googleProvider: { id: 'google.com' },
+                githubProvider: { id: 'github.com' },
+                onAuthStateChanged: (_auth, cb) => {
+                    window.__SEC_P1__.onAuthCb = cb;
+                    return () => {};
+                },
+                signInWithPopup: async () => {
+                    const user = { uid: 'u-sec-p1', email: 'sec@example.com', providerData: [{ providerId: 'google.com' }] };
+                    authObj.currentUser = user;
+                    return { user };
+                },
+                signOut: async () => { authObj.currentUser = null; },
+                doc: (_db, ...segs) => ({ path: segs.join('/') }),
+                getDoc: async () => ({
+                    exists: () => Boolean(window.__SEC_P1__.remote),
+                    data: () => window.__SEC_P1__.remote
+                }),
+                setDoc: async (_ref, data) => {
+                    window.__SEC_P1__.remote = JSON.parse(JSON.stringify(data));
+                    window.__SEC_P1__.writes += 1;
+                }
+            }));
+        });
+
+        await page.locator('#btn-settings').click();
+        await page.locator('#settings-tab-sync').click();
+        await page.locator('#btn-cloud-signin-google').click();
+        await setupVaultIfNeeded(page, 'SecPass!2026');
+        await page.locator('#btn-cloud-e2ee-rk-done').click();
+
+        // 1. S-01: Legacy v1 plaintext downgrade MUST be hard-blocked (never merged, never overwrites remote)
+        const v1Result = await page.evaluate(async () => {
+            const writesBefore = window.__SEC_P1__.writes;
+            window.__SEC_P1__.remote = {
+                schemaVersion: 1,
+                updatedAt: Date.now(),
+                favorites: ['Course::InjectedEvilDeck'],
+                preferences: { updatedAt: Date.now() + 60000, theme: 'space', language: 'fr' }
+            };
+            const merged = await window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
+            const vaultStillPresent = Boolean(await window.AnkiApp.cloudCrypto.loadLocalVault('u-sec-p1'));
+            return {
+                merged,
+                writesDelta: window.__SEC_P1__.writes - writesBefore,
+                favs: window.AnkiApp.favorites.getAll(),
+                vaultStillPresent
+            };
+        });
+        expect(v1Result.merged).toBeNull();
+        expect(v1Result.writesDelta).toBe(0);
+        expect(v1Result.favs).not.toContain('Course::InjectedEvilDeck');
+        expect(v1Result.vaultStillPresent).toBe(true);
+
+        // 2. S-02: Tampering with v3 envelope metadata (kdf/wrappedDekPass/encoding) fails GCM AAD & preserves local vault
+        const tamperResult = await page.evaluate(async () => {
+            const vault = await window.AnkiApp.cloudCrypto.loadLocalVault('u-sec-p1');
+            const cleanEnv = await window.AnkiApp.cloudCrypto.encryptPayload('u-sec-p1', vault, window.AnkiApp.cloudSync.buildLocalCloudPayload());
+            const tamperedEnv = JSON.parse(JSON.stringify(cleanEnv));
+            tamperedEnv.kdf.iterations = 600001;
+            tamperedEnv.kdf.injectedJunk = 'evil';
+
+            let decryptErrCode = null;
+            try {
+                await window.AnkiApp.cloudCrypto.decryptEnvelope('u-sec-p1', vault, tamperedEnv);
+            } catch (err) {
+                decryptErrCode = err?.code || 'unknown';
+            }
+
+            window.__SEC_P1__.remote = tamperedEnv;
+            const pulled = await window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
+            const localAfter = await window.AnkiApp.cloudCrypto.loadLocalVault('u-sec-p1');
+            return {
+                schemaVersion: cleanEnv.schemaVersion,
+                topKeys: Object.keys(cleanEnv).sort(),
+                decryptErrCode,
+                pulled,
+                vaultIntact: Boolean(localAfter),
+                metaUnchanged: localAfter?.meta?.kdf?.iterations === 600000 && !('injectedJunk' in (localAfter?.meta?.kdf || {}))
+            };
+        });
+        expect(tamperResult.schemaVersion).toBe(3);
+        expect(tamperResult.topKeys).toEqual(['app', 'encrypted', 'kdf', 'keyId', 'payload', 'recoveryKdf', 'schemaVersion', 'updatedAt', 'wrappedDekPass', 'wrappedDekRecovery']);
+        expect(tamperResult.decryptErrCode).toBe('e2ee/decrypt-failed');
+        expect(tamperResult.pulled).toBeNull();
+        expect(tamperResult.vaultIntact).toBe(true);
+        expect(tamperResult.metaUnchanged).toBe(true);
+
+        // 3. S-01/S-02: Seamless one-time auto-upgrade from genuine legacy v2 envelope -> v3
+        const v2UpgradeResult = await page.evaluate(async () => {
+            const uid = 'u-sec-p1';
+            const enc = new TextEncoder();
+            const toB64 = (u8) => btoa(String.fromCharCode(...u8));
+            const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+            const rawDek = rand(32);
+            const keyId = Array.from(rand(16), (b) => b.toString(16).padStart(2, '0')).join('');
+            const passSalt = rand(16);
+            const recSalt = rand(16);
+            const derive = async (s, salt, it) => {
+                const bk = await crypto.subtle.importKey('raw', enc.encode(s), 'PBKDF2', false, ['deriveKey']);
+                return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, bk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+            };
+            const v2DekAad = enc.encode(`${uid}:ankicreator:dek:${keyId}`);
+            const passKek = await derive('LegacyV2Pass!2026', passSalt, 100000);
+            const recKek = await derive('ABCD1234EFGH5678JKMN9012', recSalt, 100000);
+            const wrap = async (kek) => {
+                const iv = rand(12);
+                const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: v2DekAad }, kek, rawDek));
+                return { iv: toB64(iv), ct: toB64(ct) };
+            };
+            const dekKey = await crypto.subtle.importKey('raw', rawDek, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+            const pIv = rand(12);
+            const plain = {
+                schemaVersion: 1,
+                updatedAt: Date.now() - 1000,
+                preferences: { updatedAt: 1, theme: 'forest', language: 'en' },
+                favorites: ['Course::MigratedFromV2'],
+                savedDeckPaths: [],
+                savedTags: [],
+                shortcuts: { recto: [], math: [] },
+                dailyStats: {},
+                drafts: {},
+                tombstones: {}
+            };
+            const pCt = new Uint8Array(await crypto.subtle.encrypt(
+                { name: 'AES-GCM', iv: pIv, additionalData: enc.encode(`${uid}:ankicreator:payload:${keyId}:v2`) },
+                dekKey,
+                enc.encode(JSON.stringify(plain))
+            ));
+            const v2Env = {
+                schemaVersion: 2,
+                encrypted: true,
+                app: 'ankicreator',
+                keyId,
+                updatedAt: Date.now(),
+                kdf: { alg: 'PBKDF2-SHA256', iterations: 100000, salt: toB64(passSalt) },
+                recoveryKdf: { alg: 'PBKDF2-SHA256', iterations: 100000, salt: toB64(recSalt) },
+                wrappedDekPass: await wrap(passKek),
+                wrappedDekRecovery: await wrap(recKek),
+                payload: { alg: 'AES-256-GCM', encoding: 'json', iv: toB64(pIv), ct: toB64(pCt) }
+            };
+            window.__SEC_P1__.remote = v2Env;
+            await window.AnkiApp.cloudSync.pullAndMerge({ pushIfChanged: true });
+            const unlockedOk = await window.AnkiApp.cloudSync.unlockVault('LegacyV2Pass!2026');
+            return {
+                unlockedOk,
+                upgradedSchema: window.__SEC_P1__.remote?.schemaVersion,
+                favs: window.AnkiApp.favorites.getAll()
+            };
+        });
+        expect(v2UpgradeResult.unlockedOk).toBe(true);
+        expect(v2UpgradeResult.upgradedSchema).toBe(3);
+        expect(v2UpgradeResult.favs).toContain('Course::MigratedFromV2');
+
+        // 4. S-07: Strict parameter validation rejects malformed IV/salt/iterations/alg/encoding & whitespace passphrase
+        const strictCheck = await page.evaluate(async () => {
+            const cc = window.AnkiApp.cloudCrypto;
+            const vault = await cc.loadLocalVault('u-sec-p1');
+            const validEnv = await cc.encryptPayload('u-sec-p1', vault, { ok: true });
+            const cases = [
+                () => cc.validatePassphrase('        '),
+                () => cc.validateEnvelopeMeta({ ...validEnv, kdf: { ...validEnv.kdf, iterations: 'bad' } }),
+                () => cc.validateEnvelopeMeta({ ...validEnv, kdf: { ...validEnv.kdf, salt: btoa('short') } }),
+                () => cc.validateEnvelopeMeta({ ...validEnv, payload: { ...validEnv.payload, iv: btoa('short') } }),
+                () => cc.validateEnvelopeMeta({ ...validEnv, payload: { ...validEnv.payload, alg: 'AES-128-GCM' } }),
+                () => cc.validateEnvelopeMeta({ ...validEnv, payload: { ...validEnv.payload, encoding: 'brotli' } })
+            ];
+            return cases.map((fn) => {
+                try { fn(); return 'accepted'; } catch (e) { return e?.code || 'err'; }
+            });
+        });
+        expect(strictCheck[0]).toBe('e2ee/invalid-passphrase');
+        expect(strictCheck.slice(1)).toEqual(Array(5).fill('e2ee/invalid-envelope'));
+
+        // 5. F-04 parity: External sign-out via onAuthStateChanged(null) purges IndexedDB vault
+        await page.evaluate(() => window.__SEC_P1__.onAuthCb?.(null));
+        await expect.poll(() => page.evaluate(async () => (await window.AnkiApp.cloudCrypto.loadLocalVault('u-sec-p1')) === null)).toBe(true);
+
         expect(errors).toEqual([]);
     });
 });

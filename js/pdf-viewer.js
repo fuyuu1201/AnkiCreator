@@ -1,17 +1,16 @@
 (() => {
     const { state, dom, utils, i18n } = AnkiApp;
     const t = (k, v) => (i18n ? i18n.t(k, v) : k);
-    if (window.pdfjsLib) {
-        if (window.__ANKI_PDF_WORKER_SRC__) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = window.__ANKI_PDF_WORKER_SRC__;
-        } else if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-        }
+    if (window.pdfjsLib && window.__ANKI_PDF_WORKER_SRC__) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = window.__ANKI_PDF_WORKER_SRC__;
     }
 
     const IS_IPAD_OR_TOUCH = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const MAX_RENDERED_PAGES = IS_IPAD_OR_TOUCH ? 6 : 12; // Cache LRU strict sur iPad (limite GPU WebKit)
+    const MAX_PDF_PAGES = 10000;
+    const MAX_PDF_CANVAS_SIDE = 4096;
+    const MAX_PDF_CANVAS_PIXELS = IS_IPAD_OR_TOUCH ? 8_000_000 : 16_777_216;
     const VIEWPORT_MARGIN_PX = IS_IPAD_OR_TOUCH ? 450 : 750; // Préchargement réduit sur iPad
     const MIN_CAPTURE_SCALE = 2.4;  // Échelle cible minimale pour des captures nettes même dézoomé
     const CAPTURE_MAX_W = 1400;
@@ -449,11 +448,26 @@
         const targetSide = captureCtx?.targetSide || state.targetCapture;
         const expectedDraftGeneration = captureCtx?.expectedDraftGeneration ?? state.draftGeneration;
         const preset = isWebpMode ? AnkiApp.webpTool.getQualityPreset() : utils.getCaptureQualityPreset();
+        let targetW = Math.max(1, Math.round(w));
+        let targetH = Math.max(1, Math.round(h));
+        const maxW = preset?.maxWidth || CAPTURE_MAX_W;
+        const maxH = preset?.maxHeight || CAPTURE_MAX_H;
+        const maxPx = preset?.maxPixels || MAX_PDF_CANVAS_PIXELS;
+        const sideScale = Math.min(1, maxW / targetW, maxH / targetH, MAX_PDF_CANVAS_SIDE / targetW, MAX_PDF_CANVAS_SIDE / targetH);
+        if (sideScale < 1) {
+            targetW = Math.max(1, Math.round(targetW * sideScale));
+            targetH = Math.max(1, Math.round(targetH * sideScale));
+        }
+        if (targetW * targetH > maxPx) {
+            const areaScale = Math.sqrt(maxPx / (targetW * targetH));
+            targetW = Math.max(1, Math.floor(targetW * areaScale));
+            targetH = Math.max(1, Math.floor(targetH * areaScale));
+        }
         const temp = document.createElement('canvas');
-        temp.width = Math.max(1, Math.round(w));
-        temp.height = Math.max(1, Math.round(h));
+        temp.width = targetW;
+        temp.height = targetH;
         try {
-            temp.getContext('2d', { alpha: false }).drawImage(source, x, y, w, h, 0, 0, temp.width, temp.height);
+            temp.getContext('2d', { alpha: false }).drawImage(source, x, y, w, h, 0, 0, targetW, targetH);
             const compressedDataUrl = await utils.compressCanvasToDataUrlAsync(
                 temp,
                 isWebpMode ? { ...preset, forceWebp: true } : preset
@@ -944,19 +958,25 @@
                 }
 
                 const maxDpr = IS_IPAD_OR_TOUCH ? (targetScale > 1.5 ? 1.25 : 1.5) : 2;
-                const outputScale = Math.min(window.devicePixelRatio || 1, maxDpr);
+                let outputScale = Math.min(window.devicePixelRatio || 1, maxDpr);
+                const safeVw = Math.max(1, viewport.width);
+                const safeVh = Math.max(1, viewport.height);
+                const maxSideScale = Math.min(MAX_PDF_CANVAS_SIDE / safeVw, MAX_PDF_CANVAS_SIDE / safeVh);
+                const maxPixelScale = Math.sqrt(MAX_PDF_CANVAS_PIXELS / (safeVw * safeVh));
+                outputScale = Math.max(0.05, Math.min(outputScale, maxSideScale, maxPixelScale));
 
                 // Préparation hors-DOM (double-buffering)
                 newPdfCanvas = document.createElement('canvas');
                 newPdfCanvas.className = 'pdf-canvas';
-                newPdfCanvas.width = Math.floor(viewport.width * outputScale);
-                newPdfCanvas.height = Math.floor(viewport.height * outputScale);
+                newPdfCanvas.width = Math.max(1, Math.min(MAX_PDF_CANVAS_SIDE, Math.floor(safeVw * outputScale)));
+                newPdfCanvas.height = Math.max(1, Math.min(MAX_PDF_CANVAS_SIDE, Math.floor(safeVh * outputScale)));
 
-                // Overlay 1x (économise 75 % de RAM GPU par rapport au Retina 2x)
+                // Overlay 1x borné (évite les crashs GPU sur les /MediaBox géantes)
+                const overlayScale = Math.min(1, maxSideScale, maxPixelScale);
                 newOverlayCanvas = document.createElement('canvas');
                 newOverlayCanvas.className = 'overlay-canvas';
-                newOverlayCanvas.width = Math.max(1, wPx);
-                newOverlayCanvas.height = Math.max(1, hPx);
+                newOverlayCanvas.width = Math.max(1, Math.min(MAX_PDF_CANVAS_SIDE, Math.floor(wPx * overlayScale)));
+                newOverlayCanvas.height = Math.max(1, Math.min(MAX_PDF_CANVAS_SIDE, Math.floor(hPx * overlayScale)));
 
                 const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
                 const renderTask = page.render({
@@ -1301,8 +1321,9 @@
             if (zoomResetBtn) zoomResetBtn.textContent = `${Math.round(fitMobileScale * 100)}%`;
         }
 
+        const cappedPages = Math.min(numPages, MAX_PDF_PAGES);
         const fragment = document.createDocumentFragment();
-        for (let num = 1; num <= numPages; num++) {
+        for (let num = 1; num <= cappedPages; num++) {
             const metric = tab.pageMetrics[num - 1];
             const wrapper = document.createElement('div');
             wrapper.className = 'pdf-page-wrapper';

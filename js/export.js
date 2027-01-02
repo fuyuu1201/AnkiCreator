@@ -1597,9 +1597,20 @@ img {
             } else if (window.__ANKI_OFFLINE_STATUS__?.sql === 'local') {
                 initPromise = window.initSqlJs({ locateFile: (file) => `lib/${file}` });
             } else {
-                initPromise = window.initSqlJs({
-                    locateFile: (file) => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
-                });
+                const SQL_WASM_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.wasm';
+                const SQL_WASM_SHA384_B64 = 'kSm0AH9ho89napVfNFf/kCRTH6xBoCS3qf/ATGJeYFQFKiegBMLhQ3aUIZBlYLpa';
+                initPromise = (async () => {
+                    const resp = await fetch(SQL_WASM_CDN_URL, { mode: 'cors', credentials: 'omit' });
+                    if (!resp.ok) throw new Error(`sql-wasm.wasm HTTP ${resp.status}`);
+                    const buf = await resp.arrayBuffer();
+                    if (!window.crypto?.subtle) throw new Error('WebCrypto required to verify CDN sql-wasm.wasm');
+                    const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', buf));
+                    const actualB64 = btoa(String.fromCharCode(...hash));
+                    if (actualB64 !== SQL_WASM_SHA384_B64) {
+                        throw new Error('CDN sql-wasm.wasm integrity mismatch');
+                    }
+                    return window.initSqlJs({ wasmBinary: buf });
+                })();
             }
             sqlInstancePromise = initPromise.catch((err) => {
                 sqlInstancePromise = null;

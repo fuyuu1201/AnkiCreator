@@ -4,7 +4,14 @@
     const t = (k, v) => (i18n ? i18n.t(k, v) : k);
 
     const FIREBASE_SDK_VERSION = '13.5.1';
-    const FIREBASE_SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
+    const resolveFirebaseSdkUrl = (file) => new URL(`lib/firebase/${file}`, document.baseURI).href;
+    const isFramed = () => {
+        try {
+            return window.self !== window.top;
+        } catch {
+            return true;
+        }
+    };
     const FIREBASE_CONFIG = {
         apiKey: 'AIzaSyBWXsMl_A99uZbOgqNH-H-Erl_bKVu-IP8',
         authDomain: 'fuyuu-study-sync.firebaseapp.com',
@@ -160,11 +167,11 @@
     const sanitizeItemAddedAt = (raw, nowMs = Date.now()) =>
         sanitizeTimestampBuckets(raw, ADDED_AT_BUCKETS, nowMs);
 
-    const sanitizePreferences = (raw) => {
+    const sanitizePreferences = (raw, nowMs = Date.now()) => {
         const p = isPlainObject(raw) ? raw : {};
         const out = {};
-        const updatedAt = hasOwn(p, 'updatedAt') && typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) && p.updatedAt >= 0
-            ? Math.floor(p.updatedAt)
+        const updatedAt = hasOwn(p, 'updatedAt') && typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) && p.updatedAt > 0
+            ? clampTimestamp(p.updatedAt, nowMs)
             : 0;
         out.updatedAt = updatedAt;
 
@@ -365,8 +372,8 @@
         const schemaVersion = hasOwn(src, 'schemaVersion') && typeof src.schemaVersion === 'number' && Number.isInteger(src.schemaVersion) && src.schemaVersion >= 1
             ? src.schemaVersion
             : CLOUD_SCHEMA_VERSION;
-        const updatedAt = hasOwn(src, 'updatedAt') && typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) && src.updatedAt >= 0
-            ? Math.floor(src.updatedAt)
+        const updatedAt = hasOwn(src, 'updatedAt') && typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) && src.updatedAt > 0
+            ? clampTimestamp(src.updatedAt, nowMs)
             : 0;
 
         const shortcutsSrc = hasOwn(src, 'shortcuts') && isPlainObject(src.shortcuts) ? src.shortcuts : {};
@@ -377,7 +384,7 @@
         return {
             schemaVersion,
             updatedAt,
-            preferences: sanitizePreferences(hasOwn(src, 'preferences') ? src.preferences : null),
+            preferences: sanitizePreferences(hasOwn(src, 'preferences') ? src.preferences : null, nowMs),
             favorites: sanitizePathArray(hasOwn(src, 'favorites') ? src.favorites : null),
             savedDeckPaths: sanitizePathArray(hasOwn(src, 'savedDeckPaths') ? src.savedDeckPaths : null),
             savedTags: sanitizeTagArray(hasOwn(src, 'savedTags') ? src.savedTags : null),
@@ -644,13 +651,13 @@
         return clean;
     };
 
-    const readPrefsUpdatedAt = () => {
+    const readPrefsUpdatedAt = (nowMs = Date.now()) => {
         const raw = Number(safeGetStorage(PREFS_UPDATED_AT_KEY, '0'));
-        return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+        return Number.isFinite(raw) && raw > 0 ? clampTimestamp(raw, nowMs) : 0;
     };
 
-    const writePrefsUpdatedAt = (ts) => {
-        const clean = Number.isFinite(ts) && ts > 0 ? Math.floor(ts) : Date.now();
+    const writePrefsUpdatedAt = (ts, nowMs = Date.now()) => {
+        const clean = Number.isFinite(ts) && ts > 0 ? clampTimestamp(ts, nowMs) : nowMs;
         safeSetStorage(PREFS_UPDATED_AT_KEY, String(clean));
         return clean;
     };
@@ -936,7 +943,6 @@
     let vaultState = 'none'; // 'none' | 'needs-setup' | 'needs-unlock' | 'unlocked'
     let activeVault = null;
     let pendingRemoteEnvelope = null;
-    let pendingLegacyPayload = null;
     let lastRecoveryKey = null;
     let showRecoveryForm = false;
     let showResetForm = false;
@@ -960,7 +966,6 @@
         vaultState = 'none';
         activeVault = null;
         pendingRemoteEnvelope = null;
-        pendingLegacyPayload = null;
         lastRecoveryKey = null;
         showRecoveryForm = false;
         showResetForm = false;
@@ -1178,7 +1183,7 @@
             }
 
             if (els.setupDesc && activePanel === 'setup') {
-                els.setupDesc.textContent = t(pendingLegacyPayload ? 'cloudE2eeSetupLegacyDesc' : 'cloudE2eeSetupDesc');
+                els.setupDesc.textContent = t('cloudE2eeSetupDesc');
             }
             setPanelVisible(els.setupForm, activePanel === 'setup');
             setPanelVisible(els.unlockForm, activePanel === 'unlock');
@@ -1187,7 +1192,7 @@
             setPanelVisible(els.recoveryCard, activePanel === 'recovery-card');
             if (els.recoveryCode) els.recoveryCode.textContent = lastRecoveryKey || '';
 
-            for (const btn of [els.setupSubmit, els.unlockSubmit, els.recoverySubmit, els.resetSubmit]) {
+            for (const btn of [els.setupSubmit, els.unlockSubmit, els.recoverySubmit, els.resetSubmit, els.btnSignOut]) {
                 if (btn) btn.disabled = isVaultBusy;
             }
             setPanelVisible(els.btnDeleteReauth, pendingDeleteReauth);
@@ -1205,9 +1210,9 @@
 
     const defaultSdkLoader = async () => {
         const [appMod, authMod, fsMod] = await Promise.all([
-            import(`${FIREBASE_SDK_BASE}/firebase-app.js`),
-            import(`${FIREBASE_SDK_BASE}/firebase-auth.js`),
-            import(`${FIREBASE_SDK_BASE}/firebase-firestore.js`)
+            import(resolveFirebaseSdkUrl('firebase-app.js')),
+            import(resolveFirebaseSdkUrl('firebase-auth.js')),
+            import(resolveFirebaseSdkUrl('firebase-firestore.js'))
         ]);
         const app = appMod.getApps?.().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
         const auth = authMod.getAuth(app);
@@ -1265,6 +1270,7 @@
                 if (!isSigningIn) {
                     syncEnabledSession = false;
                     safeRemoveStorage(SYNC_ENABLED_KEY);
+                    getCrypto()?.clearAllLocalVaults?.().catch(() => {});
                 }
                 setStatus('idle');
                 syncUi();
@@ -1383,7 +1389,6 @@
                     if (activeVault) {
                         vaultState = 'unlocked';
                         pendingRemoteEnvelope = null;
-                        pendingLegacyPayload = null;
                         const env = await cryptoMod.encryptPayload(syncUid, activeVault, localPayload);
                         const sz = checkPayloadSize(env);
                         if (!sz.ok) {
@@ -1401,7 +1406,6 @@
                     }
                     vaultState = 'needs-setup';
                     pendingRemoteEnvelope = null;
-                    pendingLegacyPayload = null;
                     cancelPendingPush();
                     setStatus('setup');
                     return null;
@@ -1409,40 +1413,46 @@
 
                 const remoteRawDoc = snap.data();
 
-                // Case B: Encrypted v2 envelope
+                // Case B: Encrypted v2 or v3 envelope (v2 auto-upgrades to v3 on next write)
                 if (cryptoMod.isEncryptedEnvelope(remoteRawDoc)) {
                     if (activeVault && activeVault.keyId === remoteRawDoc.keyId) {
                         let decrypted;
                         try {
                             decrypted = await cryptoMod.decryptEnvelope(syncUid, activeVault, remoteRawDoc);
-                        } catch {
-                            await cryptoMod.deleteLocalVault(syncUid);
-                            activeVault = null;
-                            pendingRemoteEnvelope = remoteRawDoc;
-                            vaultState = 'needs-unlock';
+                        } catch (err) {
+                            if (err?.code === 'e2ee/key-mismatch') {
+                                await cryptoMod.deleteLocalVault(syncUid);
+                                activeVault = null;
+                                pendingRemoteEnvelope = remoteRawDoc;
+                                vaultState = 'needs-unlock';
+                                setStatus('locked');
+                            } else {
+                                setStatus('error');
+                            }
                             cancelPendingPush();
-                            setStatus('locked');
                             showFeedbackKey('cloudE2eeDecryptErr', true);
                             return null;
                         }
                         if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
-                        if (remoteRawDoc.wrappedDekPass && remoteRawDoc.kdf) {
+                        // Only update local vault metadata from v3 authenticated envelopes using validated projection
+                        if (remoteRawDoc.schemaVersion >= 3) {
+                            const cleanMeta = cryptoMod.validateEnvelopeMeta(remoteRawDoc);
                             activeVault.meta = {
-                                kdf: remoteRawDoc.kdf,
-                                recoveryKdf: remoteRawDoc.recoveryKdf,
-                                wrappedDekPass: remoteRawDoc.wrappedDekPass,
-                                wrappedDekRecovery: remoteRawDoc.wrappedDekRecovery
+                                kdf: cleanMeta.kdf,
+                                recoveryKdf: cleanMeta.recoveryKdf,
+                                wrappedDekPass: cleanMeta.wrappedDekPass,
+                                wrappedDekRecovery: cleanMeta.wrappedDekRecovery
                             };
                             cryptoMod.saveLocalVault(activeVault).catch(() => {});
                         }
                         vaultState = 'unlocked';
                         pendingRemoteEnvelope = null;
-                        pendingLegacyPayload = null;
                         const remoteSanitized = sanitizeCloudPayload(stripDangerousKeys(decrypted), nowMs);
                         const merged = mergeCloudState(localPayload, remoteSanitized, nowMs);
                         applyCloudStateToLocal(merged);
 
-                        if (pushIfChanged && hasMeaningfulDiff(remoteSanitized, merged)) {
+                        const needsSchemaUpgrade = remoteRawDoc.schemaVersion < cryptoMod.SCHEMA_VERSION;
+                        if ((pushIfChanged && hasMeaningfulDiff(remoteSanitized, merged)) || needsSchemaUpgrade) {
                             const env = await cryptoMod.encryptPayload(syncUid, activeVault, merged);
                             const sizeInfo = checkPayloadSize(env);
                             if (!sizeInfo.ok) {
@@ -1473,41 +1483,17 @@
                         showFeedbackKey('cloudE2eeKeyRotated', false);
                     }
                     pendingRemoteEnvelope = remoteRawDoc;
-                    pendingLegacyPayload = null;
                     vaultState = 'needs-unlock';
                     cancelPendingPush();
                     setStatus('locked');
                     return null;
                 }
 
-                // Case C: Legacy plaintext v1 doc
-                const legacySanitized = sanitizeCloudPayload(stripDangerousKeys(remoteRawDoc), nowMs);
-                if (activeVault) {
-                    vaultState = 'unlocked';
-                    pendingRemoteEnvelope = null;
-                    pendingLegacyPayload = null;
-                    const merged = mergeCloudState(localPayload, legacySanitized, nowMs);
-                    applyCloudStateToLocal(merged);
-                    const env = await cryptoMod.encryptPayload(syncUid, activeVault, merged);
-                    const sizeInfo = checkPayloadSize(env);
-                    if (!sizeInfo.ok) {
-                        setStatus('error');
-                        showFeedbackKey('cloudErrPayloadTooLarge', true);
-                        utils?.showMessage?.(t('cloudErrPayloadTooLarge'), true);
-                        return merged;
-                    }
-                    await loadedSdk.setDoc(getDocRef(loadedSdk, syncUid), env);
-                    if (localMutationSeq === seqAtSnapshot) cancelPendingPush();
-                    else schedulePush();
-                    setStatus('synced', formatShortTime(Date.now()));
-                    return merged;
-                }
-
-                pendingLegacyPayload = legacySanitized;
+                // Case C: Non-encrypted, legacy v1, or malformed remote doc -> hard-block (never merge or overwrite)
                 pendingRemoteEnvelope = null;
-                vaultState = 'needs-setup';
                 cancelPendingPush();
-                setStatus('setup');
+                setStatus('error');
+                showFeedbackKey('cloudE2eeDecryptErr', true);
                 return null;
             } catch (err) {
                 if (!currentUser || currentUser.uid !== syncUid || !syncEnabledSession) return null;
@@ -1523,7 +1509,7 @@
 
     const setupVault = async (passphrase) => {
         const cryptoMod = getCrypto();
-        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        if (isFramed() || !cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
         const setupInput = getElements().setupPass;
         try {
             cryptoMod.validatePassphrase(passphrase);
@@ -1541,6 +1527,7 @@
             const uid = currentUser.uid;
             const { vault, recoveryKey } = await cryptoMod.createVault(uid, passphrase);
             if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            await cryptoMod.saveLocalVault(vault);
             activeVault = vault;
             vaultState = 'unlocked';
             lastRecoveryKey = recoveryKey;
@@ -1548,12 +1535,10 @@
             showResetForm = false;
             const nowMs = Date.now();
             const localPayload = buildLocalCloudPayload(nowMs);
-            const merged = pendingLegacyPayload ? mergeCloudState(localPayload, pendingLegacyPayload, nowMs) : localPayload;
-            applyCloudStateToLocal(merged);
-            pendingLegacyPayload = null;
+            applyCloudStateToLocal(localPayload);
             pendingRemoteEnvelope = null;
             if (setupInput) setupInput.value = '';
-            const ok = await pushToCloud(merged);
+            const ok = await pushToCloud(localPayload);
             if (ok) showFeedback('');
             cryptoMod.saveToBrowserPasswordManager(getVaultUsername(), passphrase).catch(() => {});
             return ok;
@@ -1568,7 +1553,7 @@
 
     const unlockVault = async (passphrase) => {
         const cryptoMod = getCrypto();
-        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        if (isFramed() || !cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
         const unlockInput = getElements().unlockPass;
         isVaultBusy = true;
         showFeedback('');
@@ -1587,6 +1572,7 @@
             }
             const vault = await cryptoMod.unlockVaultWithPassphrase(uid, envelope, passphrase);
             if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            await cryptoMod.saveLocalVault(vault);
             activeVault = vault;
             vaultState = 'unlocked';
             pendingRemoteEnvelope = null;
@@ -1614,7 +1600,7 @@
 
     const recoverVault = async (recoveryKey, newPassphrase) => {
         const cryptoMod = getCrypto();
-        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        if (isFramed() || !cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
         const newPassInput = getElements().recoveryNewPass;
         const rkInput = getElements().recoveryKeyInput;
         try {
@@ -1641,18 +1627,19 @@
                     return vaultState === 'unlocked';
                 }
             }
-            const vault = await cryptoMod.recoverVaultWithKey(uid, envelope, recoveryKey, newPassphrase);
+            const { vault, recoveryKey: rotatedRecoveryKey, plainPayload } = await cryptoMod.recoverVaultWithKey(uid, envelope, recoveryKey, newPassphrase);
             if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
-            const decrypted = await cryptoMod.decryptEnvelope(uid, vault, envelope);
+            await cryptoMod.saveLocalVault(vault);
             activeVault = vault;
             vaultState = 'unlocked';
             pendingRemoteEnvelope = null;
+            lastRecoveryKey = rotatedRecoveryKey;
             showRecoveryForm = false;
             rkInput?.removeAttribute('aria-invalid');
             if (rkInput) rkInput.value = '';
             if (newPassInput) newPassInput.value = '';
             const nowMs = Date.now();
-            const remoteSanitized = sanitizeCloudPayload(stripDangerousKeys(decrypted), nowMs);
+            const remoteSanitized = sanitizeCloudPayload(stripDangerousKeys(plainPayload), nowMs);
             const merged = mergeCloudState(buildLocalCloudPayload(nowMs), remoteSanitized, nowMs);
             applyCloudStateToLocal(merged);
             const ok = await pushToCloud(merged);
@@ -1677,7 +1664,7 @@
 
     const resetEncryptedCloud = async (newPassphrase) => {
         const cryptoMod = getCrypto();
-        if (!cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
+        if (isFramed() || !cryptoMod || !loadedSdk || !currentUser || !syncEnabledSession) return false;
         const passInput = getElements().resetNewPass;
         try {
             cryptoMod.validatePassphrase(newPassphrase);
@@ -1693,13 +1680,13 @@
         syncUi();
         try {
             const uid = currentUser.uid;
-            await cryptoMod.deleteLocalVault(uid);
             const { vault, recoveryKey } = await cryptoMod.createVault(uid, newPassphrase);
             if (!currentUser || currentUser.uid !== uid || !syncEnabledSession) return false;
+            await cryptoMod.deleteLocalVault(uid);
+            await cryptoMod.saveLocalVault(vault);
             activeVault = vault;
             vaultState = 'unlocked';
             pendingRemoteEnvelope = null;
-            pendingLegacyPayload = null;
             lastRecoveryKey = recoveryKey;
             showResetForm = false;
             if (passInput) passInput.value = '';
@@ -1718,7 +1705,7 @@
 
     const deleteAppCloudData = async () => {
         const cryptoMod = getCrypto();
-        if (isFileProtocol() || !loadedSdk || !currentUser) return false;
+        if (isFramed() || isFileProtocol() || !loadedSdk || !currentUser) return false;
         cancelPendingPush();
         const uid = currentUser.uid;
         try {
@@ -1769,27 +1756,17 @@
     };
 
     const deleteCloudAccount = async () => {
-        if (isFileProtocol() || !loadedSdk || !currentUser || !loadedSdk.auth?.currentUser) return false;
+        if (isFramed() || isFileProtocol() || !loadedSdk || !currentUser || !loadedSdk.auth?.currentUser) return false;
         cancelPendingPush();
-        try {
-            await deleteDocsAndAuthUser(loadedSdk, currentUser.uid);
-            finishAccountDeletion();
-            return true;
-        } catch (err) {
-            if (err?.code === 'auth/requires-recent-login') {
-                pendingDeleteReauth = true;
-                showFeedbackKey('cloudDeleteReauthNeeded', false);
-                syncUi();
-                return false;
-            }
-            handleFirestoreError(err, true);
-            showFeedbackKey('cloudDeleteFailed', true);
-            return false;
-        }
+        // Always require fresh re-authentication BEFORE deleting cross-app Firestore documents
+        pendingDeleteReauth = true;
+        showFeedbackKey('cloudDeleteReauthNeeded', false);
+        syncUi();
+        return false;
     };
 
     const reauthAndDeleteAccount = () => {
-        if (isFileProtocol() || !loadedSdk || !loadedSdk.auth?.currentUser) return Promise.resolve(false);
+        if (isFramed() || isFileProtocol() || !loadedSdk || !loadedSdk.auth?.currentUser) return Promise.resolve(false);
         const providerName = detectUserProviderLabel(currentUser).toLowerCase() === 'github' ? 'github' : 'google';
         const provider = providerName === 'github'
             ? (loadedSdk.GithubAuthProvider ? new loadedSdk.GithubAuthProvider() : loadedSdk.githubProvider)
@@ -1897,7 +1874,7 @@
     };
 
     const signIn = (providerName) => {
-        if (isFileProtocol()) {
+        if (isFramed() || isFileProtocol()) {
             syncUi();
             return Promise.resolve(null);
         }
@@ -2261,6 +2238,7 @@
                 clearVaultMemory();
                 syncEnabledSession = false;
                 currentUser = null;
+                getCrypto()?.clearAllLocalVaults?.().catch(() => {});
                 setStatus('idle');
                 syncUi();
             }
@@ -2292,6 +2270,13 @@
         deleteAppCloudData,
         deleteCloudAccount,
         reauthAndDeleteAccount,
+        clearRecoveryKeyDisplay: () => {
+            if (!lastRecoveryKey) return;
+            lastRecoveryKey = null;
+            const codeEl = document.getElementById('cloud-e2ee-rk-value');
+            if (codeEl) codeEl.textContent = '';
+            syncUi();
+        },
         syncNow,
         schedulePush,
         pushToCloud,

@@ -7,7 +7,16 @@
     const STORE_NAME = 'vaults';
     const DB_VERSION = 1;
 
-    const SCHEMA_VERSION = 2;
+    const SCHEMA_VERSION = 3;
+    const SUPPORTED_SCHEMA_VERSIONS = new Set([2, 3]);
+    const PAYLOAD_ALG = 'AES-256-GCM';
+    const KDF_ALG = 'PBKDF2-SHA256';
+    const VALID_ENCODINGS = new Set(['json', 'gzip+json']);
+    const IV_BYTES = 12;
+    const SALT_BYTES = 16;
+    const DEK_BYTES = 32;
+    const GCM_TAG_BYTES = 16;
+    const WRAPPED_DEK_CT_BYTES = DEK_BYTES + GCM_TAG_BYTES;
     const MIN_PASSPHRASE_LEN = 8;
     const MAX_PASSPHRASE_LEN = 256;
     const PASS_KDF_ITERATIONS = 600000;
@@ -41,7 +50,12 @@
 
     const base64ToBytes = (b64) => {
         if (typeof b64 !== 'string' || !b64) throw makeError('e2ee/invalid-envelope', 'Invalid base64 field');
-        const bin = atob(b64);
+        let bin;
+        try {
+            bin = atob(b64);
+        } catch {
+            throw makeError('e2ee/invalid-envelope', 'Malformed base64 field');
+        }
         const out = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
@@ -73,14 +87,35 @@
 
     const validatePassphrase = (passphrase) => {
         const str = typeof passphrase === 'string' ? passphrase : '';
-        if (str.length < MIN_PASSPHRASE_LEN || str.length > MAX_PASSPHRASE_LEN) {
-            throw makeError('e2ee/invalid-passphrase', `Passphrase must be ${MIN_PASSPHRASE_LEN}–${MAX_PASSPHRASE_LEN} characters`);
+        if (str.length < MIN_PASSPHRASE_LEN || str.length > MAX_PASSPHRASE_LEN || str.trim().length === 0) {
+            throw makeError('e2ee/invalid-passphrase', `Passphrase must be ${MIN_PASSPHRASE_LEN}–${MAX_PASSPHRASE_LEN} non-whitespace characters`);
         }
         return str;
     };
 
-    const buildDekAad = (uid, keyId) => encoder.encode(`${uid}:${APP_NAME}:dek:${keyId}`);
-    const buildPayloadAad = (uid, keyId) => encoder.encode(`${uid}:${APP_NAME}:payload:${keyId}:v2`);
+    const buildDekAadV2 = (uid, keyId) => encoder.encode(`${uid}:${APP_NAME}:dek:${keyId}`);
+
+    const buildDekAadV3 = (uid, keyId, purpose, kdf) => encoder.encode(
+        `${uid}:${APP_NAME}:dek:${keyId}:${purpose}:${kdf.alg}:${kdf.iterations}:${kdf.salt}:v3`
+    );
+
+    const buildPayloadAadV2 = (uid, keyId) => encoder.encode(`${uid}:${APP_NAME}:payload:${keyId}:v2`);
+
+    const buildPayloadAadV3 = (uid, keyId, meta, encoding) => {
+        const canonicalHeader = JSON.stringify({
+            v: SCHEMA_VERSION,
+            uid,
+            app: APP_NAME,
+            keyId,
+            kdf: { alg: meta.kdf.alg, iterations: meta.kdf.iterations, salt: meta.kdf.salt },
+            recoveryKdf: { alg: meta.recoveryKdf.alg, iterations: meta.recoveryKdf.iterations, salt: meta.recoveryKdf.salt },
+            wrappedDekPass: { iv: meta.wrappedDekPass.iv, ct: meta.wrappedDekPass.ct },
+            wrappedDekRecovery: { iv: meta.wrappedDekRecovery.iv, ct: meta.wrappedDekRecovery.ct },
+            alg: PAYLOAD_ALG,
+            encoding
+        });
+        return encoder.encode(`${uid}:${APP_NAME}:payload:${keyId}:v3:${canonicalHeader}`);
+    };
 
     const deriveKek = async (secretStr, saltBytes, iterations) => {
         const baseKey = await crypto.subtle.importKey(
@@ -100,7 +135,7 @@
     };
 
     const wrapDek = async (rawDek, kek, aad) => {
-        const iv = randomBytes(12);
+        const iv = randomBytes(IV_BYTES);
         const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, kek, rawDek);
         return { iv: bytesToBase64(iv), ct: bytesToBase64(new Uint8Array(ctBuf)) };
     };
@@ -108,10 +143,13 @@
     const unwrapDek = async (wrapped, kek, aad, errCode) => {
         const iv = base64ToBytes(wrapped?.iv);
         const ct = base64ToBytes(wrapped?.ct);
+        if (iv.byteLength !== IV_BYTES || ct.byteLength !== WRAPPED_DEK_CT_BYTES) {
+            throw makeError('e2ee/invalid-envelope', 'Invalid wrapped DEK lengths');
+        }
         try {
             const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aad }, kek, ct);
             const raw = new Uint8Array(plainBuf);
-            if (raw.byteLength !== 32) {
+            if (raw.byteLength !== DEK_BYTES) {
                 raw.fill(0);
                 throw makeError('e2ee/invalid-envelope', 'Unexpected DEK length');
             }
@@ -122,6 +160,19 @@
         }
     };
 
+    const unwrapDekWithCompat = async (wrapped, kek, uid, keyId, purpose, kdf, schemaVersion, errCode) => {
+        if (schemaVersion === 3) {
+            try {
+                return await unwrapDek(wrapped, kek, buildDekAadV3(uid, keyId, purpose, kdf), errCode);
+            } catch (err) {
+                if (err?.code !== errCode) throw err;
+                // Seamless fallback for v2 vaults auto-upgraded to v3 by an already-unlocked device
+                return unwrapDek(wrapped, kek, buildDekAadV2(uid, keyId), errCode);
+            }
+        }
+        return unwrapDek(wrapped, kek, buildDekAadV2(uid, keyId), errCode);
+    };
+
     const importNonExtractableDek = (rawDek) => crypto.subtle.importKey(
         'raw',
         rawDek,
@@ -130,47 +181,83 @@
         ['encrypt', 'decrypt']
     );
 
-    const clampIterations = (val, fallback) => {
-        if (typeof val !== 'number' || !Number.isInteger(val)) return fallback;
+    const validateIterations = (val) => {
+        if (typeof val !== 'number' || !Number.isInteger(val)) {
+            throw makeError('e2ee/invalid-envelope', 'Invalid KDF iteration count');
+        }
         if (val < MIN_KDF_ITERATIONS || val > MAX_KDF_ITERATIONS) {
             throw makeError('e2ee/invalid-envelope', 'KDF iteration count out of safe bounds');
         }
         return val;
     };
 
+    const validateKdfDescriptor = (raw) => {
+        if (!isPlainObject(raw) || raw.alg !== KDF_ALG || typeof raw.salt !== 'string') {
+            throw makeError('e2ee/invalid-envelope', 'Invalid KDF descriptor');
+        }
+        const iterations = validateIterations(raw.iterations);
+        const saltBytes = base64ToBytes(raw.salt);
+        if (saltBytes.byteLength !== SALT_BYTES) {
+            throw makeError('e2ee/invalid-envelope', 'Invalid KDF salt length');
+        }
+        return { alg: KDF_ALG, iterations, salt: raw.salt };
+    };
+
+    const validateWrappedKey = (raw) => {
+        if (!isPlainObject(raw) || typeof raw.iv !== 'string' || typeof raw.ct !== 'string') {
+            throw makeError('e2ee/invalid-envelope', 'Missing wrapped DEK');
+        }
+        const iv = base64ToBytes(raw.iv);
+        const ct = base64ToBytes(raw.ct);
+        if (iv.byteLength !== IV_BYTES || ct.byteLength !== WRAPPED_DEK_CT_BYTES) {
+            throw makeError('e2ee/invalid-envelope', 'Invalid wrapped DEK lengths');
+        }
+        return { iv: raw.iv, ct: raw.ct };
+    };
+
+    const projectVaultMeta = (rawMeta) => {
+        if (!isPlainObject(rawMeta)) throw makeError('e2ee/invalid-envelope', 'Invalid vault metadata');
+        return {
+            kdf: validateKdfDescriptor(rawMeta.kdf),
+            recoveryKdf: validateKdfDescriptor(rawMeta.recoveryKdf),
+            wrappedDekPass: validateWrappedKey(rawMeta.wrappedDekPass),
+            wrappedDekRecovery: validateWrappedKey(rawMeta.wrappedDekRecovery)
+        };
+    };
+
     const isEncryptedEnvelope = (docData) => (
         isPlainObject(docData)
         && docData.encrypted === true
-        && docData.schemaVersion === SCHEMA_VERSION
+        && SUPPORTED_SCHEMA_VERSIONS.has(docData.schemaVersion)
+        && docData.app === APP_NAME
         && isPlainObject(docData.payload)
+        && docData.payload.alg === PAYLOAD_ALG
+        && typeof docData.payload.encoding === 'string'
+        && VALID_ENCODINGS.has(docData.payload.encoding)
         && typeof docData.payload.ct === 'string'
+        && docData.payload.ct.length >= 20
         && typeof docData.payload.iv === 'string'
+        && docData.payload.iv.length >= 12
         && typeof docData.keyId === 'string'
         && KEY_ID_RE.test(docData.keyId)
     );
 
     const validateEnvelopeMeta = (envelope) => {
         if (!isEncryptedEnvelope(envelope)) throw makeError('e2ee/invalid-envelope', 'Malformed encrypted envelope');
-        if (envelope.app !== APP_NAME) throw makeError('e2ee/invalid-envelope', 'Envelope app mismatch');
-        const kdf = isPlainObject(envelope.kdf) ? envelope.kdf : null;
-        const recoveryKdf = isPlainObject(envelope.recoveryKdf) ? envelope.recoveryKdf : null;
-        if (!kdf || kdf.alg !== 'PBKDF2-SHA256' || typeof kdf.salt !== 'string') {
-            throw makeError('e2ee/invalid-envelope', 'Invalid KDF descriptor');
+        const payloadIv = base64ToBytes(envelope.payload.iv);
+        const payloadCt = base64ToBytes(envelope.payload.ct);
+        if (payloadIv.byteLength !== IV_BYTES || payloadCt.byteLength < GCM_TAG_BYTES) {
+            throw makeError('e2ee/invalid-envelope', 'Invalid payload ciphertext or IV length');
         }
-        if (!recoveryKdf || recoveryKdf.alg !== 'PBKDF2-SHA256' || typeof recoveryKdf.salt !== 'string') {
-            throw makeError('e2ee/invalid-envelope', 'Invalid recovery KDF descriptor');
-        }
-        const passIterations = clampIterations(kdf.iterations, PASS_KDF_ITERATIONS);
-        const recIterations = clampIterations(recoveryKdf.iterations, RECOVERY_KDF_ITERATIONS);
-        if (!isPlainObject(envelope.wrappedDekPass) || !isPlainObject(envelope.wrappedDekRecovery)) {
-            throw makeError('e2ee/invalid-envelope', 'Missing wrapped DEK');
-        }
+        const projected = projectVaultMeta(envelope);
         return {
+            schemaVersion: envelope.schemaVersion,
             keyId: envelope.keyId,
-            kdf: { alg: 'PBKDF2-SHA256', iterations: passIterations, salt: kdf.salt },
-            recoveryKdf: { alg: 'PBKDF2-SHA256', iterations: recIterations, salt: recoveryKdf.salt },
-            wrappedDekPass: { iv: envelope.wrappedDekPass.iv, ct: envelope.wrappedDekPass.ct },
-            wrappedDekRecovery: { iv: envelope.wrappedDekRecovery.iv, ct: envelope.wrappedDekRecovery.ct }
+            encoding: envelope.payload.encoding,
+            kdf: projected.kdf,
+            recoveryKdf: projected.recoveryKdf,
+            wrappedDekPass: projected.wrappedDekPass,
+            wrappedDekRecovery: projected.wrappedDekRecovery
         };
     };
 
@@ -241,7 +328,13 @@
     };
 
     const saveLocalVault = async (vault) => {
-        if (!vault?.uid || !vault?.dek || !vault?.keyId) return false;
+        if (!vault?.uid || !vault?.dek || !KEY_ID_RE.test(vault?.keyId || '')) return false;
+        let cleanMeta;
+        try {
+            cleanMeta = projectVaultMeta(vault.meta);
+        } catch {
+            return false;
+        }
         try {
             const db = await openDB();
             await new Promise((resolve, reject) => {
@@ -250,7 +343,7 @@
                     uid: vault.uid,
                     keyId: vault.keyId,
                     dek: vault.dek,
-                    meta: vault.meta,
+                    meta: cleanMeta,
                     updatedAt: Date.now()
                 });
                 tx.oncomplete = () => resolve();
@@ -276,7 +369,8 @@
             if (!record || !record.dek || !KEY_ID_RE.test(record.keyId || '') || !isPlainObject(record.meta)) {
                 return null;
             }
-            return { uid: record.uid, keyId: record.keyId, dek: record.dek, meta: record.meta };
+            const cleanMeta = projectVaultMeta(record.meta);
+            return { uid: record.uid, keyId: record.keyId, dek: record.dek, meta: cleanMeta };
         } catch {
             return null;
         }
@@ -296,33 +390,69 @@
         } catch {}
     };
 
+    const clearAllLocalVaults = async () => {
+        try {
+            const db = await openDB();
+            await new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+                tx.onabort = () => resolve();
+            });
+        } catch {}
+    };
+
+    const decryptEnvelope = async (uid, vault, envelope) => {
+        if (!uid || !vault?.dek || !vault?.keyId) throw makeError('e2ee/locked', 'Vault is locked');
+        const meta = validateEnvelopeMeta(envelope);
+        if (meta.keyId !== vault.keyId) throw makeError('e2ee/key-mismatch', 'Cloud vault key changed on another device');
+        const payloadAad = meta.schemaVersion === 3
+            ? buildPayloadAadV3(uid, meta.keyId, meta, meta.encoding)
+            : buildPayloadAadV2(uid, meta.keyId);
+        let plainBytes;
+        try {
+            const plainBuf = await crypto.subtle.decrypt(
+                { name: 'AES-GCM', iv: base64ToBytes(envelope.payload.iv), additionalData: payloadAad },
+                vault.dek,
+                base64ToBytes(envelope.payload.ct)
+            );
+            plainBytes = new Uint8Array(plainBuf);
+        } catch {
+            throw makeError('e2ee/decrypt-failed', 'Could not decrypt cloud payload');
+        }
+        const jsonBytes = meta.encoding === 'gzip+json' ? await decompressBytesBounded(plainBytes) : plainBytes;
+        try {
+            return JSON.parse(decoder.decode(jsonBytes));
+        } catch {
+            throw makeError('e2ee/invalid-payload', 'Corrupted decrypted cloud payload');
+        }
+    };
+
     const createVault = async (uid, passphrase) => {
         if (!uid) throw makeError('e2ee/invalid-uid', 'Missing uid');
         const cleanPass = validatePassphrase(passphrase);
-        const rawDek = randomBytes(32);
+        const rawDek = randomBytes(DEK_BYTES);
         try {
             const keyId = bytesToHex(randomBytes(16));
-            const passSalt = randomBytes(16);
-            const recSalt = randomBytes(16);
+            const passSalt = randomBytes(SALT_BYTES);
+            const recSalt = randomBytes(SALT_BYTES);
             const recoveryKey = generateRecoveryKey();
-            const aad = buildDekAad(uid, keyId);
+            const kdf = { alg: KDF_ALG, iterations: PASS_KDF_ITERATIONS, salt: bytesToBase64(passSalt) };
+            const recoveryKdf = { alg: KDF_ALG, iterations: RECOVERY_KDF_ITERATIONS, salt: bytesToBase64(recSalt) };
+            const passAad = buildDekAadV3(uid, keyId, 'pass', kdf);
+            const recAad = buildDekAadV3(uid, keyId, 'recovery', recoveryKdf);
             const [passKek, recKek] = await Promise.all([
                 deriveKek(cleanPass, passSalt, PASS_KDF_ITERATIONS),
                 deriveKek(normalizeRecoveryKey(recoveryKey), recSalt, RECOVERY_KDF_ITERATIONS)
             ]);
             const [wrappedDekPass, wrappedDekRecovery] = await Promise.all([
-                wrapDek(rawDek, passKek, aad),
-                wrapDek(rawDek, recKek, aad)
+                wrapDek(rawDek, passKek, passAad),
+                wrapDek(rawDek, recKek, recAad)
             ]);
             const dek = await importNonExtractableDek(rawDek);
-            const meta = {
-                kdf: { alg: 'PBKDF2-SHA256', iterations: PASS_KDF_ITERATIONS, salt: bytesToBase64(passSalt) },
-                recoveryKdf: { alg: 'PBKDF2-SHA256', iterations: RECOVERY_KDF_ITERATIONS, salt: bytesToBase64(recSalt) },
-                wrappedDekPass,
-                wrappedDekRecovery
-            };
+            const meta = { kdf, recoveryKdf, wrappedDekPass, wrappedDekRecovery };
             const vault = { uid, keyId, dek, meta };
-            await saveLocalVault(vault);
             return { vault, recoveryKey };
         } finally {
             rawDek.fill(0);
@@ -331,10 +461,21 @@
 
     const unlockVaultWithPassphrase = async (uid, envelope, passphrase) => {
         if (!uid) throw makeError('e2ee/invalid-uid', 'Missing uid');
-        if (typeof passphrase !== 'string' || !passphrase) throw makeError('e2ee/wrong-passphrase', 'Passphrase required');
+        if (typeof passphrase !== 'string' || !passphrase || passphrase.length > MAX_PASSPHRASE_LEN) {
+            throw makeError('e2ee/wrong-passphrase', 'Passphrase required');
+        }
         const meta = validateEnvelopeMeta(envelope);
         const kek = await deriveKek(passphrase, base64ToBytes(meta.kdf.salt), meta.kdf.iterations);
-        const rawDek = await unwrapDek(meta.wrappedDekPass, kek, buildDekAad(uid, meta.keyId), 'e2ee/wrong-passphrase');
+        const rawDek = await unwrapDekWithCompat(
+            meta.wrappedDekPass,
+            kek,
+            uid,
+            meta.keyId,
+            'pass',
+            meta.kdf,
+            meta.schemaVersion,
+            'e2ee/wrong-passphrase'
+        );
         try {
             const dek = await importNonExtractableDek(rawDek);
             const vault = {
@@ -348,7 +489,8 @@
                     wrappedDekRecovery: meta.wrappedDekRecovery
                 }
             };
-            await saveLocalVault(vault);
+            // Verify full envelope authenticity (including v3 metadata AAD) before trusting unlocked vault
+            await decryptEnvelope(uid, vault, envelope);
             return vault;
         } finally {
             rawDek.fill(0);
@@ -362,38 +504,71 @@
         if (normalizedRec.length < 16) throw makeError('e2ee/wrong-recovery-key', 'Invalid recovery key');
         const meta = validateEnvelopeMeta(envelope);
         const recKek = await deriveKek(normalizedRec, base64ToBytes(meta.recoveryKdf.salt), meta.recoveryKdf.iterations);
-        const aad = buildDekAad(uid, meta.keyId);
-        const rawDek = await unwrapDek(meta.wrappedDekRecovery, recKek, aad, 'e2ee/wrong-recovery-key');
+        const oldRawDek = await unwrapDekWithCompat(
+            meta.wrappedDekRecovery,
+            recKek,
+            uid,
+            meta.keyId,
+            'recovery',
+            meta.recoveryKdf,
+            meta.schemaVersion,
+            'e2ee/wrong-recovery-key'
+        );
+        const newRawDek = randomBytes(DEK_BYTES);
         try {
-            const newPassSalt = randomBytes(16);
-            const newPassKek = await deriveKek(cleanNewPass, newPassSalt, PASS_KDF_ITERATIONS);
-            const wrappedDekPass = await wrapDek(rawDek, newPassKek, aad);
-            const dek = await importNonExtractableDek(rawDek);
-            const vault = {
+            const oldDek = await importNonExtractableDek(oldRawDek);
+            const oldVault = {
                 uid,
                 keyId: meta.keyId,
-                dek,
+                dek: oldDek,
                 meta: {
-                    kdf: { alg: 'PBKDF2-SHA256', iterations: PASS_KDF_ITERATIONS, salt: bytesToBase64(newPassSalt) },
+                    kdf: meta.kdf,
                     recoveryKdf: meta.recoveryKdf,
-                    wrappedDekPass,
+                    wrappedDekPass: meta.wrappedDekPass,
                     wrappedDekRecovery: meta.wrappedDekRecovery
                 }
             };
-            await saveLocalVault(vault);
-            return vault;
+            const plainPayload = await decryptEnvelope(uid, oldVault, envelope);
+
+            // Rotate DEK, keyId, and recovery key for forward secrecy & lost-device revocation
+            const newKeyId = bytesToHex(randomBytes(16));
+            const newPassSalt = randomBytes(SALT_BYTES);
+            const newRecSalt = randomBytes(SALT_BYTES);
+            const newRecoveryKey = generateRecoveryKey();
+            const kdf = { alg: KDF_ALG, iterations: PASS_KDF_ITERATIONS, salt: bytesToBase64(newPassSalt) };
+            const recoveryKdf = { alg: KDF_ALG, iterations: RECOVERY_KDF_ITERATIONS, salt: bytesToBase64(newRecSalt) };
+            const [newPassKek, newRecKek] = await Promise.all([
+                deriveKek(cleanNewPass, newPassSalt, PASS_KDF_ITERATIONS),
+                deriveKek(normalizeRecoveryKey(newRecoveryKey), newRecSalt, RECOVERY_KDF_ITERATIONS)
+            ]);
+            const [wrappedDekPass, wrappedDekRecovery] = await Promise.all([
+                wrapDek(newRawDek, newPassKek, buildDekAadV3(uid, newKeyId, 'pass', kdf)),
+                wrapDek(newRawDek, newRecKek, buildDekAadV3(uid, newKeyId, 'recovery', recoveryKdf))
+            ]);
+            const newDek = await importNonExtractableDek(newRawDek);
+            const vault = {
+                uid,
+                keyId: newKeyId,
+                dek: newDek,
+                meta: { kdf, recoveryKdf, wrappedDekPass, wrappedDekRecovery }
+            };
+            return { vault, recoveryKey: newRecoveryKey, plainPayload };
         } finally {
-            rawDek.fill(0);
+            oldRawDek.fill(0);
+            newRawDek.fill(0);
         }
     };
 
     const encryptPayload = async (uid, vault, plainPayloadObj) => {
-        if (!uid || !vault?.dek || !vault?.keyId || !vault?.meta) throw makeError('e2ee/locked', 'Vault is locked');
+        if (!uid || !vault?.dek || !KEY_ID_RE.test(vault?.keyId || '') || !vault?.meta) {
+            throw makeError('e2ee/locked', 'Vault is locked');
+        }
+        const cleanMeta = projectVaultMeta(vault.meta);
         const jsonBytes = encoder.encode(JSON.stringify(plainPayloadObj));
         const { encoding, bytes } = await compressBytes(jsonBytes);
-        const iv = randomBytes(12);
+        const iv = randomBytes(IV_BYTES);
         const ctBuf = await crypto.subtle.encrypt(
-            { name: 'AES-GCM', iv, additionalData: buildPayloadAad(uid, vault.keyId) },
+            { name: 'AES-GCM', iv, additionalData: buildPayloadAadV3(uid, vault.keyId, cleanMeta, encoding) },
             vault.dek,
             bytes
         );
@@ -403,32 +578,12 @@
             app: APP_NAME,
             keyId: vault.keyId,
             updatedAt: Date.now(),
-            kdf: vault.meta.kdf,
-            recoveryKdf: vault.meta.recoveryKdf,
-            wrappedDekPass: vault.meta.wrappedDekPass,
-            wrappedDekRecovery: vault.meta.wrappedDekRecovery,
-            payload: { alg: 'AES-256-GCM', encoding, iv: bytesToBase64(iv), ct: bytesToBase64(new Uint8Array(ctBuf)) }
+            kdf: cleanMeta.kdf,
+            recoveryKdf: cleanMeta.recoveryKdf,
+            wrappedDekPass: cleanMeta.wrappedDekPass,
+            wrappedDekRecovery: cleanMeta.wrappedDekRecovery,
+            payload: { alg: PAYLOAD_ALG, encoding, iv: bytesToBase64(iv), ct: bytesToBase64(new Uint8Array(ctBuf)) }
         };
-    };
-
-    const decryptEnvelope = async (uid, vault, envelope) => {
-        if (!uid || !vault?.dek || !vault?.keyId) throw makeError('e2ee/locked', 'Vault is locked');
-        const meta = validateEnvelopeMeta(envelope);
-        if (meta.keyId !== vault.keyId) throw makeError('e2ee/key-mismatch', 'Cloud vault key changed on another device');
-        let plainBytes;
-        try {
-            const plainBuf = await crypto.subtle.decrypt(
-                { name: 'AES-GCM', iv: base64ToBytes(envelope.payload.iv), additionalData: buildPayloadAad(uid, meta.keyId) },
-                vault.dek,
-                base64ToBytes(envelope.payload.ct)
-            );
-            plainBytes = new Uint8Array(plainBuf);
-        } catch {
-            throw makeError('e2ee/decrypt-failed', 'Could not decrypt cloud payload');
-        }
-        const encoding = envelope.payload.encoding || 'json';
-        const jsonBytes = encoding === 'gzip+json' ? await decompressBytesBounded(plainBytes) : plainBytes;
-        return JSON.parse(decoder.decode(jsonBytes));
     };
 
     const formatVaultUsername = (emailOrUid) => `${APP_DISPLAY_NAME} — ${String(emailOrUid || 'account').trim()}`;
@@ -448,9 +603,11 @@
         APP_NAME,
         APP_DISPLAY_NAME,
         SCHEMA_VERSION,
+        SUPPORTED_SCHEMA_VERSIONS: [2, 3],
         MIN_PASSPHRASE_LEN,
         MAX_PASSPHRASE_LEN,
         isEncryptedEnvelope,
+        validateEnvelopeMeta,
         validatePassphrase,
         normalizeRecoveryKey,
         formatVaultUsername,
@@ -462,6 +619,7 @@
         decryptEnvelope,
         loadLocalVault,
         saveLocalVault,
-        deleteLocalVault
+        deleteLocalVault,
+        clearAllLocalVaults
     };
 })();

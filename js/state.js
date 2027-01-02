@@ -17,7 +17,9 @@ const safeReadSegments = () => {
         const raw = safeGetItem('anki_export_path_segments', null);
         if (raw === null) return getDefaultSegments();
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) && parsed.length > 0 ? parsed.map(String) : getDefaultSegments();
+        if (!Array.isArray(parsed) || parsed.length === 0) return getDefaultSegments();
+        const cleaned = parsed.slice(0, 20).map((s) => String(s ?? '').slice(0, 100));
+        return cleaned.length > 0 ? cleaned : getDefaultSegments();
     } catch {
         return getDefaultSegments();
     }
@@ -34,7 +36,9 @@ const safeReadFavorites = () => {
         const raw = safeGetItem('anki_path_favorites_v1', null);
         if (raw === null) return getDefaultPathFavorites();
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : getDefaultPathFavorites();
+        return Array.isArray(parsed)
+            ? parsed.slice(0, 500).map((s) => String(s ?? '').trim().slice(0, 300)).filter(Boolean)
+            : getDefaultPathFavorites();
     } catch {
         return getDefaultPathFavorites();
     }
@@ -43,7 +47,9 @@ const safeReadFavorites = () => {
 const safeReadSavedDecks = () => {
     try {
         const parsed = JSON.parse(safeGetItem('anki_saved_deck_paths_v1', '[]'));
-        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+        return Array.isArray(parsed)
+            ? parsed.slice(0, 500).map((s) => String(s ?? '').trim().slice(0, 300)).filter(Boolean)
+            : [];
     } catch {
         return [];
     }
@@ -108,7 +114,7 @@ const parseTagsList = (input) => {
 const safeReadSavedTags = () => {
     try {
         const parsed = JSON.parse(safeGetItem(SAVED_TAGS_STORAGE_KEY, '[]'));
-        return Array.isArray(parsed) ? parseTagsList(parsed) : [];
+        return Array.isArray(parsed) ? parseTagsList(parsed.slice(0, 1000)).slice(0, 1000) : [];
     } catch {
         return [];
     }
@@ -383,7 +389,8 @@ AnkiApp.utils = {
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     },
 
     formatTextHtml(rawText = '') {

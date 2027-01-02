@@ -39,7 +39,8 @@
         DATE_KEY_RE.test(val.date) &&
         typeof val.count === 'number' &&
         Number.isInteger(val.count) &&
-        val.count >= 0
+        val.count >= 0 &&
+        val.count <= 100000
     );
 
     // Chaîne de migrations séquentielles (v -> v+1) pour préserver la compatibilité entre versions
@@ -267,15 +268,22 @@
 
         // 14. Raccourcis clavier Math LaTeX
         if (Array.isArray(shortcuts.math)) {
+            const VALID_MATH_FONTS = new Set(['math', 'mono', 'serif']);
+            const VALID_MATH_GLYPHS = new Set(['frac', 'vec', 'bar', 'hat', 'dot', 'ddot', 'sqrt', 'nsqrt', 'int', 'sum', 'lim', 'mat2', 'sys']);
+            const VALID_TITLE_KEY_RE = /^math[A-Za-z0-9]+Title$/;
             const cappedMath = shortcuts.math.slice(0, MAX_SHORTCUTS).map((item) => (
                 item && typeof item === 'object'
                     ? {
-                        ...item,
-                        label: typeof item.label === 'string' ? item.label.slice(0, MAX_SHORTCUT_LABEL_LEN) : item.label,
-                        snippet: typeof item.snippet === 'string' ? item.snippet.slice(0, MAX_SHORTCUT_TEXT_LEN) : item.snippet
+                        label: typeof item.label === 'string' ? item.label.slice(0, MAX_SHORTCUT_LABEL_LEN) : '',
+                        snippet: typeof item.snippet === 'string' ? item.snippet.slice(0, MAX_SHORTCUT_TEXT_LEN) : '',
+                        group: item.group === 'extra' ? 'extra' : 'main',
+                        style: item.style === 'greek' ? 'greek' : 'op',
+                        font: typeof item.font === 'string' && VALID_MATH_FONTS.has(item.font) ? item.font : '',
+                        glyph: typeof item.glyph === 'string' && VALID_MATH_GLYPHS.has(item.glyph) ? item.glyph : '',
+                        titleKey: typeof item.titleKey === 'string' && VALID_TITLE_KEY_RE.test(item.titleKey) ? item.titleKey : ''
                     }
-                    : item
-            ));
+                    : null
+            )).filter(Boolean);
             AnkiApp.editor?.setMathShortcuts?.(cappedMath);
         }
 

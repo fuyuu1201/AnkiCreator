@@ -1998,6 +1998,10 @@
         renderRectoPrefixesBar();
     };
 
+    const VALID_MATH_FONTS = new Set(['math', 'mono', 'serif']);
+    const VALID_MATH_GLYPHS = new Set(['frac', 'vec', 'bar', 'hat', 'dot', 'ddot', 'sqrt', 'nsqrt', 'int', 'sum', 'lim', 'mat2', 'sys']);
+    const VALID_TITLE_KEY_RE = /^math[A-Za-z0-9]+Title$/;
+
     const setMathShortcuts = (list) => {
         if (!Array.isArray(list)) return;
         const cleaned = list
@@ -2008,9 +2012,9 @@
                 snippet: s.snippet.slice(0, 1000),
                 group: s.group === 'extra' ? 'extra' : 'main',
                 style: s.style === 'greek' ? 'greek' : 'op',
-                font: s.font || '',
-                glyph: s.glyph || '',
-                titleKey: s.titleKey || ''
+                font: typeof s.font === 'string' && VALID_MATH_FONTS.has(s.font) ? s.font : '',
+                glyph: typeof s.glyph === 'string' && VALID_MATH_GLYPHS.has(s.glyph) ? s.glyph : '',
+                titleKey: typeof s.titleKey === 'string' && VALID_TITLE_KEY_RE.test(s.titleKey) ? s.titleKey : ''
             }));
         if (list.length > 0 && cleaned.length === 0) return;
         mathShortcuts = cleaned;

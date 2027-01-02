@@ -70,7 +70,20 @@
         if (source === 'local') {
             window.__ANKI_PDF_WORKER_SRC__ = 'lib/pdf.worker.min.js';
         } else if (source === 'cdn') {
-            window.__ANKI_PDF_WORKER_SRC__ = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+            // Verify SHA-384 digest on CDN worker and instantiate a same-origin Blob URL (CSP worker-src 'self' blob: safe)
+            const WORKER_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+            const WORKER_SHA384_B64 = 'cdzss87ZwpiG252tPQexupMwS1W1lTzzgy/UlNUHXW6h8aaJpBizRQk9j8Vj3zw9';
+            try {
+                const resp = await fetch(WORKER_CDN_URL, { mode: 'cors', credentials: 'omit' });
+                if (resp.ok && window.crypto?.subtle) {
+                    const buf = await resp.arrayBuffer();
+                    const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', buf));
+                    const actualB64 = btoa(String.fromCharCode(...hash));
+                    if (actualB64 === WORKER_SHA384_B64) {
+                        window.__ANKI_PDF_WORKER_SRC__ = URL.createObjectURL(new Blob([buf], { type: 'application/javascript' }));
+                    }
+                }
+            } catch {}
         }
 
         if (window.pdfjsLib && window.__ANKI_PDF_WORKER_SRC__) {
